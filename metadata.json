@@ -1,0 +1,8 @@
+{
+  "name": "EDUCONTENT STUDIO",
+  "description": "Asisten AI pribadi bagi pendidik SD Indonesia untuk analisis kurikulum, bank ide konten, content planner, studio naskah, dan Gemini Text-to-Speech.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

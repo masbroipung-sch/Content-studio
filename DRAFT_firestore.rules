@@ -1,0 +1,443 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny all paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function hasUserWorkspace(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    function isStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isStrList(arr, maxItems, maxItemLen) {
+      return arr is list &&
+        arr.size() <= maxItems &&
+        (arr.size() == 0 || (arr[0] is string && arr[0].size() <= maxItemLen));
+    }
+
+    // --- Entity Validation Blueprints ---
+
+    function isValidUserWorkspace(data, userId) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'email', 'appName', 'languagePref',
+        'defaultCurriculum', 'academicYear', 'monthlyTarget', 'weeklyTarget',
+        'aiModelText', 'aiModelTts', 'defaultVoice', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'displayName', 'email', 'appName', 'languagePref',
+        'defaultCurriculum', 'academicYear', 'monthlyTarget', 'weeklyTarget',
+        'aiModelText', 'aiModelTts', 'defaultVoice', 'createdAt', 'updatedAt'
+      ]) &&
+      data.uid == userId &&
+      isValidId(data.uid) &&
+      isStr(data.displayName, 1, 120) &&
+      isStr(data.email, 3, 254) &&
+      isStr(data.appName, 1, 80) &&
+      data.languagePref in ['id', 'en'] &&
+      isStr(data.defaultCurriculum, 2, 100) &&
+      isStr(data.academicYear, 4, 30) &&
+      data.monthlyTarget is int && data.monthlyTarget >= 1 && data.monthlyTarget <= 500 &&
+      data.weeklyTarget is int && data.weeklyTarget >= 1 && data.weeklyTarget <= 100 &&
+      isStr(data.aiModelText, 2, 80) &&
+      isStr(data.aiModelTts, 2, 80) &&
+      isStr(data.defaultVoice, 1, 40) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAnalysis(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'title', 'curriculum', 'academicYear', 'gradeLevel', 'phase',
+        'subject', 'topic', 'referenceDocName', 'hasReferenceDoc',
+        'isVerifiedAgainstDoc', 'verificationNote', 'relevantMaterials',
+        'learningOutcomes', 'learningObjectives', 'conceptMap',
+        'studentDifficulties', 'dailyLifeConnections', 'crossCurricularLinks',
+        'videoOpportunities', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId', 'title', 'curriculum', 'academicYear', 'gradeLevel', 'phase',
+        'subject', 'topic', 'referenceDocName', 'hasReferenceDoc',
+        'isVerifiedAgainstDoc', 'verificationNote', 'relevantMaterials',
+        'learningOutcomes', 'learningObjectives', 'conceptMap',
+        'studentDifficulties', 'dailyLifeConnections', 'crossCurricularLinks',
+        'videoOpportunities', 'createdAt', 'updatedAt'
+      ]) &&
+      data.ownerId == userId &&
+      isStr(data.title, 1, 200) &&
+      isStr(data.curriculum, 1, 100) &&
+      isStr(data.academicYear, 4, 30) &&
+      data.gradeLevel is int && data.gradeLevel >= 1 && data.gradeLevel <= 6 &&
+      data.phase in ['Fase A', 'Fase B', 'Fase C'] &&
+      isStr(data.subject, 1, 100) &&
+      isStr(data.topic, 1, 500) &&
+      isStr(data.referenceDocName, 0, 255) &&
+      data.hasReferenceDoc is bool &&
+      data.isVerifiedAgainstDoc is bool &&
+      isStr(data.verificationNote, 0, 1500) &&
+      isStrList(data.relevantMaterials, 15, 500) &&
+      isStr(data.learningOutcomes, 0, 4000) &&
+      isStrList(data.learningObjectives, 15, 500) &&
+      isStrList(data.conceptMap, 20, 500) &&
+      isStrList(data.studentDifficulties, 15, 500) &&
+      isStrList(data.dailyLifeConnections, 15, 500) &&
+      isStrList(data.crossCurricularLinks, 15, 500) &&
+      isStrList(data.videoOpportunities, 15, 500) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidIdea(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'analysisId', 'title', 'mainTopic', 'targetAudience',
+        'hook', 'angle', 'summary', 'keyMessage', 'format',
+        'estimatedDuration', 'visualSuggestions', 'whyWorthCreating',
+        'status', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId', 'analysisId', 'title', 'mainTopic', 'targetAudience',
+        'hook', 'angle', 'summary', 'keyMessage', 'format',
+        'estimatedDuration', 'visualSuggestions', 'whyWorthCreating',
+        'status', 'createdAt', 'updatedAt'
+      ]) &&
+      data.ownerId == userId &&
+      isStr(data.analysisId, 0, 128) &&
+      isStr(data.title, 1, 200) &&
+      isStr(data.mainTopic, 1, 200) &&
+      isStr(data.targetAudience, 1, 200) &&
+      isStr(data.hook, 1, 1000) &&
+      isStr(data.angle, 1, 1000) &&
+      isStr(data.summary, 1, 3000) &&
+      isStr(data.keyMessage, 1, 1000) &&
+      data.format in [
+        'Video edukasi singkat',
+        'Storytelling',
+        'Fakta menarik',
+        'Penjelasan konsep',
+        'Tips pembelajaran',
+        'Animasi edukatif',
+        'Video edukasi berdurasi panjang'
+      ] &&
+      isStr(data.estimatedDuration, 1, 60) &&
+      isStr(data.visualSuggestions, 1, 2000) &&
+      isStr(data.whyWorthCreating, 1, 1500) &&
+      data.status in ['draft', 'planned', 'in_production', 'completed'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidPlannerItem(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'ideaId', 'analysisId', 'title', 'format',
+        'scheduledDate', 'deadlineDate', 'weekLabel', 'monthKey',
+        'status', 'notes', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId', 'ideaId', 'analysisId', 'title', 'format',
+        'scheduledDate', 'deadlineDate', 'weekLabel', 'monthKey',
+        'status', 'notes', 'createdAt', 'updatedAt'
+      ]) &&
+      data.ownerId == userId &&
+      isStr(data.ideaId, 0, 128) &&
+      isStr(data.analysisId, 0, 128) &&
+      isStr(data.title, 1, 200) &&
+      isStr(data.format, 1, 80) &&
+      isStr(data.scheduledDate, 4, 20) &&
+      isStr(data.deadlineDate, 4, 20) &&
+      isStr(data.weekLabel, 1, 40) &&
+      isStr(data.monthKey, 4, 10) &&
+      data.status in [
+        'Backlog',
+        'Terjadwal',
+        'Penulisan Naskah',
+        'Audio Selesai',
+        'Editing',
+        'Selesai Dipublikasikan'
+      ] &&
+      isStr(data.notes, 0, 1500) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidScript(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'ideaId', 'analysisId', 'plannerId', 'title',
+        'targetAudience', 'platform', 'duration', 'languageStyle',
+        'narratorCharacter', 'deliveryStyle', 'keyMessage',
+        'generatedPrompt', 'narrationText', 'visualDirections',
+        'latestVersionNumber', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId', 'ideaId', 'analysisId', 'plannerId', 'title',
+        'targetAudience', 'platform', 'duration', 'languageStyle',
+        'narratorCharacter', 'deliveryStyle', 'keyMessage',
+        'generatedPrompt', 'narrationText', 'visualDirections',
+        'latestVersionNumber', 'createdAt', 'updatedAt'
+      ]) &&
+      data.ownerId == userId &&
+      isStr(data.ideaId, 0, 128) &&
+      isStr(data.analysisId, 0, 128) &&
+      isStr(data.plannerId, 0, 128) &&
+      isStr(data.title, 1, 200) &&
+      isStr(data.targetAudience, 0, 200) &&
+      isStr(data.platform, 0, 80) &&
+      isStr(data.duration, 0, 60) &&
+      isStr(data.languageStyle, 0, 80) &&
+      isStr(data.narratorCharacter, 0, 120) &&
+      isStr(data.deliveryStyle, 0, 120) &&
+      isStr(data.keyMessage, 0, 1000) &&
+      isStr(data.generatedPrompt, 0, 12000) &&
+      isStr(data.narrationText, 0, 25000) &&
+      isStr(data.visualDirections, 0, 15000) &&
+      data.latestVersionNumber is int && data.latestVersionNumber >= 1 && data.latestVersionNumber <= 1000 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidScriptVersion(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'versionNumber', 'label', 'narrationText',
+        'visualDirections', 'generatedPrompt', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId', 'versionNumber', 'label', 'narrationText',
+        'visualDirections', 'generatedPrompt', 'createdAt'
+      ]) &&
+      data.ownerId == userId &&
+      data.versionNumber is int && data.versionNumber >= 1 && data.versionNumber <= 1000 &&
+      isStr(data.label, 1, 120) &&
+      isStr(data.narrationText, 0, 25000) &&
+      isStr(data.visualDirections, 0, 15000) &&
+      isStr(data.generatedPrompt, 0, 12000) &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidAudio(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'scriptId', 'ideaId', 'plannerId', 'title',
+        'spokenText', 'language', 'model', 'voiceName', 'speakingStyle',
+        'intonation', 'speakingRate', 'emotion', 'storageUrl',
+        'storagePath', 'durationSec', 'sizeBytes', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId', 'scriptId', 'ideaId', 'plannerId', 'title',
+        'spokenText', 'language', 'model', 'voiceName', 'speakingStyle',
+        'intonation', 'speakingRate', 'emotion', 'storageUrl',
+        'storagePath', 'durationSec', 'sizeBytes', 'createdAt', 'updatedAt'
+      ]) &&
+      data.ownerId == userId &&
+      isStr(data.scriptId, 0, 128) &&
+      isStr(data.ideaId, 0, 128) &&
+      isStr(data.plannerId, 0, 128) &&
+      isStr(data.title, 1, 200) &&
+      isStr(data.spokenText, 1, 25000) &&
+      isStr(data.language, 1, 40) &&
+      isStr(data.model, 1, 80) &&
+      isStr(data.voiceName, 1, 40) &&
+      isStr(data.speakingStyle, 0, 120) &&
+      isStr(data.intonation, 0, 80) &&
+      isStr(data.speakingRate, 0, 40) &&
+      isStr(data.emotion, 0, 80) &&
+      isStr(data.storageUrl, 0, 1000) &&
+      isStr(data.storagePath, 0, 400) &&
+      (data.durationSec is number) && data.durationSec >= 0 &&
+      data.sizeBytes is int && data.sizeBytes >= 0 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserWorkspace(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserWorkspace(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'appName', 'languagePref', 'defaultCurriculum',
+          'academicYear', 'monthlyTarget', 'weeklyTarget', 'aiModelText',
+          'aiModelTts', 'defaultVoice', 'updatedAt'
+        ]);
+      allow delete: if false;
+
+      match /analyses/{analysisId} {
+        allow get: if isOwner(userId) && isValidId(analysisId) && existing().ownerId == userId;
+        allow list: if isOwner(userId) && resource.data.ownerId == userId;
+        allow create: if isOwner(userId) &&
+          isValidId(analysisId) &&
+          isValidAnalysis(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasUserWorkspace(userId);
+        allow update: if isOwner(userId) &&
+          isValidId(analysisId) &&
+          isValidAnalysis(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          hasUserWorkspace(userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'curriculum', 'academicYear', 'gradeLevel', 'phase',
+            'subject', 'topic', 'relevantMaterials', 'learningOutcomes',
+            'learningObjectives', 'conceptMap', 'studentDifficulties',
+            'dailyLifeConnections', 'crossCurricularLinks', 'videoOpportunities',
+            'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(analysisId) && existing().ownerId == userId;
+      }
+
+      match /ideas/{ideaId} {
+        allow get: if isOwner(userId) && isValidId(ideaId) && existing().ownerId == userId;
+        allow list: if isOwner(userId) && resource.data.ownerId == userId;
+        allow create: if isOwner(userId) &&
+          isValidId(ideaId) &&
+          isValidIdea(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasUserWorkspace(userId);
+        allow update: if isOwner(userId) &&
+          isValidId(ideaId) &&
+          isValidIdea(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          hasUserWorkspace(userId) &&
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'mainTopic', 'targetAudience', 'hook', 'angle',
+              'summary', 'keyMessage', 'format', 'estimatedDuration',
+              'visualSuggestions', 'whyWorthCreating', 'status', 'updatedAt'
+            ]) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          );
+        allow delete: if isOwner(userId) && isValidId(ideaId) && existing().ownerId == userId;
+      }
+
+      match /plannerItems/{plannerId} {
+        allow get: if isOwner(userId) && isValidId(plannerId) && existing().ownerId == userId;
+        allow list: if isOwner(userId) && resource.data.ownerId == userId;
+        allow create: if isOwner(userId) &&
+          isValidId(plannerId) &&
+          isValidPlannerItem(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasUserWorkspace(userId);
+        allow update: if isOwner(userId) &&
+          isValidId(plannerId) &&
+          isValidPlannerItem(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          hasUserWorkspace(userId) &&
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'ideaId', 'analysisId', 'title', 'format', 'scheduledDate',
+              'deadlineDate', 'weekLabel', 'monthKey', 'status', 'notes', 'updatedAt'
+            ]) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          );
+        allow delete: if isOwner(userId) && isValidId(plannerId) && existing().ownerId == userId;
+      }
+
+      match /scripts/{scriptId} {
+        allow get: if isOwner(userId) && isValidId(scriptId) && existing().ownerId == userId;
+        allow list: if isOwner(userId) && resource.data.ownerId == userId;
+        allow create: if isOwner(userId) &&
+          isValidId(scriptId) &&
+          isValidScript(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasUserWorkspace(userId);
+        allow update: if isOwner(userId) &&
+          isValidId(scriptId) &&
+          isValidScript(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          hasUserWorkspace(userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'ideaId', 'analysisId', 'plannerId', 'title', 'targetAudience',
+            'platform', 'duration', 'languageStyle', 'narratorCharacter',
+            'deliveryStyle', 'keyMessage', 'generatedPrompt', 'narrationText',
+            'visualDirections', 'latestVersionNumber', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(scriptId) && existing().ownerId == userId;
+
+        match /versions/{versionId} {
+          allow get: if isOwner(userId) && isValidId(scriptId) && isValidId(versionId) && existing().ownerId == userId;
+          allow list: if isOwner(userId) && isValidId(scriptId) && resource.data.ownerId == userId;
+          allow create: if isOwner(userId) &&
+            isValidId(scriptId) &&
+            isValidId(versionId) &&
+            isValidScriptVersion(incoming(), userId) &&
+            incoming().createdAt == request.time &&
+            hasUserWorkspace(userId) &&
+            exists(/databases/$(database)/documents/users/$(userId)/scripts/$(scriptId));
+          allow update: if false;
+          allow delete: if isOwner(userId) && isValidId(scriptId) && isValidId(versionId) && existing().ownerId == userId;
+        }
+      }
+
+      match /audios/{audioId} {
+        allow get: if isOwner(userId) && isValidId(audioId) && existing().ownerId == userId;
+        allow list: if isOwner(userId) && resource.data.ownerId == userId;
+        allow create: if isOwner(userId) &&
+          isValidId(audioId) &&
+          isValidAudio(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasUserWorkspace(userId);
+        allow update: if isOwner(userId) &&
+          isValidId(audioId) &&
+          isValidAudio(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          hasUserWorkspace(userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'storageUrl', 'storagePath', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(audioId) && existing().ownerId == userId;
+      }
+    }
+  }
+}

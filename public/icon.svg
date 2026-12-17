@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="512" x2="512" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563EB" />
+      <stop offset="55%" stop-color="#4F46E5" />
+      <stop offset="100%" stop-color="#7C3AED" />
+    </linearGradient>
+    <linearGradient id="glass" x1="120" y1="120" x2="360" y2="392" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.96" />
+      <stop offset="100%" stop-color="#DBEAFE" stop-opacity="0.82" />
+    </linearGradient>
+    <linearGradient id="spark" x1="196" y1="204" x2="310" y2="308" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F47458" />
+      <stop offset="100%" stop-color="#FCD34D" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bg)" />
+  <path
+    d="M148 144C148 122.4 171.8 109.2 190.2 120.5L350.6 219.2C368.1 230 368.1 255.4 350.6 266.2L190.2 364.9C171.8 376.2 148 363 148 341.4V144Z"
+    fill="url(#glass)"
+    stroke="#FFFFFF"
+    stroke-opacity="0.7"
+    stroke-width="4"
+  />
+  <path
+    d="M236 188C238.5 224 252 238 288 242C252 246 238.5 260 236 296C233.5 260 220 246 184 242C220 238 233.5 224 236 188Z"
+    fill="url(#spark)"
+  />
+  <path
+    d="M368 186C392 208 402 225 402 243C402 261 392 278 368 300"
+    stroke="#FFFFFF"
+    stroke-opacity="0.88"
+    stroke-width="18"
+    stroke-linecap="round"
+  />
+  <path
+    d="M396 150C430 184 446 214 446 243C446 272 430 302 396 336"
+    stroke="#FFFFFF"
+    stroke-opacity="0.65"
+    stroke-width="18"
+    stroke-linecap="round"
+  />
+</svg>

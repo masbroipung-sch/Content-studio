@@ -1,0 +1,98 @@
+/**
+ * Security Rules Specification Verification Scenarios (Dirty Dozen)
+ * Documents expected PERMISSION_DENIED behavior for all 12 adversarial payloads.
+ */
+export const dirtyDozenSecurityCases = [
+  {
+    id: 'DD-01',
+    name: 'Cross-Tenant Read/Write',
+    path: '/users/userA/ideas/idea1',
+    auth: { uid: 'userB', email_verified: true },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 'DD-02',
+    name: 'Unverified Email Spoofing',
+    path: '/users/userA',
+    auth: { uid: 'userA', email_verified: false },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 'DD-03',
+    name: 'Owner Hijacking on Create',
+    path: '/users/userA/ideas/idea1',
+    auth: { uid: 'userA', email_verified: true },
+    payload: { ownerId: 'userB' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 'DD-04',
+    name: 'Owner Mutation on Update',
+    path: '/users/userA/ideas/idea1',
+    auth: { uid: 'userA', email_verified: true },
+    payload: { ownerId: 'userB' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 'DD-05',
+    name: 'Shadow Field Injection',
+    path: '/users/userA/ideas/idea1',
+    auth: { uid: 'userA', email_verified: true },
+    payload: { isAdmin: true },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 'DD-06',
+    name: 'ID Poisoning',
+    path: '/users/userA/ideas/' + 'x'.repeat(200),
+    auth: { uid: 'userA', email_verified: true },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 'DD-07',
+    name: 'Timestamp Forgery on Create',
+    path: '/users/userA/plannerItems/p1',
+    auth: { uid: 'userA', email_verified: true },
+    payload: { createdAt: '2020-01-01T00:00:00Z' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 'DD-08',
+    name: 'Immutable CreatedAt Tampering on Update',
+    path: '/users/userA/plannerItems/p1',
+    auth: { uid: 'userA', email_verified: true },
+    payload: { createdAt: '2020-01-01T00:00:00Z' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 'DD-09',
+    name: 'Oversized Title String',
+    path: '/users/userA/scripts/s1',
+    auth: { uid: 'userA', email_verified: true },
+    payload: { title: 'A'.repeat(500) },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 'DD-10',
+    name: 'Unbounded Array Attack',
+    path: '/users/userA/analyses/a1',
+    auth: { uid: 'userA', email_verified: true },
+    payload: { relevantMaterials: Array(25).fill('item') },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 'DD-11',
+    name: 'Invalid Enum Status',
+    path: '/users/userA/plannerItems/p1',
+    auth: { uid: 'userA', email_verified: true },
+    payload: { status: 'InvalidStatus' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 'DD-12',
+    name: 'Orphaned Subcollection Write Without Parent User Doc',
+    path: '/users/userA/scripts/s1',
+    auth: { uid: 'userA', email_verified: true },
+    expected: 'PERMISSION_DENIED',
+  },
+];

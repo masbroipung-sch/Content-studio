@@ -1,0 +1,736 @@
+{
+  "entities": {
+    "UserWorkspace": {
+      "title": "UserWorkspace",
+      "description": "Profil pengguna tunggal dan pengaturan preferensi ruang kerja EDUCONTENT STUDIO.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "ID unik pengguna Firebase Auth.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Nama lengkap pendidik.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Alamat email Google terverifikasi.",
+          "maxLength": 254
+        },
+        "appName": {
+          "type": "string",
+          "description": "Nama ruang kerja yang ditampilkan.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "languagePref": {
+          "type": "string",
+          "description": "Preferensi bahasa antarmuka.",
+          "enum": ["id", "en"]
+        },
+        "defaultCurriculum": {
+          "type": "string",
+          "description": "Kurikulum default SD Indonesia.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "academicYear": {
+          "type": "string",
+          "description": "Tahun ajaran default.",
+          "minLength": 4,
+          "maxLength": 30
+        },
+        "monthlyTarget": {
+          "type": "integer",
+          "description": "Target jumlah konten video per bulan."
+        },
+        "weeklyTarget": {
+          "type": "integer",
+          "description": "Target jumlah konten video per minggu."
+        },
+        "aiModelText": {
+          "type": "string",
+          "description": "Model Gemini teks default.",
+          "maxLength": 80
+        },
+        "aiModelTts": {
+          "type": "string",
+          "description": "Model Gemini Text-to-Speech default.",
+          "maxLength": 80
+        },
+        "defaultVoice": {
+          "type": "string",
+          "description": "Nama suara narator Gemini TTS default.",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp pembuatan dokumen."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp pembaruan terakhir."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "appName",
+        "languagePref",
+        "defaultCurriculum",
+        "academicYear",
+        "monthlyTarget",
+        "weeklyTarget",
+        "aiModelText",
+        "aiModelTts",
+        "defaultVoice",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CurriculumAnalysis": {
+      "title": "CurriculumAnalysis",
+      "description": "Hasil analisis materi pembelajaran SD Indonesia berbasis AI dan dokumen referensi.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID pemilik dokumen.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Judul ringkas analisis materi.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "curriculum": {
+          "type": "string",
+          "description": "Nama kurikulum yang digunakan.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "academicYear": {
+          "type": "string",
+          "description": "Tahun ajaran.",
+          "minLength": 4,
+          "maxLength": 30
+        },
+        "gradeLevel": {
+          "type": "integer",
+          "description": "Kelas SD (1 sampai 6)."
+        },
+        "phase": {
+          "type": "string",
+          "description": "Fase pembelajaran SD (Fase A, B, atau C).",
+          "enum": ["Fase A", "Fase B", "Fase C"]
+        },
+        "subject": {
+          "type": "string",
+          "description": "Mata pelajaran SD.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "topic": {
+          "type": "string",
+          "description": "Topik atau materi yang dianalisis.",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "referenceDocName": {
+          "type": "string",
+          "description": "Nama dokumen referensi yang diunggah (kosong jika tidak ada).",
+          "maxLength": 255
+        },
+        "hasReferenceDoc": {
+          "type": "boolean",
+          "description": "Penanda apakah pengguna menyertakan dokumen sumber."
+        },
+        "isVerifiedAgainstDoc": {
+          "type": "boolean",
+          "description": "Status verifikasi terhadap dokumen resmi."
+        },
+        "verificationNote": {
+          "type": "string",
+          "description": "Catatan referensi dan status verifikasi capaian pembelajaran.",
+          "maxLength": 1500
+        },
+        "relevantMaterials": {
+          "type": "array",
+          "description": "Daftar materi pembelajaran relevan (maksimal 15 item string)."
+        },
+        "learningOutcomes": {
+          "type": "string",
+          "description": "Analisis capaian pembelajaran.",
+          "maxLength": 4000
+        },
+        "learningObjectives": {
+          "type": "array",
+          "description": "Daftar tujuan pembelajaran (maksimal 15 item string)."
+        },
+        "conceptMap": {
+          "type": "array",
+          "description": "Pemetaan konsep dan submateri (maksimal 20 item string)."
+        },
+        "studentDifficulties": {
+          "type": "array",
+          "description": "Identifikasi kesulitan belajar siswa (maksimal 15 item string)."
+        },
+        "dailyLifeConnections": {
+          "type": "array",
+          "description": "Hubungan materi dengan kehidupan sehari-hari (maksimal 15 item string)."
+        },
+        "crossCurricularLinks": {
+          "type": "array",
+          "description": "Keterkaitan antarmata pelajaran (maksimal 15 item string)."
+        },
+        "videoOpportunities": {
+          "type": "array",
+          "description": "Peluang materi untuk konten video edukasi (maksimal 15 item string)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp pembuatan."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp pembaruan."
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "curriculum",
+        "academicYear",
+        "gradeLevel",
+        "phase",
+        "subject",
+        "topic",
+        "referenceDocName",
+        "hasReferenceDoc",
+        "isVerifiedAgainstDoc",
+        "verificationNote",
+        "relevantMaterials",
+        "learningOutcomes",
+        "learningObjectives",
+        "conceptMap",
+        "studentDifficulties",
+        "dailyLifeConnections",
+        "crossCurricularLinks",
+        "videoOpportunities",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ContentIdea": {
+      "title": "ContentIdea",
+      "description": "Ide konten video edukasi yang diturunkan dari hasil analisis kurikulum atau dibuat mandiri.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "analysisId": {
+          "type": "string",
+          "description": "ID analisis terkait (opsional / string kosong jika berdiri sendiri).",
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "mainTopic": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "targetAudience": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "hook": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "angle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 3000
+        },
+        "keyMessage": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "Video edukasi singkat",
+            "Storytelling",
+            "Fakta menarik",
+            "Penjelasan konsep",
+            "Tips pembelajaran",
+            "Animasi edukatif",
+            "Video edukasi berdurasi panjang"
+          ]
+        },
+        "estimatedDuration": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "visualSuggestions": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "whyWorthCreating": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "planned", "in_production", "completed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "analysisId",
+        "title",
+        "mainTopic",
+        "targetAudience",
+        "hook",
+        "angle",
+        "summary",
+        "keyMessage",
+        "format",
+        "estimatedDuration",
+        "visualSuggestions",
+        "whyWorthCreating",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PlannerItem": {
+      "title": "PlannerItem",
+      "description": "Jadwal produksi konten mingguan dan bulanan yang terhubung dengan ide konten.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ideaId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "analysisId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "format": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "scheduledDate": {
+          "type": "string",
+          "description": "Tanggal produksi format YYYY-MM-DD.",
+          "maxLength": 20
+        },
+        "deadlineDate": {
+          "type": "string",
+          "description": "Batas waktu format YYYY-MM-DD.",
+          "maxLength": 20
+        },
+        "weekLabel": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "monthKey": {
+          "type": "string",
+          "description": "Kunci bulan format YYYY-MM.",
+          "maxLength": 10
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Backlog",
+            "Terjadwal",
+            "Penulisan Naskah",
+            "Audio Selesai",
+            "Editing",
+            "Selesai Dipublikasikan"
+          ]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "ideaId",
+        "analysisId",
+        "title",
+        "format",
+        "scheduledDate",
+        "deadlineDate",
+        "weekLabel",
+        "monthKey",
+        "status",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ScriptProject": {
+      "title": "ScriptProject",
+      "description": "Proyek naskah narasi video beserta pemisahan arahan visual dan teks narasi murni untuk TTS.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ideaId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "analysisId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "plannerId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "targetAudience": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "platform": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "duration": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "languageStyle": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "narratorCharacter": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "deliveryStyle": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "keyMessage": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "generatedPrompt": {
+          "type": "string",
+          "maxLength": 12000
+        },
+        "narrationText": {
+          "type": "string",
+          "description": "Teks narasi utuh bersih tanpa arahan visual untuk dikirim ke TTS.",
+          "maxLength": 25000
+        },
+        "visualDirections": {
+          "type": "string",
+          "description": "Arahan visual terpisah per segmen.",
+          "maxLength": 15000
+        },
+        "latestVersionNumber": {
+          "type": "integer",
+          "description": "Nomor versi terbaru naskah."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "ideaId",
+        "analysisId",
+        "plannerId",
+        "title",
+        "targetAudience",
+        "platform",
+        "duration",
+        "languageStyle",
+        "narratorCharacter",
+        "deliveryStyle",
+        "keyMessage",
+        "generatedPrompt",
+        "narrationText",
+        "visualDirections",
+        "latestVersionNumber",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ScriptVersion": {
+      "title": "ScriptVersion",
+      "description": "Riwayat versi naskah yang disimpan di subkoleksi versions.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "versionNumber": {
+          "type": "integer"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "narrationText": {
+          "type": "string",
+          "maxLength": 25000
+        },
+        "visualDirections": {
+          "type": "string",
+          "maxLength": 15000
+        },
+        "generatedPrompt": {
+          "type": "string",
+          "maxLength": 12000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "versionNumber",
+        "label",
+        "narrationText",
+        "visualDirections",
+        "generatedPrompt",
+        "createdAt"
+      ]
+    },
+    "AudioAsset": {
+      "title": "AudioAsset",
+      "description": "Metadata audio narasi hasil Gemini Text-to-Speech yang terhubung ke naskah dan proyek.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "scriptId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "ideaId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "plannerId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "spokenText": {
+          "type": "string",
+          "maxLength": 25000
+        },
+        "language": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "model": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "voiceName": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "speakingStyle": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "intonation": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "speakingRate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "emotion": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "storageUrl": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "storagePath": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "durationSec": {
+          "type": "number"
+        },
+        "sizeBytes": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "scriptId",
+        "ideaId",
+        "plannerId",
+        "title",
+        "spokenText",
+        "language",
+        "model",
+        "voiceName",
+        "speakingStyle",
+        "intonation",
+        "speakingRate",
+        "emotion",
+        "storageUrl",
+        "storagePath",
+        "durationSec",
+        "sizeBytes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserWorkspace"
+      },
+      "description": "Profil dan preferensi ruang kerja milik pendidik tunggal."
+    },
+    "/users/{userId}/analyses/{analysisId}": {
+      "schema": {
+        "$ref": "#/entities/CurriculumAnalysis"
+      },
+      "description": "Koleksi analisis kurikulum SD per pengguna."
+    },
+    "/users/{userId}/ideas/{ideaId}": {
+      "schema": {
+        "$ref": "#/entities/ContentIdea"
+      },
+      "description": "Bank ide konten video edukasi per pengguna."
+    },
+    "/users/{userId}/plannerItems/{plannerId}": {
+      "schema": {
+        "$ref": "#/entities/PlannerItem"
+      },
+      "description": "Item jadwal dan target produksi konten mingguan/bulanan."
+    },
+    "/users/{userId}/scripts/{scriptId}": {
+      "schema": {
+        "$ref": "#/entities/ScriptProject"
+      },
+      "description": "Dokumen naskah narasi video per pengguna."
+    },
+    "/users/{userId}/scripts/{scriptId}/versions/{versionId}": {
+      "schema": {
+        "$ref": "#/entities/ScriptVersion"
+      },
+      "description": "Riwayat versi naskah narasi untuk setiap proyek naskah."
+    },
+    "/users/{userId}/audios/{audioId}": {
+      "schema": {
+        "$ref": "#/entities/AudioAsset"
+      },
+      "description": "Metadata file audio WAV hasil Gemini TTS."
+    }
+  }
+}
