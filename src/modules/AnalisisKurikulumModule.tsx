@@ -333,7 +333,7 @@ export function AnalisisKurikulumModule({
               <button
                 type="button"
                 onClick={() => analyzeAbortRef.current?.abort()}
-                className="px-2.5 py-1 rounded-lg bg-[#0F7682]/10 hover:bg-[#0F7682]/20 dark:bg-[#25A4B2]/15 dark:hover:bg-[#25A4B2]/25 text-[11px] font-semibold cursor-pointer shrink-0"
+                className="px-2.5 py-1 rounded-lg bg-[#0F7682]/10 hover:bg-[#0F7682]/20 dark:bg-[#25A4B2]/15 dark:hover:bg-[#25A4B2]/25 text-xs font-semibold cursor-pointer shrink-0"
               >
                 Batalkan
               </button>
@@ -393,7 +393,7 @@ export function AnalisisKurikulumModule({
             <h3 className="text-base font-semibold text-[#1B2B31] dark:text-[#EAF2F4] mb-1.5">
               Siap Mencari Ide Konten yang Ramai Ditonton?
             </h3>
-            <p className="text-sm text-[#587078] dark:text-[#98AEB6] max-w-md leading-relaxed">
+            <p className="text-sm text-[#45606A] dark:text-[#9FB4BC] max-w-md leading-relaxed">
               Klik <strong className="text-[#1B2B31] dark:text-[#EAF2F4] font-semibold">Cari Tren Viral Sekarang</strong> di sebelah kiri untuk melihat topik populer, contoh judul pendek, hingga saran jam upload.
             </p>
           </div>
@@ -633,6 +633,9 @@ export function AnalisisKurikulumModule({
       {/* Riwayat Riset Modal */}
       {showSavedModal && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Riset tersimpan"
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0E1619]/45"
           onClick={() => setShowSavedModal(false)}
         >

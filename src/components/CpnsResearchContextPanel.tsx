@@ -205,11 +205,11 @@ export function CpnsResearchContextPanel({
               <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                 Materi &amp; Topik CPNS &amp; ASN
               </h3>
-              <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold font-mono-num">
+              <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 text-xs font-bold font-mono-num">
                 {coverageStats.availableLibrary} Tersedia · {coverageStats.usedLibrary}/{coverageStats.totalLibrary} Terpakai
               </span>
             </div>
-            <p className="text-[11px] text-slate-700/90 dark:text-sky-200/80 truncate mt-0.5">
+            <p className="text-xs text-slate-700/90 dark:text-sky-200/80 truncate mt-0.5">
               {selection
                 ? `${selection.topicTitle} · ${selection.pillarLabel} (Target Mix ${selection.mixPercent}%)`
                 : 'Pilih pilar & topik umum CPNS (TIU, TWK, TKP, Trik, Persiapan, ASN) untuk dieksplorasi ke judul & ide.'}
@@ -309,7 +309,7 @@ export function CpnsResearchContextPanel({
                 menuMinWidth={360}
                 className="w-full px-3.5 py-2.5 text-sm rounded-2xl"
               />
-              <div className="flex flex-wrap items-center gap-3 mt-1.5 text-[11px] text-slate-600 dark:text-slate-400">
+              <div className="flex flex-wrap items-center gap-3 mt-1.5 text-xs text-slate-600 dark:text-slate-400">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-emerald-500" />
                   <span>Tersedia ({coverageStats.availablePillar})</span>

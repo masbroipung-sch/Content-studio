@@ -102,7 +102,7 @@ export function Sidebar({
   };
 
   const sidebarContent = (
-    <aside className="w-[258px] h-full glass-nav border-r border-white/65 dark:border-white/10 flex flex-col py-3.5 px-3 select-none overflow-hidden">
+    <aside className="w-[248px] h-full glass-nav border-r border-white/65 dark:border-white/10 flex flex-col py-3.5 px-3 select-none overflow-hidden">
       {/* Brand Header (Desktop Sidebar & Mobile Drawer) */}
       <div className="shrink-0 flex items-center justify-between gap-2 px-2 pb-3 mb-2.5 border-b border-[#12424B]/[0.07] dark:border-white/10">
         <button
@@ -117,7 +117,7 @@ export function Sidebar({
         <button
           type="button"
           onClick={onCloseMobile}
-          className="lg:hidden p-2 rounded-lg text-[#587078] dark:text-[#98AEB6] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4] hover:bg-white/60 dark:hover:bg-white/10 cursor-pointer shrink-0"
+          className="lg:hidden p-2 min-h-[44px] min-w-[44px] flex items-center justify-center text-[#45606A] dark:text-[#9FB4BC] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4] hover:bg-white/60 dark:hover:bg-white/10 cursor-pointer shrink-0"
           aria-label="Tutup menu"
         >
           <X className="w-4 h-4" />
@@ -129,7 +129,7 @@ export function Sidebar({
         <nav aria-label="Navigasi utama" className="space-y-3.5">
           {NAV_GROUPS.map((group) => (
             <div key={group.id}>
-              <p className="px-3 mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#587078] dark:text-[#86A0A8]">
+              <p className="px-3 mb-1.5 text-xs font-semibold text-[#45606A] dark:text-[#9FB4BC]">
                 {group.heading}
               </p>
               <div className="space-y-1">
@@ -142,7 +142,7 @@ export function Sidebar({
                       type="button"
                       onClick={() => handleSelect(item.key)}
                       aria-current={isActive ? 'page' : undefined}
-                      className={`group w-full flex items-center gap-3 px-3 py-2 min-h-[38px] lg:min-h-[36px] rounded-xl text-[13px] transition-all duration-150 cursor-pointer whitespace-nowrap ${
+                      className={`group w-full flex items-center gap-3 px-3 py-2 min-h-[44px] lg:min-h-[36px] rounded-xl text-sm transition-all duration-150 cursor-pointer whitespace-nowrap ${
                         isActive
                           ? 'teal-pill-active text-white font-semibold'
                           : 'text-[#425A63] dark:text-[#9BB1B9] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4] hover:bg-white/60 dark:hover:bg-white/[0.06] font-medium'
@@ -169,14 +169,14 @@ export function Sidebar({
       <div className="shrink-0 space-y-2.5 pt-3 mt-1 border-t border-[#12424B]/[0.07] dark:border-white/10">
         <div className="rounded-xl bg-white/55 dark:bg-[#1B282E]/75 border border-white/75 dark:border-white/10 px-2.5 py-2 space-y-1.5">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-medium text-[#587078] dark:text-[#98AEB6]">Target Bulan Ini</p>
-            <span className="text-[11px] font-semibold text-[#1B2B31] dark:text-[#EAF2F4] tabular-nums">
+            <p className="text-xs font-medium text-[#45606A] dark:text-[#9FB4BC]">Target Bulan Ini</p>
+            <span className="text-xs font-semibold text-[#1B2B31] dark:text-[#EAF2F4] tabular-nums">
               {completedThisMonth}/{monthlyTarget}
             </span>
           </div>
           <div className="w-full h-1.5 rounded-full bg-[#12424B]/10 dark:bg-white/10 overflow-hidden">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-[#0F7682] to-[#23A3B0] dark:from-[#25A4B2] dark:to-[#5ED2DD] transition-[width] duration-300 ease-out"
+              className="h-full rounded-full bg-[#0B6A76] dark:bg-[#3CC0CE] transition-[width] duration-300 ease-out"
               style={{ width: `${progressPct}%` }}
             />
           </div>
@@ -188,7 +188,7 @@ export function Sidebar({
             setQuickCreateModalOpen(true);
             onCloseMobile();
           }}
-          className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 min-h-[38px] rounded-xl qp-btn-primary text-xs font-semibold cursor-pointer whitespace-nowrap"
+          className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 min-h-[44px] lg:min-h-[40px] rounded-xl qp-btn-primary text-sm font-semibold cursor-pointer whitespace-nowrap"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>Proyek Baru</span>
@@ -231,14 +231,14 @@ export function Sidebar({
                 type="button"
                 onClick={() => handleSelect(item.key)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`flex flex-col items-center justify-center py-1.5 min-h-[48px] rounded-lg transition-colors duration-150 cursor-pointer ${
+                className={`flex flex-col items-center justify-center py-1.5 min-h-[52px] rounded-lg transition-colors duration-150 cursor-pointer ${
                   isActive
                     ? 'text-[#0F7682] dark:text-[#3CC0CE]'
-                    : 'text-[#587078] dark:text-[#98AEB6]'
+                    : 'text-[#45606A] dark:text-[#9FB4BC]'
                 }`}
               >
                 <Icon className="w-[18px] h-[18px]" />
-                <span className={`text-[10px] leading-tight mt-1 whitespace-nowrap ${isActive ? 'font-semibold' : 'font-medium'}`}>
+                <span className={`text-xs leading-tight mt-1 whitespace-nowrap ${isActive ? 'font-semibold' : 'font-medium'}`}>
                   {item.label}
                 </span>
               </button>
@@ -247,10 +247,10 @@ export function Sidebar({
           <button
             type="button"
             onClick={onOpenMobile}
-            className="flex flex-col items-center justify-center py-1.5 min-h-[48px] rounded-lg text-[#587078] dark:text-[#98AEB6] cursor-pointer transition-colors duration-150"
+            className="flex flex-col items-center justify-center py-1.5 min-h-[52px] rounded-lg text-[#45606A] dark:text-[#9FB4BC] cursor-pointer transition-colors duration-150"
           >
             <Menu className="w-[18px] h-[18px]" />
-            <span className="text-[10px] font-medium leading-tight mt-1 whitespace-nowrap">
+            <span className="text-xs font-medium leading-tight mt-1 whitespace-nowrap">
               Menu
             </span>
           </button>

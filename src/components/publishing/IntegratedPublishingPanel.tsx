@@ -752,7 +752,7 @@ export function IntegratedPublishingPanel({
           <section className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <div className="rounded-2xl border border-[#D5E6E7] dark:border-[#253740] bg-white dark:bg-[#162126] p-5">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-medium text-[#587078] dark:text-[#98AEB6]">
+                <p className="text-xs font-medium text-[#45606A] dark:text-[#9FB4BC]">
                   Konten Terjadwal
                 </p>
                 <CalendarDays className="w-4 h-4 text-[#0F7682] dark:text-[#25A4B2]" />
@@ -760,28 +760,28 @@ export function IntegratedPublishingPanel({
               <p className="text-2xl font-semibold text-[#1B2B31] dark:text-[#EAF2F4] tabular-nums mt-2">
                 {scheduledCount}
               </p>
-              <p className="text-[11px] text-[#587078] dark:text-[#98AEB6] mt-1">
+              <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] mt-1">
                 Jadwal aktif hari ini &amp; mendatang
               </p>
             </div>
 
             <div className="rounded-2xl border border-[#D5E6E7] dark:border-[#253740] bg-white dark:bg-[#162126] p-5">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-medium text-[#587078] dark:text-[#98AEB6]">
+                <p className="text-xs font-medium text-[#45606A] dark:text-[#9FB4BC]">
                   Menunggu Tindakan
                 </p>
                 <AlertCircle
                   className={`w-4 h-4 ${
                     waitingActionCount > 0
                       ? 'text-[#0F7682] dark:text-[#57C2CE]'
-                      : 'text-[#587078] dark:text-[#98AEB6]'
+                      : 'text-[#45606A] dark:text-[#9FB4BC]'
                   }`}
                 />
               </div>
               <p className="text-2xl font-semibold text-[#1B2B31] dark:text-[#EAF2F4] tabular-nums mt-2">
                 {waitingActionCount}
               </p>
-              <p className="text-[11px] text-[#587078] dark:text-[#98AEB6] mt-1">
+              <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] mt-1">
                 {jobsNeedingFile.length > 0
                   ? `${jobsNeedingFile.length} perlu pilih ulang file`
                   : 'Semua file siap digunakan'}
@@ -790,7 +790,7 @@ export function IntegratedPublishingPanel({
 
             <div className="rounded-2xl border border-[#D5E6E7] dark:border-[#253740] bg-white dark:bg-[#162126] p-5">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-medium text-[#587078] dark:text-[#98AEB6]">
+                <p className="text-xs font-medium text-[#45606A] dark:text-[#9FB4BC]">
                   Publikasi Berhasil
                 </p>
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -798,7 +798,7 @@ export function IntegratedPublishingPanel({
               <p className="text-2xl font-semibold text-[#1B2B31] dark:text-[#EAF2F4] tabular-nums mt-2">
                 {publishedCount}
               </p>
-              <p className="text-[11px] text-[#587078] dark:text-[#98AEB6] mt-1">
+              <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] mt-1">
                 Tercatat di riwayat &amp; jadwal
               </p>
             </div>
@@ -812,14 +812,14 @@ export function IntegratedPublishingPanel({
                   <h3 className="text-sm font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
                     Aktivitas Terbaru
                   </h3>
-                  <p className="text-[11px] text-[#587078] dark:text-[#98AEB6]">
+                  <p className="text-xs text-[#45606A] dark:text-[#9FB4BC]">
                     Ringkasan publikasi terakhir yang tercatat.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => onChangeView('history')}
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0F7682] dark:text-[#25A4B2] hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[#0F7682] dark:text-[#25A4B2] hover:underline cursor-pointer"
                 >
                   <span>Lihat Riwayat</span>
                   <ArrowRight className="w-3 h-3" />
@@ -828,11 +828,11 @@ export function IntegratedPublishingPanel({
 
               {history.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] p-6 text-center space-y-1.5">
-                  <History className="w-5 h-5 text-[#587078] dark:text-[#98AEB6] mx-auto" />
+                  <History className="w-5 h-5 text-[#45606A] dark:text-[#9FB4BC] mx-auto" />
                   <p className="text-xs font-medium text-[#1B2B31] dark:text-[#EAF2F4]">
                     Belum ada aktivitas publikasi
                   </p>
-                  <p className="text-[11px] text-[#587078] dark:text-[#98AEB6]">
+                  <p className="text-xs text-[#45606A] dark:text-[#9FB4BC]">
                     Riwayat otomatis terisi saat konten ditandai tayang.
                   </p>
                 </div>
@@ -847,13 +847,13 @@ export function IntegratedPublishingPanel({
                         <p className="text-xs font-semibold text-[#1B2B31] dark:text-[#EAF2F4] truncate">
                           {entry.title}
                         </p>
-                        <p className="text-[11px] text-[#587078] dark:text-[#98AEB6] tabular-nums">
+                        <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] tabular-nums">
                           {PUBLISHING_PLATFORM_LABELS[entry.platform]} ·{' '}
                           {formatShortDateTimeWib(entry.executedAt)} WIB
                         </p>
                       </div>
                       <span
-                        className={`text-[10.5px] font-medium shrink-0 ${
+                        className={`text-xs font-medium shrink-0 ${
                           entry.outcome === 'failed' || entry.outcome === 'simulated_error'
                             ? 'text-rose-600 dark:text-rose-400'
                             : 'text-emerald-700 dark:text-emerald-400'
@@ -885,7 +885,7 @@ export function IntegratedPublishingPanel({
                   <h3 className="text-sm font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
                     Status Koneksi Platform
                   </h3>
-                  <p className="text-[11px] text-[#587078] dark:text-[#98AEB6]">
+                  <p className="text-xs text-[#45606A] dark:text-[#9FB4BC]">
                     Pembacaan status sesi OAuth existing secara aman.
                   </p>
                 </div>
@@ -904,7 +904,7 @@ export function IntegratedPublishingPanel({
               </div>
 
               {capabilitiesError && (
-                <p className="text-[11px] text-[#0B5C66] dark:text-[#9BE2E8] bg-[#E6F4F5] dark:bg-[#25A4B2]/12 border border-[#B4DCE0] dark:border-[#25A4B2]/30 rounded-lg px-3 py-2">
+                <p className="text-xs text-[#0B5C66] dark:text-[#9BE2E8] bg-[#E6F4F5] dark:bg-[#25A4B2]/12 border border-[#B4DCE0] dark:border-[#25A4B2]/30 rounded-lg px-3 py-2">
                   {capabilitiesError}
                 </p>
               )}
@@ -925,7 +925,7 @@ export function IntegratedPublishingPanel({
                           <p className="text-xs font-semibold text-[#1B2B31] dark:text-[#EAF2F4] truncate">
                             {PUBLISHING_PLATFORM_LABELS[plt]}
                           </p>
-                          <p className="text-[11px] text-[#587078] dark:text-[#98AEB6] truncate">
+                          <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] truncate">
                             {cap
                               ? cap.connected
                                 ? 'Terhubung (Manual Handoff)'
@@ -935,10 +935,10 @@ export function IntegratedPublishingPanel({
                         </div>
                       </div>
                       <span
-                        className={`text-[10.5px] font-medium shrink-0 ${
+                        className={`text-xs font-medium shrink-0 ${
                           cap?.connected
                             ? 'text-emerald-700 dark:text-emerald-400'
-                            : 'text-[#587078] dark:text-[#98AEB6]'
+                            : 'text-[#45606A] dark:text-[#9FB4BC]'
                         }`}
                       >
                         {cap ? (cap.connected ? 'Aktif' : 'Offline') : '...'}
@@ -968,7 +968,7 @@ export function IntegratedPublishingPanel({
                     setViewMonth(initialMonth);
                     setSelectedDate(todayWib);
                   }}
-                  className="px-2.5 py-1 rounded-lg border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] text-[11px] font-medium text-[#1B2B31] dark:text-[#EAF2F4] hover:bg-[#E6F4F5] cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] text-xs font-medium text-[#1B2B31] dark:text-[#EAF2F4] hover:bg-[#E6F4F5] cursor-pointer"
                 >
                   Hari Ini
                 </button>
@@ -1003,13 +1003,13 @@ export function IntegratedPublishingPanel({
                   onChange={(e) => setCalendarSearch(e.target.value)}
                   placeholder="Cari judul konten, format, atau tanggal di kalender..."
                   aria-label="Cari konten di kalender"
-                  className="w-full pl-9 pr-8 py-2 rounded-xl border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] text-xs text-[#1B2B31] dark:text-[#EAF2F4] placeholder:text-[#587078]/75 focus:outline-none focus:border-[#0F7682] dark:focus:border-[#25A4B2]"
+                  className="w-full pl-9 pr-8 py-2 rounded-xl border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] text-xs text-[#1B2B31] dark:text-[#EAF2F4] placeholder:text-[#45606A]/75 focus:outline-none focus:border-[#0F7682] dark:focus:border-[#25A4B2]"
                 />
                 {calendarSearch && (
                   <button
                     type="button"
                     onClick={() => setCalendarSearch('')}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-lg text-[#587078] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4] cursor-pointer"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-lg text-[#45606A] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4] cursor-pointer"
                     aria-label="Hapus pencarian kalender"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -1019,7 +1019,7 @@ export function IntegratedPublishingPanel({
 
               {normalizedCalendarSearch && (
                 <div className="rounded-xl border border-[#B4DCE0] dark:border-[#25A4B2]/35 bg-[#E6F4F5]/65 dark:bg-[#25A4B2]/10 p-2.5 space-y-1.5">
-                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <div className="flex items-center justify-between gap-2 text-xs">
                     <span className="font-semibold text-[#0B5C66] dark:text-[#7CD8E1]">
                       {calendarSearchMatches.length > 0
                         ? `${calendarSearchMatches.length} hasil ditemukan (klik untuk loncat ke tanggal)`
@@ -1028,7 +1028,7 @@ export function IntegratedPublishingPanel({
                     <button
                       type="button"
                       onClick={() => setCalendarSearch('')}
-                      className="text-[11px] font-medium text-[#0F7682] dark:text-[#25A4B2] hover:underline cursor-pointer shrink-0"
+                      className="text-xs font-medium text-[#0F7682] dark:text-[#25A4B2] hover:underline cursor-pointer shrink-0"
                     >
                       Reset
                     </button>
@@ -1054,11 +1054,11 @@ export function IntegratedPublishingPanel({
                             <p className="text-xs font-semibold text-[#1B2B31] dark:text-[#EAF2F4] truncate">
                               {m.title}
                             </p>
-                            <p className="text-[10.5px] text-[#587078] dark:text-[#98AEB6] truncate">
+                            <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] truncate">
                               {m.meta}
                             </p>
                           </div>
-                          <span className="text-[11px] font-semibold text-[#0F7682] dark:text-[#25A4B2] tabular-nums shrink-0">
+                          <span className="text-xs font-semibold text-[#0F7682] dark:text-[#25A4B2] tabular-nums shrink-0">
                             {m.date}
                           </span>
                         </button>
@@ -1086,7 +1086,7 @@ export function IntegratedPublishingPanel({
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[32px] rounded-lg text-xs font-semibold border cursor-pointer transition-colors whitespace-nowrap ${
                     platformFilter === opt.key
                       ? 'bg-[#0F7682] text-white border-[#0F7682] dark:bg-[#25A4B2] dark:text-[#14171D] dark:border-[#25A4B2]'
-                      : 'bg-[#F5FAFA] dark:bg-[#1B282E] text-[#587078] dark:text-[#98AEB6] border-[#D5E6E7] dark:border-[#253740] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4]'
+                      : 'bg-[#F5FAFA] dark:bg-[#1B282E] text-[#45606A] dark:text-[#9FB4BC] border-[#D5E6E7] dark:border-[#253740] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4]'
                   }`}
                 >
                   {opt.key !== 'all' && (
@@ -1103,7 +1103,7 @@ export function IntegratedPublishingPanel({
 
             <div className="grid grid-cols-7 gap-1 text-center">
               {WEEKDAYS_ID.map((d) => (
-                <div key={d} className="text-[11px] font-medium text-[#587078] dark:text-[#98AEB6] py-1">
+                <div key={d} className="text-xs font-medium text-[#45606A] dark:text-[#9FB4BC] py-1">
                   {d}
                 </div>
               ))}
@@ -1129,7 +1129,7 @@ export function IntegratedPublishingPanel({
                   >
                     <div className="flex items-center justify-between gap-1">
                       <span
-                        className={`text-[11px] font-semibold tabular-nums ${
+                        className={`text-xs font-semibold tabular-nums ${
                           isToday ? 'text-[#0F7682] dark:text-[#25A4B2]' : 'text-[#1B2B31] dark:text-[#EAF2F4]'
                         }`}
                       >
@@ -1148,7 +1148,7 @@ export function IntegratedPublishingPanel({
                       )}
                     </div>
                     {count > 0 && (
-                      <span className="text-[10px] font-medium text-[#1B2B31] dark:text-[#EAF2F4] tabular-nums">
+                      <span className="text-xs font-medium text-[#1B2B31] dark:text-[#EAF2F4] tabular-nums">
                         {count} konten
                       </span>
                     )}
@@ -1164,7 +1164,7 @@ export function IntegratedPublishingPanel({
                 <h4 className="text-sm font-semibold text-[#1B2B31] dark:text-[#EAF2F4] tabular-nums">
                   {selectedDate}
                 </h4>
-                <p className="text-[11px] text-[#587078] dark:text-[#98AEB6]">
+                <p className="text-xs text-[#45606A] dark:text-[#9FB4BC]">
                   Zona {PUBLISHING_TIMEZONE} (WIB)
                 </p>
               </div>
@@ -1181,7 +1181,7 @@ export function IntegratedPublishingPanel({
                 <button
                   type="button"
                   onClick={onOpenPlannerAddModal}
-                  className="text-[11px] font-medium text-[#0F7682] dark:text-[#25A4B2] hover:underline cursor-pointer"
+                  className="text-xs font-medium text-[#0F7682] dark:text-[#25A4B2] hover:underline cursor-pointer"
                 >
                   + Tambah Jadwal
                 </button>
@@ -1220,11 +1220,11 @@ export function IntegratedPublishingPanel({
                           <p className="text-xs font-semibold text-[#1B2B31] dark:text-[#EAF2F4] group-hover:text-[#0F7682] dark:group-hover:text-[#25A4B2] truncate transition-colors">
                             {title}
                           </p>
-                          <span className="text-[10.5px] font-medium text-[#0F7682] dark:text-[#25A4B2] shrink-0">
+                          <span className="text-xs font-medium text-[#0F7682] dark:text-[#25A4B2] shrink-0">
                             {PUBLISHING_PLATFORM_SHORT_LABELS[job.platform]}
                           </span>
                         </div>
-                        <p className="text-[11px] text-[#587078] dark:text-[#98AEB6] tabular-nums flex items-center gap-1">
+                        <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] tabular-nums flex items-center gap-1">
                           <Clock className="w-3 h-3" />
                           <span>{job.scheduledTimeWib || '19:00'} WIB</span>
                           <span>·</span>
@@ -1236,7 +1236,7 @@ export function IntegratedPublishingPanel({
                           <button
                             type="button"
                             onClick={() => handleOpenScript(linkedScript)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#B4DCE0] dark:border-[#25A4B2]/35 bg-[#E6F4F5] dark:bg-[#25A4B2]/12 text-[#0B5C66] dark:text-[#7CD8E1] hover:bg-[#D5ECEE] dark:hover:bg-[#25A4B2]/20 text-[11px] font-semibold cursor-pointer transition-colors"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#B4DCE0] dark:border-[#25A4B2]/35 bg-[#E6F4F5] dark:bg-[#25A4B2]/12 text-[#0B5C66] dark:text-[#7CD8E1] hover:bg-[#D5ECEE] dark:hover:bg-[#25A4B2]/20 text-xs font-semibold cursor-pointer transition-colors"
                           >
                             <FileText className="w-3 h-3" />
                             <span>Buka Naskah</span>
@@ -1275,7 +1275,7 @@ export function IntegratedPublishingPanel({
                         <p className="text-xs font-semibold text-[#1B2B31] dark:text-[#EAF2F4] group-hover:text-[#0F7682] dark:group-hover:text-[#25A4B2] truncate transition-colors">
                           {item.title}
                         </p>
-                        <p className="text-[11px] text-[#587078] dark:text-[#98AEB6]">
+                        <p className="text-xs text-[#45606A] dark:text-[#9FB4BC]">
                           {item.format} · {item.status}
                         </p>
                       </button>
@@ -1284,7 +1284,7 @@ export function IntegratedPublishingPanel({
                           <button
                             type="button"
                             onClick={() => handleOpenScript(linkedScript)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#B4DCE0] dark:border-[#25A4B2]/35 bg-[#E6F4F5] dark:bg-[#25A4B2]/12 text-[#0B5C66] dark:text-[#7CD8E1] hover:bg-[#D5ECEE] dark:hover:bg-[#25A4B2]/20 text-[11px] font-semibold cursor-pointer transition-colors"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#B4DCE0] dark:border-[#25A4B2]/35 bg-[#E6F4F5] dark:bg-[#25A4B2]/12 text-[#0B5C66] dark:text-[#7CD8E1] hover:bg-[#D5ECEE] dark:hover:bg-[#25A4B2]/20 text-xs font-semibold cursor-pointer transition-colors"
                           >
                             <FileText className="w-3 h-3" />
                             <span>Buka Naskah</span>
@@ -1294,7 +1294,7 @@ export function IntegratedPublishingPanel({
                           type="button"
                           disabled={busyId === item.id}
                           onClick={() => void handleMarkPlannerPublished(item)}
-                          className="px-2.5 py-1 rounded-lg border border-[#C9E3D7] dark:border-emerald-500/30 bg-[#F1F8F5] dark:bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 text-[11px] font-medium cursor-pointer disabled:opacity-60"
+                          className="px-2.5 py-1 rounded-lg border border-[#C9E3D7] dark:border-emerald-500/30 bg-[#F1F8F5] dark:bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 text-xs font-medium cursor-pointer disabled:opacity-60"
                         >
                           Sudah Tayang
                         </button>
@@ -1317,7 +1317,7 @@ export function IntegratedPublishingPanel({
                   <h3 className="text-sm font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
                     Antrean Publikasi Aktif
                   </h3>
-                  <p className="text-[11px] text-[#587078] dark:text-[#98AEB6]">
+                  <p className="text-xs text-[#45606A] dark:text-[#9FB4BC]">
                     Kelola konten yang menunggu tayang dan hubungkan ulang file lokal bila diperlukan.
                   </p>
                 </div>
@@ -1326,7 +1326,7 @@ export function IntegratedPublishingPanel({
                     <button
                       type="button"
                       onClick={() => setShowOverdue((prev) => !prev)}
-                      className="px-3 py-1.5 rounded-lg border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] text-[11px] font-medium text-[#1B2B31] dark:text-[#EAF2F4] hover:border-[#0F7682] cursor-pointer tabular-nums"
+                      className="px-3 py-1.5 rounded-lg border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] text-xs font-medium text-[#1B2B31] dark:text-[#EAF2F4] hover:border-[#0F7682] cursor-pointer tabular-nums"
                     >
                       {showOverdue
                         ? 'Sembunyikan Terlewat'
@@ -1347,13 +1347,13 @@ export function IntegratedPublishingPanel({
                   onChange={(e) => setQueueSearch(e.target.value)}
                   placeholder="Cari judul konten, platform, format, tanggal, atau status di antrean..."
                   aria-label="Cari konten di antrean"
-                  className="w-full pl-9 pr-8 py-2 rounded-xl border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] text-xs text-[#1B2B31] dark:text-[#EAF2F4] placeholder:text-[#587078]/75 focus:outline-none focus:border-[#0F7682] dark:focus:border-[#25A4B2]"
+                  className="w-full pl-9 pr-8 py-2 rounded-xl border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] text-xs text-[#1B2B31] dark:text-[#EAF2F4] placeholder:text-[#45606A]/75 focus:outline-none focus:border-[#0F7682] dark:focus:border-[#25A4B2]"
                 />
                 {queueSearch && (
                   <button
                     type="button"
                     onClick={() => setQueueSearch('')}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-lg text-[#587078] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4] cursor-pointer"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-lg text-[#45606A] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4] cursor-pointer"
                     aria-label="Hapus pencarian antrean"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -1362,7 +1362,7 @@ export function IntegratedPublishingPanel({
               </div>
 
               {loadingData ? (
-                <p className="text-xs text-[#587078] dark:text-[#98AEB6] py-4">
+                <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] py-4">
                   Memuat daftar antrean...
                 </p>
               ) : visibleQueueTotal === 0 ? (
@@ -1439,7 +1439,7 @@ export function IntegratedPublishingPanel({
                               {post?.title || 'Konten Tanpa Judul'}
                             </p>
                             <span
-                              className={`text-[10.5px] font-medium ${
+                              className={`text-xs font-medium ${
                                 needsFile
                                   ? 'text-[#0B5C66] dark:text-[#7CD8E1]'
                                   : 'text-[#0F7682] dark:text-[#25A4B2]'
@@ -1448,7 +1448,7 @@ export function IntegratedPublishingPanel({
                               {needsFile ? 'Perlu Pilih Ulang File' : JOB_STATUS_LABELS[job.status]}
                             </span>
                           </div>
-                          <p className="text-[11px] text-[#587078] dark:text-[#98AEB6] flex flex-wrap items-center gap-x-2 tabular-nums">
+                          <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] flex flex-wrap items-center gap-x-2 tabular-nums">
                             <span>{PUBLISHING_PLATFORM_LABELS[job.platform]}</span>
                             {job.scheduledDateWib && (
                               <>
@@ -1472,7 +1472,7 @@ export function IntegratedPublishingPanel({
                             <button
                               type="button"
                               onClick={() => handleOpenScript(linkedScript)}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#B4DCE0] dark:border-[#25A4B2]/35 bg-[#E6F4F5] dark:bg-[#25A4B2]/12 text-[#0B5C66] dark:text-[#7CD8E1] hover:bg-[#D5ECEE] dark:hover:bg-[#25A4B2]/20 text-[11px] font-semibold cursor-pointer transition-colors"
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#B4DCE0] dark:border-[#25A4B2]/35 bg-[#E6F4F5] dark:bg-[#25A4B2]/12 text-[#0B5C66] dark:text-[#7CD8E1] hover:bg-[#D5ECEE] dark:hover:bg-[#25A4B2]/20 text-xs font-semibold cursor-pointer transition-colors"
                             >
                               <FileText className="w-3 h-3" />
                               <span>Buka Naskah</span>
@@ -1480,7 +1480,7 @@ export function IntegratedPublishingPanel({
                           )}
 
                           {needsFile && (
-                            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-[#162126] border border-[#D5E6E7] dark:border-[#253740] hover:border-[#0F7682] text-[11px] font-semibold text-[#1B2B31] dark:text-[#EAF2F4] cursor-pointer">
+                            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-[#162126] border border-[#D5E6E7] dark:border-[#253740] hover:border-[#0F7682] text-xs font-semibold text-[#1B2B31] dark:text-[#EAF2F4] cursor-pointer">
                               <RefreshCw className="w-3 h-3 text-[#0F7682] dark:text-[#25A4B2]" />
                               <span>Pilih Ulang File</span>
                               <input
@@ -1500,7 +1500,7 @@ export function IntegratedPublishingPanel({
                             type="button"
                             disabled={busyId === job.id}
                             onClick={() => void handleMarkJobPublished(job)}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#C9E3D7] dark:border-emerald-500/30 bg-[#F1F8F5] dark:bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 text-[11px] font-medium cursor-pointer disabled:opacity-60"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#C9E3D7] dark:border-emerald-500/30 bg-[#F1F8F5] dark:bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 text-xs font-medium cursor-pointer disabled:opacity-60"
                           >
                             <CheckCircle2 className="w-3 h-3" />
                             <span>Sudah Tayang</span>
@@ -1512,14 +1512,14 @@ export function IntegratedPublishingPanel({
                                 type="button"
                                 disabled={busyId === job.id}
                                 onClick={() => void handleCancelJob(job.id)}
-                                className="px-2.5 py-1.5 rounded-lg bg-rose-600 text-white text-[11px] font-medium cursor-pointer"
+                                className="px-2.5 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-medium cursor-pointer"
                               >
                                 Ya, Batalkan
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setConfirmCancelId(null)}
-                                className="px-2 py-1.5 rounded-lg border border-[#D5E6E7] dark:border-[#253740] text-[11px] cursor-pointer"
+                                className="px-2 py-1.5 rounded-lg border border-[#D5E6E7] dark:border-[#253740] text-xs cursor-pointer"
                               >
                                 Tidak
                               </button>
@@ -1528,7 +1528,7 @@ export function IntegratedPublishingPanel({
                             <button
                               type="button"
                               onClick={() => setConfirmCancelId(job.id)}
-                              className="px-2 py-1.5 text-[11px] font-medium text-[#587078] hover:text-rose-600 cursor-pointer"
+                              className="px-2 py-1.5 text-xs font-medium text-[#45606A] hover:text-rose-600 cursor-pointer"
                             >
                               Batalkan
                             </button>
@@ -1578,7 +1578,7 @@ export function IntegratedPublishingPanel({
                             <p className="text-xs font-semibold text-[#1B2B31] dark:text-[#EAF2F4] group-hover:text-[#0F7682] dark:group-hover:text-[#25A4B2] truncate transition-colors">
                               {item.title}
                             </p>
-                            <span className="text-[10.5px] font-medium text-[#587078] dark:text-[#98AEB6]">
+                            <span className="text-xs font-medium text-[#45606A] dark:text-[#9FB4BC]">
                               {isOverdue
                                 ? 'Terlewat'
                                 : !hasDate
@@ -1586,7 +1586,7 @@ export function IntegratedPublishingPanel({
                                 : item.status}
                             </span>
                           </div>
-                          <p className="text-[11px] text-[#587078] dark:text-[#98AEB6] tabular-nums">
+                          <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] tabular-nums">
                             {formatPlannerDateLabel(item.scheduledDate, 'Belum ada tanggal')} · {item.format}
                           </p>
                         </button>
@@ -1596,7 +1596,7 @@ export function IntegratedPublishingPanel({
                             <button
                               type="button"
                               onClick={() => handleOpenScript(linkedScript)}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#B4DCE0] dark:border-[#25A4B2]/35 bg-[#E6F4F5] dark:bg-[#25A4B2]/12 text-[#0B5C66] dark:text-[#7CD8E1] hover:bg-[#D5ECEE] dark:hover:bg-[#25A4B2]/20 text-[11px] font-semibold cursor-pointer transition-colors"
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#B4DCE0] dark:border-[#25A4B2]/35 bg-[#E6F4F5] dark:bg-[#25A4B2]/12 text-[#0B5C66] dark:text-[#7CD8E1] hover:bg-[#D5ECEE] dark:hover:bg-[#25A4B2]/20 text-xs font-semibold cursor-pointer transition-colors"
                             >
                               <FileText className="w-3 h-3" />
                               <span>Buka Naskah</span>
@@ -1606,7 +1606,7 @@ export function IntegratedPublishingPanel({
                             type="button"
                             disabled={busyId === item.id}
                             onClick={() => void handleMarkPlannerPublished(item)}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#C9E3D7] dark:border-emerald-500/30 bg-[#F1F8F5] dark:bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 text-[11px] font-medium cursor-pointer disabled:opacity-60"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#C9E3D7] dark:border-emerald-500/30 bg-[#F1F8F5] dark:bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 text-xs font-medium cursor-pointer disabled:opacity-60"
                           >
                             <CheckCircle2 className="w-3 h-3" />
                             <span>Sudah Tayang</span>

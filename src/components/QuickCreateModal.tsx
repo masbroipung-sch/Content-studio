@@ -85,14 +85,14 @@ export function QuickCreateModal() {
             <h2 id="quick-create-title" className="text-base font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
               Mulai Proyek Baru
             </h2>
-            <p className="text-xs text-[#587078] dark:text-[#98AEB6] mt-0.5">
+            <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] mt-0.5">
               Pilih langkah produksi konten yang ingin dikerjakan.
             </p>
           </div>
           <button
             type="button"
             onClick={() => setQuickCreateModalOpen(false)}
-            className="p-2 rounded-lg text-[#587078] dark:text-[#98AEB6] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4] hover:bg-[#EDF6F6] dark:hover:bg-[#1B282E] cursor-pointer transition-colors"
+            className="p-2 rounded-lg text-[#45606A] dark:text-[#9FB4BC] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4] hover:bg-[#EDF6F6] dark:hover:bg-[#1B282E] cursor-pointer transition-colors"
             aria-label="Tutup jendela"
           >
             <X className="w-4 h-4" />
@@ -117,16 +117,16 @@ export function QuickCreateModal() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium text-[#1B2B31] dark:text-[#EAF2F4] flex items-center gap-2">
-                    <span className="font-mono-num text-[11px] text-[#587078] dark:text-[#98AEB6]">
+                    <span className="font-mono-num text-xs text-[#45606A] dark:text-[#9FB4BC]">
                       {item.step}
                     </span>
                     <span className="truncate">{item.title}</span>
                   </p>
-                  <p className="text-xs text-[#587078] dark:text-[#98AEB6] mt-0.5 leading-relaxed">
+                  <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] mt-0.5 leading-relaxed">
                     {item.desc}
                   </p>
                 </div>
-                <ChevronRight className="w-4 h-4 text-[#587078] dark:text-[#98AEB6] opacity-60 group-hover:opacity-100 shrink-0" />
+                <ChevronRight className="w-4 h-4 text-[#45606A] dark:text-[#9FB4BC] opacity-60 group-hover:opacity-100 shrink-0" />
               </button>
             );
           })}

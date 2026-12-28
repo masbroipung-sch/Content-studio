@@ -267,7 +267,7 @@ export function PerformanceSuggestionsPanel({
               <h3 className="text-sm sm:text-base font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
                 Saran Peningkatan Konten &amp; Ide
               </h3>
-              <span className="text-[11px] font-medium text-[#587078] dark:text-[#98AEB6]">
+              <span className="text-xs font-medium text-[#45606A] dark:text-[#9FB4BC]">
                 ·{' '}
                 {performanceSummary.hasAnyData
                   ? connectedNames.length > 0
@@ -276,7 +276,7 @@ export function PerformanceSuggestionsPanel({
                   : 'Belum ada akun tertaut'}
               </span>
             </div>
-            <p className="text-xs text-[#587078] dark:text-[#98AEB6] mt-0.5">
+            <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] mt-0.5">
               {connectedNames.length > 0
                 ? `Mengkaitkan performa ${connectedNames.join(', ')} dengan materi & ide konten Anda.`
                 : 'Hubungkan akun YouTube, Instagram, atau TikTok agar saran peningkatan mengacu ke performa nyata akun Anda.'}
@@ -327,7 +327,7 @@ export function PerformanceSuggestionsPanel({
 
       {/* Topic focus bar */}
       <div className="glass-sky rounded-2xl p-3 flex flex-col sm:flex-row sm:items-center gap-2.5">
-        <label className="text-[11px] font-bold text-sky-950 dark:text-sky-200 whitespace-nowrap shrink-0">
+        <label className="text-xs font-bold text-sky-950 dark:text-sky-200 whitespace-nowrap shrink-0">
           Fokus Materi / Topik:
         </label>
         <input
@@ -341,7 +341,7 @@ export function PerformanceSuggestionsPanel({
           <button
             type="button"
             onClick={() => setTopicInput(materialTopics[0])}
-            className="px-2.5 py-1.5 rounded-xl glass-input text-[11px] font-semibold text-sky-800 dark:text-sky-200 hover:bg-white dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap shrink-0"
+            className="px-2.5 py-1.5 rounded-xl glass-input text-xs font-semibold text-sky-800 dark:text-sky-200 hover:bg-white dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap shrink-0"
           >
             Pakai: {materialTopics[0].slice(0, 28)}
           </button>
@@ -357,7 +357,7 @@ export function PerformanceSuggestionsPanel({
           <button
             type="button"
             onClick={() => abortRef.current?.abort()}
-            className="px-2.5 py-1 rounded-lg bg-[#0F7682]/10 hover:bg-[#0F7682]/20 text-[11px] font-semibold cursor-pointer shrink-0"
+            className="px-2.5 py-1 rounded-lg bg-[#0F7682]/10 hover:bg-[#0F7682]/20 text-xs font-semibold cursor-pointer shrink-0"
           >
             Batalkan
           </button>
@@ -391,7 +391,7 @@ export function PerformanceSuggestionsPanel({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {advice.winningSignals.length > 0 && (
                 <div className="glass-emerald rounded-xl p-3 space-y-1.5">
-                  <p className="text-[11px] font-bold text-emerald-900 dark:text-emerald-200">
+                  <p className="text-xs font-bold text-emerald-900 dark:text-emerald-200">
                     Pola yang Sudah Kuat di Akun Anda
                   </p>
                   <ul className="space-y-1 text-xs text-slate-800 dark:text-slate-200">
@@ -407,7 +407,7 @@ export function PerformanceSuggestionsPanel({
 
               {advice.gapFindings.length > 0 && (
                 <div className="glass-sky rounded-xl p-3 space-y-1.5">
-                  <p className="text-[11px] font-bold text-[#0B5C66] dark:text-[#7CD8E1]">
+                  <p className="text-xs font-bold text-[#0B5C66] dark:text-[#7CD8E1]">
                     Celah yang Perlu Ditingkatkan
                   </p>
                   <ul className="space-y-1 text-xs text-slate-800 dark:text-slate-200">
@@ -436,23 +436,23 @@ export function PerformanceSuggestionsPanel({
                   >
                     <div className="space-y-2.5">
                       <div className="flex flex-wrap items-center justify-between gap-1.5">
-                        <span className="text-[11px] font-semibold text-[#0F7682] dark:text-[#25A4B2]">
+                        <span className="text-xs font-semibold text-[#0F7682] dark:text-[#25A4B2]">
                           {rec.recommendedAction}
                         </span>
-                        <span className="text-[11px] text-[#587078] dark:text-[#98AEB6]">
+                        <span className="text-xs text-[#45606A] dark:text-[#9FB4BC]">
                           {rec.suggestedPlatform} · {rec.suggestedFormat}
                         </span>
                       </div>
 
                       <div>
-                        <p className="text-[11px] font-medium text-[#587078] dark:text-[#98AEB6]">
+                        <p className="text-xs font-medium text-[#45606A] dark:text-[#9FB4BC]">
                           Materi: {rec.materialTopic}
                         </p>
                         <h4 className="text-sm font-semibold text-[#1B2B31] dark:text-[#EAF2F4] mt-0.5">
                           {rec.suggestedTitle}
                         </h4>
                         {rec.targetIdeaTitle && (
-                          <p className="text-[11px] text-[#587078] dark:text-[#98AEB6]">
+                          <p className="text-xs text-[#45606A] dark:text-[#9FB4BC]">
                             Target: {rec.targetIdeaTitle}
                           </p>
                         )}
@@ -463,16 +463,16 @@ export function PerformanceSuggestionsPanel({
                           <span className="font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
                             Kaitan Performa Akun:{' '}
                           </span>
-                          <span className="text-[#587078] dark:text-[#98AEB6]">{rec.performanceReason}</span>
+                          <span className="text-[#45606A] dark:text-[#9FB4BC]">{rec.performanceReason}</span>
                         </p>
                         <p>
                           <span className="font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
                             Saran Peningkatan:{' '}
                           </span>
-                          <span className="text-[#587078] dark:text-[#98AEB6]">{rec.concreteImprovement}</span>
+                          <span className="text-[#45606A] dark:text-[#9FB4BC]">{rec.concreteImprovement}</span>
                         </p>
                         <div className="bg-[#F5FAFA] dark:bg-[#1B282E] border border-[#D5E6E7] dark:border-[#253740] rounded-lg px-3 py-2.5">
-                          <span className="block text-[11px] font-medium text-[#587078] dark:text-[#98AEB6]">
+                          <span className="block text-xs font-medium text-[#45606A] dark:text-[#9FB4BC]">
                             Contoh hook pembuka 3 detik
                           </span>
                           <p className="text-xs font-medium text-[#1B2B31] dark:text-[#EAF2F4] mt-0.5">

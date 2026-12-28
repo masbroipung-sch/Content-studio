@@ -1442,12 +1442,12 @@ export function PerformaSosmedModule() {
               <h2 className="text-lg font-semibold text-[#1B2B31] dark:text-[#EAF2F4] tracking-tight">
                 Analitik &amp; Growth AI
               </h2>
-              <span className="inline-flex items-center gap-1.5 text-[11px] text-[#587078] dark:text-[#98AEB6] tabular-nums">
+              <span className="inline-flex items-center gap-1.5 text-xs text-[#45606A] dark:text-[#9FB4BC] tabular-nums">
                 <Clock className="w-3.5 h-3.5 text-[#0F7682] dark:text-[#25A4B2]" />
                 <span>Terakhir diperbarui: {formatFetchedTimestamp(growthBundle.latestFetchedAt)}</span>
               </span>
             </div>
-            <p className="text-xs text-[#587078] dark:text-[#98AEB6]">
+            <p className="text-xs text-[#45606A] dark:text-[#9FB4BC]">
               Satu ruang kerja untuk memantau performa akun YouTube, Instagram, dan TikTok, diagnosis konten, strategi pertumbuhan 7–30 hari, dan AI Chat.
             </p>
           </div>
@@ -1463,10 +1463,10 @@ export function PerformaSosmedModule() {
                   key={opt}
                   type="button"
                   onClick={() => setPeriod(opt)}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium cursor-pointer whitespace-nowrap transition-colors ${
+                  className={`px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer whitespace-nowrap transition-colors ${
                     period === opt
                       ? 'bg-white dark:bg-[#162126] text-[#1B2B31] dark:text-[#EAF2F4] border border-[#D5E6E7] dark:border-[#253740]'
-                      : 'text-[#587078] dark:text-[#98AEB6] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4]'
+                      : 'text-[#45606A] dark:text-[#9FB4BC] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4]'
                   }`}
                 >
                   {PERIOD_LABELS[opt]}
@@ -1532,12 +1532,12 @@ export function PerformaSosmedModule() {
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer shrink-0 transition-colors ${
                     isActive
                       ? 'bg-[#E6F4F5] dark:bg-[#25A4B2]/14 text-[#1B2B31] dark:text-[#EAF2F4] border border-[#B4DCE0] dark:border-[#25A4B2]/30'
-                      : 'text-[#587078] dark:text-[#98AEB6] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4] hover:bg-[#EDF6F6] dark:hover:bg-[#1B282E] border border-transparent'
+                      : 'text-[#45606A] dark:text-[#9FB4BC] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4] hover:bg-[#EDF6F6] dark:hover:bg-[#1B282E] border border-transparent'
                   }`}
                 >
                   <Icon
                     className={`w-3.5 h-3.5 ${
-                      isActive ? 'text-[#0F7682] dark:text-[#25A4B2]' : 'text-[#587078] dark:text-[#98AEB6]'
+                      isActive ? 'text-[#0F7682] dark:text-[#25A4B2]' : 'text-[#45606A] dark:text-[#9FB4BC]'
                     }`}
                   />
                   <span>{tab.label}</span>
@@ -1551,7 +1551,7 @@ export function PerformaSosmedModule() {
             value={creatorGoal}
             onChange={(e) => setCreatorGoal(e.target.value)}
             placeholder="Target fokus opsional (mis. naikkan save IG / retensi Shorts)"
-            className="w-full lg:w-72 px-3 py-1.5 min-h-[34px] rounded-lg border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] text-xs text-[#1B2B31] dark:text-[#EAF2F4] placeholder:text-[#587078] dark:placeholder:text-[#98AEB6] focus:outline-none focus:border-[#0F7682] dark:focus:border-[#25A4B2]"
+            className="w-full lg:w-72 px-3 py-1.5 min-h-[34px] rounded-lg border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] text-xs text-[#1B2B31] dark:text-[#EAF2F4] placeholder:text-[#45606A] dark:placeholder:text-[#98AEB6] focus:outline-none focus:border-[#0F7682] dark:focus:border-[#25A4B2]"
           />
         </div>
       </div>
@@ -1565,7 +1565,7 @@ export function PerformaSosmedModule() {
           <button
             type="button"
             onClick={() => analyzeAbortRef.current?.abort()}
-            className="px-2.5 py-1 rounded-lg border border-[#B4DCE0] dark:border-[#25A4B2]/30 bg-white dark:bg-[#162126] text-[11px] font-medium cursor-pointer shrink-0"
+            className="px-2.5 py-1 rounded-lg border border-[#B4DCE0] dark:border-[#25A4B2]/30 bg-white dark:bg-[#162126] text-xs font-medium cursor-pointer shrink-0"
           >
             Batalkan
           </button>
@@ -1594,7 +1594,7 @@ export function PerformaSosmedModule() {
           <button
             type="button"
             onClick={() => setWorkflowToast('')}
-            className="text-[11px] font-medium underline cursor-pointer shrink-0"
+            className="text-xs font-medium underline cursor-pointer shrink-0"
           >
             Tutup
           </button>
@@ -1661,7 +1661,7 @@ export function PerformaSosmedModule() {
             <h3 className="text-sm font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
               Akun Sosmed Tertaut
             </h3>
-            <p className="text-xs text-[#587078] dark:text-[#98AEB6]">
+            <p className="text-xs text-[#45606A] dark:text-[#9FB4BC]">
               Klik kartu akun yang terhubung untuk membuka daftar konten dan detail metriknya. Sesi tetap masuk hingga Anda menekan Putuskan Sesi.
             </p>
           </div>
@@ -1754,7 +1754,7 @@ export function PerformaSosmedModule() {
                       )}
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className={`text-[11px] font-medium ${meta.accentText}`}>
+                          <span className={`text-xs font-medium ${meta.accentText}`}>
                             {isYouTube ? 'YouTube' : isInstagram ? 'Instagram' : 'TikTok'}
                           </span>
                           <span
@@ -1769,7 +1769,7 @@ export function PerformaSosmedModule() {
                       </div>
                     </div>
 
-                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0F7682] dark:text-[#25A4B2] shrink-0 whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-[#0F7682] dark:text-[#25A4B2] shrink-0 whitespace-nowrap">
                       <span>{isSelected ? 'Tutup' : 'Detail'}</span>
                       {isSelected ? (
                         <ChevronUp className="w-3.5 h-3.5" />
@@ -1779,7 +1779,7 @@ export function PerformaSosmedModule() {
                     </span>
                   </div>
 
-                  <p className="text-xs text-[#587078] dark:text-[#98AEB6] tabular-nums truncate">
+                  <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] tabular-nums truncate">
                     {summaryLine}
                   </p>
                 </button>
@@ -1808,7 +1808,7 @@ export function PerformaSosmedModule() {
                       <p className="text-sm font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
                         {isYouTube ? 'YouTube' : isInstagram ? 'Instagram' : 'TikTok'}
                       </p>
-                      <p className="text-[11px] text-[#587078] dark:text-[#98AEB6]">
+                      <p className="text-xs text-[#45606A] dark:text-[#9FB4BC]">
                         Belum terhubung
                       </p>
                     </div>
@@ -1847,7 +1847,7 @@ export function PerformaSosmedModule() {
                       <button
                         type="button"
                         onClick={() => setYtShowSetup((prev) => !prev)}
-                        className="glass-input inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-sky-900 dark:text-sky-200 hover:bg-white dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap"
+                        className="glass-input inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-sky-900 dark:text-sky-200 hover:bg-white dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap"
                       >
                         <span>{ytShowSetup ? 'Tutup Panduan' : 'Panduan'}</span>
                       </button>
@@ -1877,7 +1877,7 @@ export function PerformaSosmedModule() {
                         type="button"
                         onClick={() => void handleConnectInstagram('facebook')}
                         disabled={igConnecting}
-                        className="glass-input inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold text-blue-800 dark:text-sky-200 hover:bg-white dark:hover:bg-slate-800 disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                        className="glass-input inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-blue-800 dark:text-sky-200 hover:bg-white dark:hover:bg-slate-800 disabled:opacity-60 cursor-pointer whitespace-nowrap"
                         title="Gunakan jika Meta App Anda memakai API setup with Facebook login"
                       >
                         <span>Via Facebook Login</span>
@@ -1886,7 +1886,7 @@ export function PerformaSosmedModule() {
                       <button
                         type="button"
                         onClick={() => setIgShowSetup((prev) => !prev)}
-                        className="glass-input inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-sky-900 dark:text-sky-200 hover:bg-white dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap"
+                        className="glass-input inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-sky-900 dark:text-sky-200 hover:bg-white dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap"
                       >
                         <span>{igShowSetup ? 'Tutup Panduan' : 'Panduan'}</span>
                       </button>
@@ -1921,7 +1921,7 @@ export function PerformaSosmedModule() {
                       <button
                         type="button"
                         onClick={() => setTtShowSetup((prev) => !prev)}
-                        className="glass-input inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-sky-900 dark:text-sky-200 hover:bg-white dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap"
+                        className="glass-input inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-sky-900 dark:text-sky-200 hover:bg-white dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap"
                       >
                         <span>{ttShowSetup ? 'Tutup Panduan' : 'Panduan'}</span>
                       </button>
@@ -1944,7 +1944,7 @@ export function PerformaSosmedModule() {
               <h3 className="text-sm font-bold text-sky-950 dark:text-sky-100">
                 Setup Koneksi Instagram (Instagram Login / Facebook Login · Meta Graph API v21)
               </h3>
-              <p className="text-[11px] text-sky-900/80 dark:text-slate-300 mt-0.5">
+              <p className="text-xs text-sky-900/80 dark:text-slate-300 mt-0.5">
                 Server mendukung <strong>API setup with Instagram login</strong> maupun <strong>API setup with Facebook login</strong> (khusus akun Instagram Bisnis/Kreator):
               </p>
             </div>
@@ -1973,13 +1973,13 @@ export function PerformaSosmedModule() {
             <li>
               Daftarkan <strong>Valid OAuth Redirect URI</strong> berikut (di <em>Facebook Login → Settings</em> atau <em>Instagram → API setup with Instagram login</em>):
               <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                <code className="px-2.5 py-1.5 rounded-xl bg-white/80 dark:bg-slate-900/70 text-[11px] font-mono break-all text-slate-900 dark:text-slate-100">
+                <code className="px-2.5 py-1.5 rounded-xl bg-white/80 dark:bg-slate-900/70 text-xs font-mono break-all text-slate-900 dark:text-slate-100">
                   {tiktokCallbackUrl}
                 </code>
                 <button
                   type="button"
                   onClick={() => void handleCopyIgCallback()}
-                  className="glass-input inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold cursor-pointer"
+                  className="glass-input inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer"
                 >
                   {copiedIgCallback ? (
                     <Check className="w-3.5 h-3.5 text-emerald-600" />
@@ -1992,11 +1992,11 @@ export function PerformaSosmedModule() {
             </li>
             <li>
               Masukkan{' '}
-              <code className="px-1.5 py-0.5 rounded bg-white/70 dark:bg-slate-800 font-mono text-[11px]">
+              <code className="px-1.5 py-0.5 rounded bg-white/70 dark:bg-slate-800 font-mono text-xs">
                 INSTAGRAM_CLIENT_ID
               </code>{' '}
               (App ID) dan{' '}
-              <code className="px-1.5 py-0.5 rounded bg-white/70 dark:bg-slate-800 font-mono text-[11px]">
+              <code className="px-1.5 py-0.5 rounded bg-white/70 dark:bg-slate-800 font-mono text-xs">
                 INSTAGRAM_CLIENT_SECRET
               </code>{' '}
               (App Secret) pada panel <strong>Settings → Secrets</strong>, lalu klik <strong>Cek</strong>.
@@ -2026,7 +2026,7 @@ export function PerformaSosmedModule() {
                 <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
                   {igData ? `@${igData.profile.username}` : 'Akun Instagram Terhubung'}
                 </h3>
-                <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                <p className="text-xs text-slate-600 dark:text-slate-400">
                   Detail &amp; daftar konten Instagram (sesi tersimpan aman hingga Anda putuskan).
                 </p>
               </div>
@@ -2039,7 +2039,7 @@ export function PerformaSosmedModule() {
                     type="button"
                     onClick={() => void loadInstagramData()}
                     disabled={igLoading}
-                    className="glass-input inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold text-slate-800 dark:text-slate-100 hover:bg-white dark:hover:bg-slate-800 disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                    className="glass-input inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-800 dark:text-slate-100 hover:bg-white dark:hover:bg-slate-800 disabled:opacity-60 cursor-pointer whitespace-nowrap"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${igLoading ? 'animate-spin' : ''}`} />
                     <span>Muat Ulang</span>
@@ -2047,7 +2047,7 @@ export function PerformaSosmedModule() {
                   <button
                     type="button"
                     onClick={() => void handleDisconnectInstagram()}
-                    className="glass-input inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/15 cursor-pointer whitespace-nowrap"
+                    className="glass-input inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/15 cursor-pointer whitespace-nowrap"
                   >
                     <LogOut className="w-3.5 h-3.5" />
                     <span>Putuskan Sesi</span>
@@ -2120,7 +2120,7 @@ export function PerformaSosmedModule() {
             <>
               <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
                 <div className="glass-input rounded-2xl p-3.5">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
                     <Users className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
                     <span>Followers</span>
                   </div>
@@ -2129,7 +2129,7 @@ export function PerformaSosmedModule() {
                   </p>
                 </div>
                 <div className="glass-input rounded-2xl p-3.5">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
                     <Video className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400" />
                     <span>Postingan</span>
                   </div>
@@ -2138,7 +2138,7 @@ export function PerformaSosmedModule() {
                   </p>
                 </div>
                 <div className="glass-input rounded-2xl p-3.5">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
                     <Share2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                     <span>Mengikuti</span>
                   </div>
@@ -2149,7 +2149,7 @@ export function PerformaSosmedModule() {
               </div>
 
               {igData.note && (
-                <div className="rounded-2xl glass-sky px-4 py-3 text-[11px] text-[#0B5C66] dark:text-[#9BE2E8] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div className="rounded-2xl glass-sky px-4 py-3 text-xs text-[#0B5C66] dark:text-[#9BE2E8] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                   <div className="flex items-start gap-2">
                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#0F7682] dark:text-[#57C2CE]" />
                     <span>{igData.note}</span>
@@ -2159,7 +2159,7 @@ export function PerformaSosmedModule() {
                       type="button"
                       onClick={() => void handleConnectInstagram('facebook', true)}
                       disabled={igConnecting}
-                      className="shrink-0 glass-input inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold text-[#0B5C66] dark:text-[#9BE2E8] hover:bg-white dark:hover:bg-slate-800 cursor-pointer disabled:opacity-60"
+                      className="shrink-0 glass-input inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-[#0B5C66] dark:text-[#9BE2E8] hover:bg-white dark:hover:bg-slate-800 cursor-pointer disabled:opacity-60"
                     >
                       <RefreshCw className={`w-3 h-3 ${igConnecting ? 'animate-spin' : ''}`} />
                       <span>Minta Izin Insights</span>
@@ -2196,14 +2196,14 @@ export function PerformaSosmedModule() {
                         <div className="min-w-0 space-y-1 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <ContentStatusLabel label="IG Reels" tone="sky" />
-                            <span className="text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
+                            <span className="text-xs tabular-nums text-slate-500 dark:text-slate-400">
                               {item.publishedAt || item.mediaType}
                             </span>
                           </div>
                           <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 line-clamp-1">
                             {item.caption}
                           </p>
-                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-600 dark:text-slate-300 tabular-nums">
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-300 tabular-nums">
                             {item.viewsCount !== null && (
                               <span>{formatCompact(item.viewsCount)} tayangan</span>
                             )}
@@ -2220,7 +2220,7 @@ export function PerformaSosmedModule() {
                         <button
                           type="button"
                           onClick={() => handlePrefillFromInstagram(item)}
-                          className="glass-input inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold text-blue-700 dark:text-sky-300 hover:bg-white dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap"
+                          className="glass-input inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-blue-700 dark:text-sky-300 hover:bg-white dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap"
                         >
                           <ClipboardPlus className="w-3.5 h-3.5" />
                           <span>Salin ke Evaluasi</span>
@@ -2255,7 +2255,7 @@ export function PerformaSosmedModule() {
               <h3 className="text-sm font-bold text-sky-950 dark:text-sky-100">
                 Setup Koneksi TikTok (Login Kit &amp; Display API v2)
               </h3>
-              <p className="text-[11px] text-sky-900/80 dark:text-slate-300 mt-0.5">
+              <p className="text-xs text-sky-900/80 dark:text-slate-300 mt-0.5">
                 Alur koneksi TikTok sudah terpasang di server. Lengkapi 3 langkah di bawah agar tombol <strong>Hubungkan TikTok</strong> langsung aktif:
               </p>
             </div>
@@ -2280,11 +2280,11 @@ export function PerformaSosmedModule() {
                 TikTok for Developers
               </a>
               , lalu aktifkan <strong>Login Kit</strong> (izin{' '}
-              <code className="px-1.5 py-0.5 rounded bg-white/70 dark:bg-slate-800 font-mono text-[11px]">
+              <code className="px-1.5 py-0.5 rounded bg-white/70 dark:bg-slate-800 font-mono text-xs">
                 user.info.basic
               </code>
               ). Jika Sandbox/aplikasi Anda menyediakan <strong>Display API</strong>, Anda juga dapat menambah izin{' '}
-              <code className="px-1.5 py-0.5 rounded bg-white/70 dark:bg-slate-800 font-mono text-[11px]">
+              <code className="px-1.5 py-0.5 rounded bg-white/70 dark:bg-slate-800 font-mono text-xs">
                 user.info.stats, video.list
               </code>{' '}
               secara opsional.
@@ -2292,13 +2292,13 @@ export function PerformaSosmedModule() {
             <li>
               Daftarkan <strong>Redirect URI</strong> berikut di pengaturan Login Kit TikTok:
               <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                <code className="px-2.5 py-1.5 rounded-xl bg-white/80 dark:bg-slate-900/70 text-[11px] font-mono break-all text-slate-900 dark:text-slate-100">
+                <code className="px-2.5 py-1.5 rounded-xl bg-white/80 dark:bg-slate-900/70 text-xs font-mono break-all text-slate-900 dark:text-slate-100">
                   {tiktokCallbackUrl}
                 </code>
                 <button
                   type="button"
                   onClick={() => void handleCopyTikTokCallback()}
-                  className="glass-input inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold cursor-pointer"
+                  className="glass-input inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer"
                 >
                   {copiedCallback ? (
                     <Check className="w-3.5 h-3.5 text-emerald-600" />
@@ -2311,11 +2311,11 @@ export function PerformaSosmedModule() {
             </li>
             <li>
               Masukkan{' '}
-              <code className="px-1.5 py-0.5 rounded bg-white/70 dark:bg-slate-800 font-mono text-[11px]">
+              <code className="px-1.5 py-0.5 rounded bg-white/70 dark:bg-slate-800 font-mono text-xs">
                 TIKTOK_CLIENT_KEY
               </code>{' '}
               dan{' '}
-              <code className="px-1.5 py-0.5 rounded bg-white/70 dark:bg-slate-800 font-mono text-[11px]">
+              <code className="px-1.5 py-0.5 rounded bg-white/70 dark:bg-slate-800 font-mono text-xs">
                 TIKTOK_CLIENT_SECRET
               </code>{' '}
               pada panel <strong>Settings → Secrets</strong>, lalu klik <strong>Cek Status</strong>.
@@ -2345,7 +2345,7 @@ export function PerformaSosmedModule() {
                 <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
                   {ttData ? ttData.profile.displayName : 'Akun TikTok Terhubung'}
                 </h3>
-                <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                <p className="text-xs text-slate-600 dark:text-slate-400">
                   Detail &amp; daftar video TikTok (sesi tersimpan aman hingga Anda putuskan).
                 </p>
               </div>
@@ -2358,7 +2358,7 @@ export function PerformaSosmedModule() {
                     type="button"
                     onClick={() => void loadTikTokData()}
                     disabled={ttLoading}
-                    className="glass-input inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold text-slate-800 dark:text-slate-100 hover:bg-white dark:hover:bg-slate-800 disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                    className="glass-input inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-800 dark:text-slate-100 hover:bg-white dark:hover:bg-slate-800 disabled:opacity-60 cursor-pointer whitespace-nowrap"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${ttLoading ? 'animate-spin' : ''}`} />
                     <span>Muat Ulang</span>
@@ -2366,7 +2366,7 @@ export function PerformaSosmedModule() {
                   <button
                     type="button"
                     onClick={() => void handleDisconnectTikTok()}
-                    className="glass-input inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/15 cursor-pointer whitespace-nowrap"
+                    className="glass-input inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/15 cursor-pointer whitespace-nowrap"
                   >
                     <LogOut className="w-3.5 h-3.5" />
                     <span>Putuskan Sesi</span>
@@ -2418,7 +2418,7 @@ export function PerformaSosmedModule() {
             <>
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <div className="glass-input rounded-2xl p-3.5">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
                     <Users className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
                     <span>Followers</span>
                   </div>
@@ -2427,7 +2427,7 @@ export function PerformaSosmedModule() {
                   </p>
                 </div>
                 <div className="glass-input rounded-2xl p-3.5">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
                     <Heart className="w-3.5 h-3.5 text-rose-500" />
                     <span>Total Suka</span>
                   </div>
@@ -2436,7 +2436,7 @@ export function PerformaSosmedModule() {
                   </p>
                 </div>
                 <div className="glass-input rounded-2xl p-3.5">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
                     <Video className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400" />
                     <span>Video Publik</span>
                   </div>
@@ -2445,7 +2445,7 @@ export function PerformaSosmedModule() {
                   </p>
                 </div>
                 <div className="glass-input rounded-2xl p-3.5">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
                     <Share2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                     <span>Mengikuti</span>
                   </div>
@@ -2456,7 +2456,7 @@ export function PerformaSosmedModule() {
               </div>
 
               {ttData.note && (
-                <div className="rounded-2xl glass-sky px-4 py-3 text-[11px] text-[#0B5C66] dark:text-[#9BE2E8] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div className="rounded-2xl glass-sky px-4 py-3 text-xs text-[#0B5C66] dark:text-[#9BE2E8] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                   <div className="flex items-start gap-2">
                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#0F7682] dark:text-[#57C2CE]" />
                     <span>{ttData.note}</span>
@@ -2466,7 +2466,7 @@ export function PerformaSosmedModule() {
                       type="button"
                       onClick={() => void handleConnectTikTok(true)}
                       disabled={ttConnecting}
-                      className="shrink-0 glass-input inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold text-[#0B5C66] dark:text-[#9BE2E8] hover:bg-white dark:hover:bg-slate-800 cursor-pointer disabled:opacity-60"
+                      className="shrink-0 glass-input inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-[#0B5C66] dark:text-[#9BE2E8] hover:bg-white dark:hover:bg-slate-800 cursor-pointer disabled:opacity-60"
                     >
                       <RefreshCw className={`w-3 h-3 ${ttConnecting ? 'animate-spin' : ''}`} />
                       <span>Minta Izin Display API</span>
@@ -2507,7 +2507,7 @@ export function PerformaSosmedModule() {
                         <div className="min-w-0 space-y-1 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <ContentStatusLabel label="TikTok" tone="sky" />
-                            <span className="text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
+                            <span className="text-xs tabular-nums text-slate-500 dark:text-slate-400">
                               {formatVideoDuration(video.durationSec)}
                               {video.publishedAt ? ` · ${video.publishedAt}` : ''}
                             </span>
@@ -2515,7 +2515,7 @@ export function PerformaSosmedModule() {
                           <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 line-clamp-1">
                             {video.title}
                           </p>
-                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-600 dark:text-slate-300 tabular-nums">
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-300 tabular-nums">
                             <span>{formatCompact(video.viewCount)} tayangan</span>
                             <span>{formatCompact(video.likeCount)} suka</span>
                             <span>{formatCompact(video.commentCount)} komentar</span>
@@ -2528,7 +2528,7 @@ export function PerformaSosmedModule() {
                         <button
                           type="button"
                           onClick={() => handlePrefillFromTikTok(video)}
-                          className="glass-input inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold text-blue-700 dark:text-sky-300 hover:bg-white dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap"
+                          className="glass-input inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-blue-700 dark:text-sky-300 hover:bg-white dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap"
                         >
                           <ClipboardPlus className="w-3.5 h-3.5" />
                           <span>Salin ke Evaluasi</span>
@@ -2563,7 +2563,7 @@ export function PerformaSosmedModule() {
               <h3 className="text-sm font-bold text-sky-950 dark:text-sky-100">
                 Setup Koneksi YouTube (Proyek Google Cloud: Educontent)
               </h3>
-              <p className="text-[11px] text-sky-900/80 dark:text-slate-300 mt-0.5">
+              <p className="text-xs text-sky-900/80 dark:text-slate-300 mt-0.5">
                 Alur koneksi YouTube mandiri sudah siap di server agar langsung memakai proyek <strong>Educontent</strong> milik Anda (bukan proyek platform). Lengkapi 3 langkah ini:
               </p>
             </div>
@@ -2592,13 +2592,13 @@ export function PerformaSosmedModule() {
             <li>
               Pada <strong>Authorized redirect URIs</strong>, tambahkan URL berikut:
               <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                <code className="px-2.5 py-1.5 rounded-xl bg-white/80 dark:bg-slate-900/70 text-[11px] font-mono break-all text-slate-900 dark:text-slate-100">
+                <code className="px-2.5 py-1.5 rounded-xl bg-white/80 dark:bg-slate-900/70 text-xs font-mono break-all text-slate-900 dark:text-slate-100">
                   {tiktokCallbackUrl}
                 </code>
                 <button
                   type="button"
                   onClick={() => void handleCopyYtCallback()}
-                  className="glass-input inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold cursor-pointer"
+                  className="glass-input inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer"
                 >
                   {copiedYtCallback ? (
                     <Check className="w-3.5 h-3.5 text-emerald-600" />
@@ -2611,11 +2611,11 @@ export function PerformaSosmedModule() {
             </li>
             <li>
               Salin Client ID &amp; Client Secret ke panel <strong>Settings → Secrets</strong> sebagai{' '}
-              <code className="px-1.5 py-0.5 rounded bg-white/70 dark:bg-slate-800 font-mono text-[11px]">
+              <code className="px-1.5 py-0.5 rounded bg-white/70 dark:bg-slate-800 font-mono text-xs">
                 YOUTUBE_CLIENT_ID
               </code>{' '}
               dan{' '}
-              <code className="px-1.5 py-0.5 rounded bg-white/70 dark:bg-slate-800 font-mono text-[11px]">
+              <code className="px-1.5 py-0.5 rounded bg-white/70 dark:bg-slate-800 font-mono text-xs">
                 YOUTUBE_CLIENT_SECRET
               </code>
               , lalu klik <strong>Cek</strong> dan <strong>Hubungkan YouTube</strong>.
@@ -2647,12 +2647,12 @@ export function PerformaSosmedModule() {
                     {ytData ? ytData.channel.title : 'Channel YouTube Terhubung'}
                   </h3>
                   {ytData?.channel.customUrl && (
-                    <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                    <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                       {ytData.channel.customUrl}
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                <p className="text-xs text-slate-600 dark:text-slate-400">
                   Detail channel &amp; retensi YouTube (sesi tersimpan aman hingga Anda putuskan).
                 </p>
               </div>
@@ -2691,7 +2691,7 @@ export function PerformaSosmedModule() {
                     type="button"
                     onClick={() => void loadYouTubeData()}
                     disabled={ytLoading}
-                    className="glass-input inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold text-slate-800 dark:text-slate-100 hover:bg-white dark:hover:bg-slate-800 disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                    className="glass-input inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-800 dark:text-slate-100 hover:bg-white dark:hover:bg-slate-800 disabled:opacity-60 cursor-pointer whitespace-nowrap"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${ytLoading ? 'animate-spin' : ''}`} />
                     <span>Muat Ulang</span>
@@ -2699,7 +2699,7 @@ export function PerformaSosmedModule() {
                   <button
                     type="button"
                     onClick={() => void handleDisconnectYouTube()}
-                    className="glass-input inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/15 cursor-pointer whitespace-nowrap"
+                    className="glass-input inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/15 cursor-pointer whitespace-nowrap"
                   >
                     <LogOut className="w-3.5 h-3.5" />
                     <span>Putuskan Sesi</span>
@@ -2754,7 +2754,7 @@ export function PerformaSosmedModule() {
                 </div>
               </div>
               {ytPopupIssue && (
-                <p className="text-[11px] text-rose-800/85 dark:text-rose-200/85 pl-6">
+                <p className="text-xs text-rose-800/85 dark:text-rose-200/85 pl-6">
                   Tips: Jika popup di dalam pratinjau tertutup sendiri, klik <strong>Buka di Tab Baru</strong> lalu hubungkan YouTube dari tab tersebut.
                 </p>
               )}
@@ -2764,7 +2764,7 @@ export function PerformaSosmedModule() {
                     href="https://console.developers.google.com/apis/api/youtube.googleapis.com/overview?project=889083145065"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-200 text-[11px] font-semibold hover:bg-rose-50 dark:hover:bg-slate-700"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-200 text-xs font-semibold hover:bg-rose-50 dark:hover:bg-slate-700"
                   >
                     <ExternalLink className="w-3 h-3" />
                     <span>Aktifkan YouTube Data API v3</span>
@@ -2773,7 +2773,7 @@ export function PerformaSosmedModule() {
                     href="https://console.developers.google.com/apis/api/youtubeanalytics.googleapis.com/overview?project=889083145065"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-200 text-[11px] font-semibold hover:bg-rose-50 dark:hover:bg-slate-700"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-200 text-xs font-semibold hover:bg-rose-50 dark:hover:bg-slate-700"
                   >
                     <ExternalLink className="w-3 h-3" />
                     <span>Aktifkan YouTube Analytics API</span>
@@ -2795,7 +2795,7 @@ export function PerformaSosmedModule() {
             <>
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <div className="glass-input rounded-2xl p-3.5">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
                     <Users className="w-3.5 h-3.5 text-rose-500" />
                     <span>Subscriber</span>
                   </div>
@@ -2805,7 +2805,7 @@ export function PerformaSosmedModule() {
                 </div>
 
                 <div className="glass-input rounded-2xl p-3.5">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
                     <Eye className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
                     <span>Total Tayangan Channel</span>
                   </div>
@@ -2815,7 +2815,7 @@ export function PerformaSosmedModule() {
                 </div>
 
                 <div className="glass-input rounded-2xl p-3.5">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
                     <Video className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400" />
                     <span>Video Diunggah</span>
                   </div>
@@ -2825,7 +2825,7 @@ export function PerformaSosmedModule() {
                 </div>
 
                 <div className="glass-input rounded-2xl p-3.5">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
                     <Timer className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400" />
                     <span>Rata-rata Retensi (90 hr)</span>
                   </div>
@@ -2836,7 +2836,7 @@ export function PerformaSosmedModule() {
               </div>
 
               {ytData.analyticsNote && (
-                <div className="rounded-2xl glass-sky px-4 py-3 text-[11px] text-[#0B5C66] dark:text-[#9BE2E8] flex items-start gap-2">
+                <div className="rounded-2xl glass-sky px-4 py-3 text-xs text-[#0B5C66] dark:text-[#9BE2E8] flex items-start gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#0F7682] dark:text-[#57C2CE]" />
                   <span>{ytData.analyticsNote}</span>
                 </div>
@@ -2877,7 +2877,7 @@ export function PerformaSosmedModule() {
                               label={video.isShortCandidate ? 'Shorts' : 'Video'}
                               tone={video.isShortCandidate ? 'pink' : 'indigo'}
                             />
-                            <span className="text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
+                            <span className="text-xs tabular-nums text-slate-500 dark:text-slate-400">
                               {formatVideoDuration(video.durationSec)} · {video.publishedAt}
                             </span>
                             {video.avgViewPercentage !== null && (
@@ -2890,7 +2890,7 @@ export function PerformaSosmedModule() {
                           <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 line-clamp-1">
                             {video.title}
                           </p>
-                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-600 dark:text-slate-300 tabular-nums">
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-300 tabular-nums">
                             <span>{formatCompact(video.viewCount)} tayangan</span>
                             <span>{formatCompact(video.likeCount)} suka</span>
                             <span>{formatCompact(video.commentCount)} komentar</span>
@@ -2907,7 +2907,7 @@ export function PerformaSosmedModule() {
                         <button
                           type="button"
                           onClick={() => handlePrefillFromYouTube(video)}
-                          className="glass-input inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold text-blue-700 dark:text-sky-300 hover:bg-white dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap"
+                          className="glass-input inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-blue-700 dark:text-sky-300 hover:bg-white dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap"
                           title="Salin data nyata ke catatan evaluasi"
                         >
                           <ClipboardPlus className="w-3.5 h-3.5" />
@@ -2944,7 +2944,7 @@ export function PerformaSosmedModule() {
               <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                 Riwayat Performa &amp; Evaluasi ({visibleLogs.length})
               </h3>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Tersimpan di perangkat ini hingga koneksi API resmi diaktifkan.
               </p>
             </div>
@@ -2998,11 +2998,11 @@ export function PerformaSosmedModule() {
                   >
                     <div className="min-w-0 space-y-1.5 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className={`text-[11px] font-bold ${pMeta.accentText}`}>
+                        <span className={`text-xs font-bold ${pMeta.accentText}`}>
                           {item.platform}
                         </span>
-                        <span className="text-[11px] text-slate-400">·</span>
-                        <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                        <span className="text-xs text-slate-400">·</span>
+                        <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                           {item.publishedDate}
                         </span>
                         {item.avgRetentionPct !== null && (
@@ -3072,7 +3072,7 @@ export function PerformaSosmedModule() {
             <button
               type="button"
               onClick={() => setActiveModule('planner')}
-              className="text-[11px] font-semibold text-blue-700 dark:text-sky-300 hover:underline cursor-pointer"
+              className="text-xs font-semibold text-blue-700 dark:text-sky-300 hover:underline cursor-pointer"
             >
               Lihat Semua
             </button>
@@ -3101,13 +3101,13 @@ export function PerformaSosmedModule() {
                       />
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                      <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                         {formatPlannerDateLabel(plan.scheduledDate, 'Belum bertanggal')}
                       </span>
                       <button
                         type="button"
                         onClick={() => handleOpenAdd(plan.id, plan.title)}
-                        className="text-[11px] font-bold text-blue-700 dark:text-sky-300 hover:underline cursor-pointer inline-flex items-center gap-1"
+                        className="text-xs font-bold text-blue-700 dark:text-sky-300 hover:underline cursor-pointer inline-flex items-center gap-1"
                       >
                         <Link2 className="w-3 h-3" />
                         <span>Catat Tayang</span>
@@ -3126,6 +3126,9 @@ export function PerformaSosmedModule() {
       {/* Add Performance Log Modal */}
       {showFormModal && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Form data performa"
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0E1619]/45"
           onClick={() => setShowFormModal(false)}
         >

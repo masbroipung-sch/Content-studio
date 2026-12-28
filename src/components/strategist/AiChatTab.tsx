@@ -74,7 +74,7 @@ export function AiChatTab({
             <h3 className="text-sm font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
               AI Growth Strategist Chat
             </h3>
-            <p className="text-[11px] text-[#587078] dark:text-[#98AEB6] truncate">
+            <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] truncate">
               Konteks aktif: {bundle.connectedPlatformCount} platform · {bundle.totals.contentCount} konten ({PERIOD_LABELS[bundle.period]})
             </p>
           </div>
@@ -85,7 +85,7 @@ export function AiChatTab({
             type="button"
             onClick={onClearChat}
             disabled={sending}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#D5E6E7] dark:border-[#253740] text-[11px] font-medium text-[#587078] dark:text-[#98AEB6] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-[#EDF6F6] dark:hover:bg-[#1B282E] disabled:opacity-50 cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#D5E6E7] dark:border-[#253740] text-xs font-medium text-[#45606A] dark:text-[#9FB4BC] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-[#EDF6F6] dark:hover:bg-[#1B282E] disabled:opacity-50 cursor-pointer transition-colors"
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span>Bersihkan Riwayat</span>
@@ -101,7 +101,7 @@ export function AiChatTab({
               <p className="text-sm font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
                 Tanyakan apa saja tentang performa &amp; strategi pertumbuhan akun Anda
               </p>
-              <p className="text-xs text-[#587078] dark:text-[#98AEB6] max-w-2xl leading-relaxed">
+              <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] max-w-2xl leading-relaxed">
                 Setiap jawaban disusun berbasis data analitik aktual Anda (temuan data, interpretasi, faktor pendorong, rekomendasi konkret, prioritas tindakan, dan indikator yang dipantau) tanpa mencampur data tidak tersedia dengan nol.
               </p>
             </div>
@@ -235,7 +235,7 @@ export function AiChatTab({
                     </div>
 
                     {msg.structured.correlationNote && (
-                      <p className="text-[11px] text-[#587078] dark:text-[#98AEB6] pt-2 border-t border-[#D5E6E7] dark:border-[#253740]">
+                      <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] pt-2 border-t border-[#D5E6E7] dark:border-[#253740]">
                         Catatan Analitik: {msg.structured.correlationNote}
                       </p>
                     )}
@@ -247,7 +247,7 @@ export function AiChatTab({
         )}
 
         {sending && (
-          <div className="flex items-center gap-2 text-xs text-[#587078] dark:text-[#98AEB6] py-2">
+          <div className="flex items-center gap-2 text-xs text-[#45606A] dark:text-[#9FB4BC] py-2">
             <Loader2 className="w-4 h-4 animate-spin text-[#0F7682] dark:text-[#25A4B2]" />
             <span>{statusMsg || 'Menyiapkan jawaban berbasis data akun...'}</span>
           </div>
@@ -273,7 +273,7 @@ export function AiChatTab({
                 type="button"
                 disabled={sending || !bundle.hasAnyData}
                 onClick={() => void submitQuestion(prompt)}
-                className="px-2.5 py-1 rounded-lg border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] hover:border-[#0F7682] dark:hover:border-[#25A4B2] text-[11px] text-[#5A6475] dark:text-[#C5CCD6] whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 transition-colors"
+                className="px-2.5 py-1 rounded-lg border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] hover:border-[#0F7682] dark:hover:border-[#25A4B2] text-xs text-[#5A6475] dark:text-[#C5CCD6] whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 transition-colors"
               >
                 {prompt}
               </button>
@@ -293,7 +293,7 @@ export function AiChatTab({
                 ? 'Tulis pertanyaan tentang trafik, hook, platform terbaik, atau strategi 30 hari...'
                 : 'Hubungkan minimal 1 akun sosmed atau catat hasil tayang terlebih dahulu.'
             }
-            className="flex-1 resize-none rounded-xl border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] px-3.5 py-2.5 text-xs sm:text-[13px] text-[#1B2B31] dark:text-[#EAF2F4] placeholder:text-[#587078] dark:placeholder:text-[#98AEB6] focus:outline-none focus:border-[#0F7682] dark:focus:border-[#25A4B2] disabled:opacity-60"
+            className="flex-1 resize-none rounded-xl border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] px-3.5 py-2.5 text-xs sm:text-[13px] text-[#1B2B31] dark:text-[#EAF2F4] placeholder:text-[#45606A] dark:placeholder:text-[#98AEB6] focus:outline-none focus:border-[#0F7682] dark:focus:border-[#25A4B2] disabled:opacity-60"
           />
           <button
             type="button"

@@ -300,7 +300,7 @@ export function EnglishLibraryPanel({
                 <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100">
                   {ENGLISH_LIBRARY_IDENTITY.name}
                 </h2>
-                <span className="px-2 py-0.5 rounded-lg bg-sky-500/15 dark:bg-sky-400/20 text-sky-900 dark:text-sky-200 text-[11px] font-bold">
+                <span className="px-2 py-0.5 rounded-lg bg-sky-500/15 dark:bg-sky-400/20 text-sky-900 dark:text-sky-200 text-xs font-bold">
                   v{ENGLISH_LIBRARY_VERSION}
                 </span>
               </div>
@@ -325,21 +325,21 @@ export function EnglishLibraryPanel({
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
           <div className="glass-input rounded-2xl px-3.5 py-2.5">
-            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Target Audiens</p>
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Target Audiens</p>
             <p className="font-bold text-slate-900 dark:text-slate-100 mt-0.5">Usia 8–12 Th (3–6 SD)</p>
           </div>
           <div className="glass-input rounded-2xl px-3.5 py-2.5">
-            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Bahasa & Level</p>
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Bahasa & Level</p>
             <p className="font-bold text-slate-900 dark:text-slate-100 mt-0.5">ID–EN · Beginner–Elem.</p>
           </div>
           <div className="glass-input rounded-2xl px-3.5 py-2.5">
-            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Topik Tersedia</p>
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Topik Tersedia</p>
             <p className="font-bold text-sky-800 dark:text-sky-300 font-mono-num mt-0.5">
               {stats.available} dari {stats.total} topik
             </p>
           </div>
           <div className="glass-input rounded-2xl px-3.5 py-2.5">
-            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Sudah Diproduksi</p>
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Sudah Diproduksi</p>
             <p className="font-bold text-emerald-700 dark:text-emerald-300 font-mono-num mt-0.5">
               {stats.produced} topik
             </p>
@@ -370,7 +370,7 @@ export function EnglishLibraryPanel({
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
             <div className="sm:col-span-4">
-              <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                 Pilih Pilar
               </label>
               <GlassSelect
@@ -385,7 +385,7 @@ export function EnglishLibraryPanel({
               />
             </div>
             <div className="sm:col-span-3">
-              <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                 Sub-Kategori
               </label>
               <input
@@ -397,7 +397,7 @@ export function EnglishLibraryPanel({
               />
             </div>
             <div className="sm:col-span-5">
-              <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                 Judul Topik Bahasa Inggris
               </label>
               <div className="flex gap-2">
@@ -453,10 +453,10 @@ export function EnglishLibraryPanel({
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold ${pillar.badgeClass}`}>
+                <span className={`px-2 py-0.5 rounded-lg text-xs font-extrabold ${pillar.badgeClass}`}>
                   {pillar.code}
                 </span>
-                <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                   {pillar.priorityNote}
                 </span>
               </div>
@@ -464,11 +464,11 @@ export function EnglishLibraryPanel({
                 <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
                   {pillar.title}
                 </h3>
-                <p className="text-[11px] text-slate-700 dark:text-slate-300 mt-0.5 line-clamp-2 leading-relaxed">
+                <p className="text-xs text-slate-700 dark:text-slate-300 mt-0.5 line-clamp-2 leading-relaxed">
                   {pillar.focus}
                 </p>
               </div>
-              <p className="text-[11px] font-mono-num font-bold text-slate-700 dark:text-slate-300">
+              <p className="text-xs font-mono-num font-bold text-slate-700 dark:text-slate-300">
                 {pStat.produced}/{pStat.total} diproduksi
               </p>
             </button>
@@ -531,7 +531,7 @@ export function EnglishLibraryPanel({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold ${selectedTopic.pillar.badgeClass}`}>
+                <span className={`px-2 py-0.5 rounded-lg text-xs font-extrabold ${selectedTopic.pillar.badgeClass}`}>
                   {selectedTopic.pillar.code} – {selectedTopic.pillar.title}
                 </span>
                 <span className="font-semibold text-slate-600 dark:text-slate-400">
@@ -539,7 +539,7 @@ export function EnglishLibraryPanel({
                 </span>
                 {selectedStatus && (
                   <span
-                    className={`px-2 py-0.5 rounded-lg text-[11px] font-bold ${
+                    className={`px-2 py-0.5 rounded-lg text-xs font-bold ${
                       selectedStatus.isCompleted
                         ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                         : selectedStatus.isScheduled
@@ -671,11 +671,11 @@ export function EnglishLibraryPanel({
                                 {item.topic}
                               </p>
                               <div className="flex items-center gap-1.5 mt-1">
-                                <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${statusColor}`}>
+                                <span className={`px-1.5 py-0.5 rounded-md text-xs font-bold ${statusColor}`}>
                                   {item.status.label}
                                 </span>
                                 {item.isCustom && (
-                                  <span className="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-[#0F7682]/12 text-[#0B5C66] dark:text-[#7CD8E1]">
+                                  <span className="px-1.5 py-0.5 rounded-md text-xs font-semibold bg-[#0F7682]/12 text-[#0B5C66] dark:text-[#7CD8E1]">
                                     Kustom
                                   </span>
                                 )}
@@ -724,7 +724,7 @@ export function EnglishLibraryPanel({
 
       {/* Schedule English Topic Modal */}
       {schedulingTopic && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0E1619]/45">
+        <div role="dialog" aria-modal="true" aria-label="Form pustaka English" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0E1619]/45">
           <form
             onSubmit={handleConfirmSchedule}
             className="glass-shell w-full max-w-md rounded-3xl p-6 space-y-4"
@@ -743,7 +743,7 @@ export function EnglishLibraryPanel({
             </div>
 
             <div className="glass-sky rounded-2xl p-3">
-              <p className="text-[11px] font-bold text-sky-900 dark:text-sky-300">
+              <p className="text-xs font-bold text-sky-900 dark:text-sky-300">
                 {schedulingTopic.pillar.code} · {schedulingTopic.subSectionTitle}
               </p>
               <p className="text-sm font-extrabold text-slate-900 dark:text-slate-100 mt-0.5">

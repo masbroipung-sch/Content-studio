@@ -100,7 +100,7 @@ function WorkspaceShell() {
           onCloseMobile={() => setMobileMenuOpen(false)}
         />
 
-        <div className="flex-1 flex flex-col min-w-0 lg:h-full lg:overflow-hidden bg-white/30 dark:bg-[#131D22]/45">
+        <div className="flex-1 flex flex-col min-w-0 lg:h-full lg:overflow-hidden bg-[#EEF5F5]/70 dark:bg-[#0E1619]/60">
           <TopBar onOpenMobileMenu={() => setMobileMenuOpen(true)} />
 
           <main

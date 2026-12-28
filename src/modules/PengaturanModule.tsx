@@ -86,7 +86,7 @@ export function PengaturanModule() {
           <h2 className="text-base font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
             Pengaturan Akun &amp; Tampilan
           </h2>
-          <p className="text-xs text-[#587078] dark:text-[#98AEB6]">
+          <p className="text-xs text-[#45606A] dark:text-[#9FB4BC]">
             Atur tema tampilan, nama panggilan, target jumlah video, dan pilihan suara favorit Anda.
           </p>
         </div>
@@ -98,7 +98,7 @@ export function PengaturanModule() {
           <h3 className="text-xs font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
             Tema Tampilan Studio
           </h3>
-          <p className="text-xs text-[#587078] dark:text-[#98AEB6] mt-0.5">
+          <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] mt-0.5">
             Pilih Mode Terang atau Mode Gelap (soft charcoal) agar nyaman untuk penggunaan jangka panjang.
           </p>
         </div>
@@ -109,7 +109,7 @@ export function PengaturanModule() {
             className={`flex items-center gap-3 p-3 min-h-[56px] rounded-lg border text-left transition-colors cursor-pointer ${
               theme === 'light'
                 ? 'bg-white border-[#0F7682] text-[#1B2B31] ring-1 ring-[#0F7682]/30'
-                : 'bg-white dark:bg-[#162126] border-[#D5E6E7] dark:border-[#253740] text-[#587078] dark:text-[#98AEB6] hover:border-[#BBD2D5] dark:hover:border-[#314854]'
+                : 'bg-white dark:bg-[#162126] border-[#D5E6E7] dark:border-[#253740] text-[#45606A] dark:text-[#9FB4BC] hover:border-[#BBD2D5] dark:hover:border-[#314854]'
             }`}
           >
             <div className="w-8 h-8 rounded-lg bg-[#EDF6F6] dark:bg-[#1B282E] border border-[#D5E6E7] dark:border-[#253740] text-[#0F7682] flex items-center justify-center shrink-0">
@@ -117,7 +117,7 @@ export function PengaturanModule() {
             </div>
             <div className="min-w-0">
               <p className="text-xs font-medium text-[#1B2B31] dark:text-[#EAF2F4]">Mode Terang</p>
-              <p className="text-[11px] text-[#587078] dark:text-[#98AEB6]">
+              <p className="text-xs text-[#45606A] dark:text-[#9FB4BC]">
                 Netral, tenang, dan mudah dipindai
               </p>
             </div>
@@ -129,7 +129,7 @@ export function PengaturanModule() {
             className={`flex items-center gap-3 p-3 min-h-[56px] rounded-lg border text-left transition-colors cursor-pointer ${
               theme === 'dark'
                 ? 'bg-[#162126] border-[#25A4B2] text-[#EAF2F4] ring-1 ring-[#25A4B2]/30'
-                : 'bg-white dark:bg-[#162126] border-[#D5E6E7] dark:border-[#253740] text-[#587078] dark:text-[#98AEB6] hover:border-[#BBD2D5] dark:hover:border-[#314854]'
+                : 'bg-white dark:bg-[#162126] border-[#D5E6E7] dark:border-[#253740] text-[#45606A] dark:text-[#9FB4BC] hover:border-[#BBD2D5] dark:hover:border-[#314854]'
             }`}
           >
             <div className="w-8 h-8 rounded-lg bg-[#22323A] border border-[#314854] text-[#25A4B2] flex items-center justify-center shrink-0">
@@ -137,7 +137,7 @@ export function PengaturanModule() {
             </div>
             <div className="min-w-0">
               <p className="text-xs font-medium text-[#1B2B31] dark:text-[#EAF2F4]">Mode Gelap</p>
-              <p className="text-[11px] text-[#587078] dark:text-[#98AEB6]">
+              <p className="text-xs text-[#45606A] dark:text-[#9FB4BC]">
                 Soft charcoal, nyaman untuk mata
               </p>
             </div>
@@ -159,7 +159,7 @@ export function PengaturanModule() {
                   English Content Library (English Made Easy)
                 </h3>
                 <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                  className={`px-2 py-0.5 rounded-full text-xs font-bold ${
                     englishLibraryEnabled
                       ? 'bg-emerald-500 text-white'
                       : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
@@ -168,7 +168,7 @@ export function PengaturanModule() {
                   {englishLibraryEnabled ? 'Aktif' : 'Nonaktif'}
                 </span>
               </div>
-              <p className="text-[11px] text-sky-900/80 dark:text-slate-300 mt-1 leading-relaxed">
+              <p className="text-xs text-sky-900/80 dark:text-slate-300 mt-1 leading-relaxed">
                 Jika diaktifkan, pilihan materi &amp; konteks English Made Easy (4 Pilar anak SD 8–12 tahun) akan tersedia di menu <strong>Cari Tren Viral (Riset)</strong> dan <strong>Jadwal Upload</strong>.
               </p>
             </div>
@@ -212,7 +212,7 @@ export function PengaturanModule() {
                   Curiosity &amp; Fun Facts (Library 5 Pilar)
                 </h3>
                 <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                  className={`px-2 py-0.5 rounded-full text-xs font-bold ${
                     curiosityLibraryEnabled
                       ? 'bg-emerald-500 text-white'
                       : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
@@ -221,7 +221,7 @@ export function PengaturanModule() {
                   {curiosityLibraryEnabled ? 'Aktif' : 'Nonaktif'}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-700 dark:text-slate-300 mt-1 leading-relaxed">
+              <p className="text-xs text-slate-700 dark:text-slate-300 mt-1 leading-relaxed">
                 Menyediakan library 5 pilar Curiosity &amp; Asisten Ideasi 6 Mode (Brainstorming, Viral Potential, Kalender, Anti-Repetisi) untuk konten edukasi umum (video pendek maupun panjang) di <strong>Jadwal &amp; Upload</strong> serta <strong>Ide Konten</strong>.
               </p>
             </div>
@@ -256,7 +256,7 @@ export function PengaturanModule() {
         {/* CPNS & ASN Strategy Toggle Card */}
         <div className="rounded-2xl glass-violet p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-blue-500/15 text-blue-700 dark:text-sky-300 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-blue-500/15 text-[#0B6A76] dark:text-sky-300 flex items-center justify-center shrink-0">
               <Award className="w-5 h-5" />
             </div>
             <div className="min-w-0">
@@ -265,7 +265,7 @@ export function PengaturanModule() {
                   Strategi Konten CPNS &amp; ASN (Library 6 Pilar)
                 </h3>
                 <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                  className={`px-2 py-0.5 rounded-full text-xs font-bold ${
                     cpnsLibraryEnabled
                       ? 'bg-emerald-500 text-white'
                       : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
@@ -274,7 +274,7 @@ export function PengaturanModule() {
                   {cpnsLibraryEnabled ? 'Aktif' : 'Nonaktif'}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-700 dark:text-slate-300 mt-1 leading-relaxed">
+              <p className="text-xs text-slate-700 dark:text-slate-300 mt-1 leading-relaxed">
                 Library 6 Pilar seleksi CPNS (TIU 30%, TWK 20%, TKP 20%, Trik 15%, Persiapan 10%, Wawasan ASN 5%), 4 Format Video (A–D), dan Asisten Strategi di <strong>Jadwal &amp; Upload</strong> serta <strong>Ide Konten</strong>.
               </p>
             </div>
@@ -309,14 +309,14 @@ export function PengaturanModule() {
         {/* Social Platform Connections Info Card */}
         <div className="rounded-2xl glass-sky p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-blue-500/15 text-blue-700 dark:text-sky-300 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-blue-500/15 text-[#0B6A76] dark:text-sky-300 flex items-center justify-center shrink-0">
               <BarChart3 className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-xs font-bold text-blue-950 dark:text-sky-200">
+              <h3 className="text-xs font-bold text-[#1B2B31] dark:text-sky-200">
                 Koneksi Akun Sosmed (YouTube Shorts, IG Reels, TikTok)
               </h3>
-              <p className="text-[11px] text-blue-900/80 dark:text-slate-300 mt-1 leading-relaxed">
+              <p className="text-xs text-[#0B6A76]/80 dark:text-slate-300 mt-1 leading-relaxed">
                 <strong>YouTube Shorts</strong>, <strong>Instagram Reels</strong>, dan <strong>TikTok</strong> sudah memiliki tombol koneksi langsung di <strong>Performa → Analitik &amp; Growth AI</strong>.
               </p>
             </div>
@@ -349,7 +349,7 @@ export function PengaturanModule() {
         </div>
 
         <div className="rounded-2xl glass-violet p-4">
-          <label className="block text-xs font-bold text-blue-900 dark:text-sky-200 mb-1.5">
+          <label className="block text-xs font-bold text-[#0B6A76] dark:text-sky-200 mb-1.5">
             Suara AI Pilihan
           </label>
           <GlassSelect
@@ -401,11 +401,11 @@ export function PengaturanModule() {
         <button
           type="button"
           onClick={() => setShowAdvanced((prev) => !prev)}
-          className="w-full px-4 py-3.5 bg-white/35 dark:bg-slate-800/45 hover:bg-white/55 dark:hover:bg-slate-800/75 flex items-center justify-between text-xs font-bold text-blue-950 dark:text-sky-200 cursor-pointer transition-colors"
+          className="w-full px-4 py-3.5 bg-white/35 dark:bg-slate-800/45 hover:bg-white/55 dark:hover:bg-slate-800/75 flex items-center justify-between text-xs font-bold text-[#1B2B31] dark:text-sky-200 cursor-pointer transition-colors"
         >
           <span>Pengaturan Mesin AI (Opsional)</span>
           <ChevronDown
-            className={`w-4 h-4 text-blue-700 dark:text-sky-300 transition-transform ${
+            className={`w-4 h-4 text-[#0B6A76] dark:text-sky-300 transition-transform ${
               showAdvanced ? 'rotate-180' : ''
             }`}
           />
@@ -414,7 +414,7 @@ export function PengaturanModule() {
         {showAdvanced && (
           <div className="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-4 bg-white/25 dark:bg-slate-900/35 border-t border-white/50 dark:border-white/10">
             <div>
-              <label className="block text-xs font-bold text-blue-950 dark:text-sky-200 mb-1.5">
+              <label className="block text-xs font-bold text-[#1B2B31] dark:text-sky-200 mb-1.5">
                 Mesin AI Penulis
               </label>
               <GlassSelect
@@ -430,7 +430,7 @@ export function PengaturanModule() {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-blue-950 dark:text-sky-200 mb-1.5">
+              <label className="block text-xs font-bold text-[#1B2B31] dark:text-sky-200 mb-1.5">
                 Mesin Suara AI
               </label>
               <GlassSelect

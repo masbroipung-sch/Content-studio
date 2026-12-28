@@ -424,7 +424,7 @@ export function VoiceStudioModule() {
                 const st = getScriptContentStatus(chosen, plannerItems, audios);
                 if (!st.hasAudio) return null;
                 return (
-                  <p className="text-[11px] font-semibold text-blue-800 dark:text-sky-200 mt-1.5">
+                  <p className="text-xs font-semibold text-blue-800 dark:text-sky-200 mt-1.5">
                     Info: Naskah ini sudah punya {st.audioCount} rekaman suara tersimpan.
                   </p>
                 );
@@ -463,7 +463,7 @@ export function VoiceStudioModule() {
       {/* Right: Voice Controls & Audio Player */}
       <div className="xl:col-span-5 space-y-4">
         <div className="glass-panel rounded-3xl p-5 space-y-3.5">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2 gap-3">
             <div className="glass-indigo rounded-2xl p-3">
               <label className="block text-xs font-bold text-blue-950 dark:text-sky-200 mb-1.5">
                 Pilih Karakter Suara
@@ -504,7 +504,7 @@ export function VoiceStudioModule() {
             >
               <span>Pengaturan Suara Lanjutan (Bahasa, Gaya & Intonasi)</span>
               <ChevronDown
-                className={`w-4 h-4 shrink-0 text-[#587078] dark:text-[#98AEB6] transition-transform ${
+                className={`w-4 h-4 shrink-0 text-[#45606A] dark:text-[#9FB4BC] transition-transform ${
                   showAdvancedVoice ? 'rotate-180' : ''
                 }`}
               />
@@ -659,14 +659,14 @@ export function VoiceStudioModule() {
         <div className="rounded-2xl border border-[#D5E6E7] dark:border-[#253740] bg-white dark:bg-[#162126] p-5 space-y-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[11px] font-medium tracking-wider uppercase text-[#587078] dark:text-[#98AEB6]">
+              <p className="text-xs font-medium tracking-wider text-[#45606A] dark:text-[#9FB4BC]">
                 Pemutar Suara AI
               </p>
               <h3 className="text-base font-semibold text-[#1B2B31] dark:text-[#EAF2F4] mt-0.5 truncate">
                 {activeTitle || 'Belum ada suara aktif'}
               </h3>
             </div>
-            <div className="text-right font-mono-num text-[11px] text-[#587078] dark:text-[#98AEB6] shrink-0">
+            <div className="text-right font-mono-num text-xs text-[#45606A] dark:text-[#9FB4BC] shrink-0">
               <p>{activeDuration ? `${activeDuration} dtk` : '-- dtk'}</p>
               <p>
                 {activeSizeBytes
@@ -739,7 +739,7 @@ export function VoiceStudioModule() {
                     );
                   })}
                 </div>
-                <div className="flex items-center justify-between text-[11px] font-mono-num text-[#587078] dark:text-[#98AEB6]">
+                <div className="flex items-center justify-between text-xs font-mono-num text-[#45606A] dark:text-[#9FB4BC]">
                   <span>{formatClockSec(currentTime)}</span>
                   <span>{formatClockSec(audioRef.current?.duration || activeDuration || 0)}</span>
                 </div>
@@ -777,7 +777,7 @@ export function VoiceStudioModule() {
           ) : (
             <div className="py-7 px-4 text-center rounded-xl bg-[#F5FAFA] dark:bg-[#1B282E] border border-[#D5E6E7] dark:border-[#253740] flex flex-col items-center gap-2.5">
               <VoiceMicIllustration className="w-16 h-16" />
-              <p className="text-xs text-[#587078] dark:text-[#98AEB6] max-w-[260px] leading-relaxed">
+              <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] max-w-[260px] leading-relaxed">
                 Klik <strong className="text-[#1B2B31] dark:text-[#EAF2F4] font-semibold">Buat Suara AI</strong> di atas atau pilih rekaman dari tombol Riwayat.
               </p>
               {audios.length > 0 && (
@@ -798,6 +798,9 @@ export function VoiceStudioModule() {
       {/* Saved Audio History Modal */}
       {showHistoryModal && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Riwayat audio"
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0E1619]/45"
           onClick={() => setShowHistoryModal(false)}
         >

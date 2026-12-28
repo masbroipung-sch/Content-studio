@@ -94,18 +94,14 @@ export function RisetIdeModule() {
         <div
           role="tablist"
           aria-label="Alur riset dan bank ide"
-          className="inline-flex flex-wrap items-center gap-1 p-1 rounded-lg bg-[#E2EFF0] dark:bg-[#1B282E] self-start"
+          className="qp-tabs self-start"
         >
           <button
             type="button"
             role="tab"
             aria-selected={currentTab === 'analisis'}
             onClick={() => setActiveModule('analisis')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[34px] rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-              currentTab === 'analisis'
-                ? 'bg-white dark:bg-[#162126] text-[#1B2B31] dark:text-[#EAF2F4] shadow-xs'
-                : 'text-[#587078] dark:text-[#98AEB6] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4]'
-            }`}
+            className="qp-tab"
           >
             <Flame className="w-3.5 h-3.5 text-[#0F7682] dark:text-[#25A4B2]" />
             <span>Cari Tren Viral ({analyses.length})</span>
@@ -116,18 +112,14 @@ export function RisetIdeModule() {
             role="tab"
             aria-selected={currentTab === 'bank-ide'}
             onClick={() => setActiveModule('bank-ide')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[34px] rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-              currentTab === 'bank-ide'
-                ? 'bg-white dark:bg-[#162126] text-[#1B2B31] dark:text-[#EAF2F4] shadow-xs'
-                : 'text-[#587078] dark:text-[#98AEB6] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4]'
-            }`}
+            className="qp-tab"
           >
             <Lightbulb className="w-3.5 h-3.5 text-[#0F7682] dark:text-[#25A4B2]" />
             <span>Bank Ide Konten ({ideas.length})</span>
           </button>
         </div>
 
-        <p className="text-xs text-[#587078] dark:text-[#98AEB6]">
+        <p className="text-xs text-[#45606A] dark:text-[#9FB4BC]">
           {currentTab === 'analisis'
             ? 'Cari topik ramai, lalu lanjut ke Bank Ide.'
             : 'Pilih atau buat ide konten, lalu lanjut tulis naskah.'}
@@ -136,7 +128,7 @@ export function RisetIdeModule() {
 
       <Suspense
         fallback={
-          <div className="py-12 flex items-center justify-center gap-2 text-xs text-[#587078] dark:text-[#98AEB6]">
+          <div className="py-12 flex items-center justify-center gap-2 text-xs text-[#45606A] dark:text-[#9FB4BC]">
             <Loader2 className="w-4 h-4 animate-spin text-[#0F7682] dark:text-[#25A4B2]" />
             <span>Memuat panel...</span>
           </div>

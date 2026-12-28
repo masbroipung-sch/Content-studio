@@ -298,7 +298,7 @@ export function PerformanceCharts({
             <h4 className="text-sm font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
               Grafik Performa Konten Terbaru
             </h4>
-            <p className="text-xs text-[#587078] dark:text-[#98AEB6]">
+            <p className="text-xs text-[#45606A] dark:text-[#9FB4BC]">
               Arahkan atau klik titik grafik untuk melihat detail tiap konten.
             </p>
           </div>
@@ -320,7 +320,7 @@ export function PerformanceCharts({
               className={`inline-flex items-center gap-1 px-3 py-1 min-h-[30px] rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap border ${
                 activeMetric === 'views'
                   ? 'bg-white dark:bg-[#162126] text-[#1B2B31] dark:text-[#EAF2F4] border-[#D5E6E7] dark:border-[#253740]'
-                  : 'border-transparent text-[#587078] dark:text-[#98AEB6] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4]'
+                  : 'border-transparent text-[#45606A] dark:text-[#9FB4BC] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4]'
               }`}
             >
               <Eye className="w-3.5 h-3.5" />
@@ -338,7 +338,7 @@ export function PerformanceCharts({
               className={`inline-flex items-center gap-1 px-3 py-1 min-h-[30px] rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap border ${
                 activeMetric === 'interactions'
                   ? 'bg-white dark:bg-[#162126] text-[#1B2B31] dark:text-[#EAF2F4] border-[#D5E6E7] dark:border-[#253740]'
-                  : 'border-transparent text-[#587078] dark:text-[#98AEB6] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4]'
+                  : 'border-transparent text-[#45606A] dark:text-[#9FB4BC] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4]'
               }`}
             >
               <Heart className="w-3.5 h-3.5" />
@@ -357,7 +357,7 @@ export function PerformanceCharts({
                 className={`inline-flex items-center gap-1 px-3 py-1 min-h-[30px] rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap border ${
                   activeMetric === 'retention'
                     ? 'bg-white dark:bg-[#162126] text-[#1B2B31] dark:text-[#EAF2F4] border-[#D5E6E7] dark:border-[#253740]'
-                    : 'border-transparent text-[#587078] dark:text-[#98AEB6] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4]'
+                    : 'border-transparent text-[#45606A] dark:text-[#9FB4BC] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4]'
                 }`}
               >
                 <Percent className="w-3.5 h-3.5" />
@@ -369,8 +369,8 @@ export function PerformanceCharts({
 
         {timelineItems.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center py-10 text-center space-y-1.5">
-            <BarChart3 className="w-6 h-6 text-[#587078] dark:text-[#98AEB6]" />
-            <p className="text-xs text-[#587078] dark:text-[#98AEB6]">
+            <BarChart3 className="w-6 h-6 text-[#45606A] dark:text-[#9FB4BC]" />
+            <p className="text-xs text-[#45606A] dark:text-[#9FB4BC]">
               Grafik akan tampil otomatis setelah daftar postingan termuat.
             </p>
           </div>
@@ -380,6 +380,16 @@ export function PerformanceCharts({
               className="relative w-full overflow-hidden"
               onMouseLeave={() => setHoveredIdx(null)}
             >
+              <div className="flex flex-wrap gap-4 mb-2 text-xs text-[#45606A] dark:text-[#9FB4BC]">
+                {Object.entries(PLATFORM_COLORS)
+                  .filter(([key]) => timelineItems.some((item) => item.source === key))
+                  .map(([key, p]) => (
+                    <span key={key} className="inline-flex items-center gap-1.5">
+                      <span className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: p.hex }} />
+                      {p.label}
+                    </span>
+                  ))}
+              </div>
               <svg
                 viewBox={`0 0 ${chartGeometry.width} ${chartGeometry.height}`}
                 className="w-full h-auto max-h-[240px] select-none"
@@ -397,7 +407,7 @@ export function PerformanceCharts({
                       stroke="currentColor"
                       strokeOpacity={idx === 0 ? 0.22 : 0.1}
                       strokeDasharray={idx === 0 ? undefined : '3 3'}
-                      className="text-[#587078]"
+                      className="text-[#45606A]"
                     />
                     <text
                       x={chartGeometry.padLeft - 10}
@@ -406,26 +416,13 @@ export function PerformanceCharts({
                       fontSize="10.5"
                       fontWeight="500"
                       fill="currentColor"
-                      className="text-[#587078] dark:text-[#98AEB6] tabular-nums"
+                      className="text-[#45606A] dark:text-[#9FB4BC] tabular-nums"
                       style={{ fontFamily: 'Inter, system-ui, sans-serif' }}
                     >
                       {tick.label}
                     </text>
                   </g>
                 ))}
-
-                {/* Flat Trend Line */}
-                {chartGeometry.linePath && (
-                  <path
-                    d={chartGeometry.linePath}
-                    fill="none"
-                    stroke="#0F7682"
-                    strokeWidth="1.75"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeOpacity="0.85"
-                  />
-                )}
 
                 {/* Per-Content Bars, Dots, and Interactive Hit Targets */}
                 {chartGeometry.points.map((pt, idx) => {
@@ -472,18 +469,21 @@ export function PerformanceCharts({
                       {showLabel && (
                         <text
                           x={pt.cx}
-                          y={chartGeometry.height - 10}
+                          y={chartGeometry.height - 17}
                           textAnchor="middle"
                           fontSize="10"
                           fill="currentColor"
                           className={`tabular-nums ${
                             isActive
                               ? 'text-[#1B2B31] dark:text-[#EAF2F4] font-semibold'
-                              : 'text-[#587078] dark:text-[#98AEB6] font-medium'
+                              : 'text-[#45606A] dark:text-[#9FB4BC] font-medium'
                           }`}
                           style={{ fontFamily: 'Inter, system-ui, sans-serif' }}
                         >
                           {formatShortDate(pt.item.publishedAt)}
+                          <tspan x={pt.cx} dy="12">
+                            {PLATFORM_COLORS[pt.item.source].label}
+                          </tspan>
                         </text>
                       )}
                     </g>
@@ -494,7 +494,7 @@ export function PerformanceCharts({
               {/* Interactive Floating Tooltip on Hover */}
               {tooltipPoint && (
                 <div
-                  className="pointer-events-none absolute top-2 z-10 rounded-lg border border-[#D5E6E7] dark:border-[#253740] bg-white dark:bg-[#162126] px-2.5 py-2 text-[11px] leading-snug max-w-[200px] shadow-xs"
+                  className="pointer-events-none absolute top-2 z-10 rounded-lg border border-[#D5E6E7] dark:border-[#253740] bg-white dark:bg-[#162126] px-2.5 py-2 text-xs leading-snug max-w-[200px] shadow-xs"
                   style={{
                     left: `${Math.min(
                       Math.max((tooltipPoint.cx / chartGeometry.width) * 100, 18),
@@ -506,7 +506,7 @@ export function PerformanceCharts({
                   <p className="font-semibold text-[#1B2B31] dark:text-[#EAF2F4] truncate">
                     {tooltipPoint.item.title}
                   </p>
-                  <p className="text-[#587078] dark:text-[#98AEB6] mt-0.5 tabular-nums">
+                  <p className="text-[#45606A] dark:text-[#9FB4BC] mt-0.5 tabular-nums">
                     {formatFullDate(tooltipPoint.item.publishedAt)} · {tooltipPoint.item.platformLabel}
                   </p>
                   <p className="font-semibold text-[#0F7682] dark:text-[#25A4B2] mt-0.5 tabular-nums">
@@ -527,11 +527,11 @@ export function PerformanceCharts({
                   <p className="font-medium text-[#1B2B31] dark:text-[#EAF2F4] truncate">
                     {activePoint.item.title}
                   </p>
-                  <p className="text-[11px] text-[#587078] dark:text-[#98AEB6]">
+                  <p className="text-xs text-[#45606A] dark:text-[#9FB4BC]">
                     {activePoint.item.platformLabel} · {formatFullDate(activePoint.item.publishedAt)}
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] font-medium text-[#1B2B31] dark:text-[#EAF2F4] tabular-nums shrink-0">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-[#1B2B31] dark:text-[#EAF2F4] tabular-nums shrink-0">
                   <span>{formatCompactFull(activePoint.item.views)} tayangan</span>
                   <span>{formatCompactFull(activePoint.item.likes)} suka</span>
                   <span>{formatCompactFull(activePoint.item.comments)} komentar</span>
@@ -553,7 +553,7 @@ export function PerformanceCharts({
           <h4 className="text-sm font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
             Porsi &amp; Efektivitas Platform
           </h4>
-          <p className="text-xs text-[#587078] dark:text-[#98AEB6]">
+          <p className="text-xs text-[#45606A] dark:text-[#9FB4BC]">
             {useInteractionsForShare
               ? 'Kontribusi interaksi & rasio respons tiap platform.'
               : 'Kontribusi tayangan & rasio interaksi tiap platform.'}
@@ -562,7 +562,7 @@ export function PerformanceCharts({
 
         {donutData.totalShare === 0 ? (
           <div className="flex-1 flex items-center justify-center py-8 text-center">
-            <p className="text-xs text-[#587078] dark:text-[#98AEB6] max-w-[240px] leading-relaxed">
+            <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] max-w-[240px] leading-relaxed">
               Belum ada data {useInteractionsForShare ? 'interaksi' : 'tayangan'} yang cukup untuk menampilkan perbandingan porsi platform.
             </p>
           </div>
@@ -599,7 +599,7 @@ export function PerformanceCharts({
                 <span className="text-lg font-semibold text-[#1B2B31] dark:text-[#EAF2F4] leading-tight tabular-nums">
                   {formatCompactFull(donutData.totalShare)}
                 </span>
-                <span className="text-[11px] font-medium text-[#587078] dark:text-[#98AEB6] mt-0.5">
+                <span className="text-xs font-medium text-[#45606A] dark:text-[#9FB4BC] mt-0.5">
                   {useInteractionsForShare ? 'Interaksi' : 'Tayangan'}
                 </span>
               </div>
@@ -637,7 +637,7 @@ export function PerformanceCharts({
                         }}
                       />
                     </div>
-                    <div className="flex items-center justify-between text-[11px] text-[#587078] dark:text-[#98AEB6] tabular-nums">
+                    <div className="flex items-center justify-between text-xs text-[#45606A] dark:text-[#9FB4BC] tabular-nums">
                       <span>
                         {row.avgViewsPerPost > 0
                           ? `~${formatCompactFull(row.avgViewsPerPost)}/konten`

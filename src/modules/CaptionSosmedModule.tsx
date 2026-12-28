@@ -137,7 +137,7 @@ export function CaptionSosmedModule() {
             </div>
             <div>
               <h2 className="text-base font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">Ruang Caption Sosmed</h2>
-              <p className="text-xs text-[#587078] dark:text-[#98AEB6] mt-0.5">
+              <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] mt-0.5">
                 Editor caption singkat ber-hook yang mudah disalin, diedit, dan dijadwalkan.
               </p>
             </div>
@@ -155,7 +155,7 @@ export function CaptionSosmedModule() {
 
         {quickSources.length > 0 && (
           <div className="pt-2.5 border-t border-[#D5E6E7] dark:border-[#253740] flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-medium text-[#587078] dark:text-[#98AEB6] mr-1">Isi cepat:</span>
+            <span className="text-xs font-medium text-[#45606A] dark:text-[#9FB4BC] mr-1">Isi cepat:</span>
             {quickSources.map((src) => {
               const toneStyle = CONTENT_STATUS_TONES[src.statusTone];
               return (
@@ -175,7 +175,7 @@ export function CaptionSosmedModule() {
                     <Lightbulb className="w-3 h-3 text-[#0F7682] dark:text-[#25A4B2] shrink-0" />
                   )}
                   <span className="truncate">{src.title}</span>
-                  <span className={`text-[10px] font-medium shrink-0 ${toneStyle.textClass}`}>
+                  <span className={`text-xs font-medium shrink-0 ${toneStyle.textClass}`}>
                     · {src.statusShort}
                   </span>
                 </button>

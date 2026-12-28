@@ -80,7 +80,7 @@ function ContentRow({
   return (
     <div className="py-2.5 flex items-start justify-between gap-3">
       <div className="flex items-start gap-2.5 min-w-0 flex-1">
-        <span className="w-5 text-xs font-medium text-[#587078] dark:text-[#98AEB6] tabular-nums shrink-0 mt-0.5">
+        <span className="w-5 text-xs font-medium text-[#45606A] dark:text-[#9FB4BC] tabular-nums shrink-0 mt-0.5">
           {rank}.
         </span>
         <div className="w-7 h-7 rounded-lg bg-[#EDF6F6] dark:bg-[#1B282E] border border-[#D5E6E7] dark:border-[#253740] text-[#0F7682] dark:text-[#25A4B2] flex items-center justify-center shrink-0 mt-0.5">
@@ -90,7 +90,7 @@ function ContentRow({
           <p className="text-[13px] font-medium text-[#1B2B31] dark:text-[#EAF2F4] truncate">
             {item.title}
           </p>
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[#587078] dark:text-[#98AEB6] tabular-nums mt-0.5">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#45606A] dark:text-[#9FB4BC] tabular-nums mt-0.5">
             <span className="font-medium text-[#0F7682] dark:text-[#25A4B2]">
               {item.platformLabel}
             </span>
@@ -137,7 +137,7 @@ function ContentRow({
           href={item.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="p-1.5 rounded-lg text-[#587078] hover:text-[#0F7682] dark:text-[#98AEB6] dark:hover:text-[#25A4B2] hover:bg-[#EDF6F6] dark:hover:bg-[#1B282E] cursor-pointer transition-colors shrink-0"
+          className="p-1.5 rounded-lg text-[#45606A] hover:text-[#0F7682] dark:text-[#9FB4BC] dark:hover:text-[#25A4B2] hover:bg-[#EDF6F6] dark:hover:bg-[#1B282E] cursor-pointer transition-colors shrink-0"
           title="Buka postingan asli"
           aria-label="Buka postingan asli"
         >
@@ -264,7 +264,7 @@ export function OverviewAnalyticsTab({
           <h3 className="text-base font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
             Belum Ada Data Analitik Akun
           </h3>
-          <p className="text-xs text-[#587078] dark:text-[#98AEB6] leading-relaxed">
+          <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] leading-relaxed">
             AI Growth Strategist membaca langsung akun YouTube Shorts, Instagram, TikTok, atau catatan tayang yang sudah terhubung di Analitik Sosmed.
           </p>
         </div>
@@ -286,7 +286,7 @@ export function OverviewAnalyticsTab({
       {/* 4-Column KPI Summary Strip (strictly distinguishing null vs 0) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className="rounded-2xl glass-panel p-4 flex flex-col gap-1.5">
-          <div className="flex items-center justify-between gap-2 text-xs font-medium text-[#587078] dark:text-[#98AEB6]">
+          <div className="flex items-center justify-between gap-2 text-xs font-medium text-[#45606A] dark:text-[#9FB4BC]">
             <span className="inline-flex items-center gap-2">
               <span className="w-7 h-7 rounded-full bg-violet-500/15 dark:bg-violet-400/20 text-violet-600 dark:text-violet-300 flex items-center justify-center shrink-0">
                 <Eye className="w-3.5 h-3.5" />
@@ -295,7 +295,7 @@ export function OverviewAnalyticsTab({
             </span>
             {bundle.periodComparison.viewsDeltaPct !== null && (
               <span
-                className={`inline-flex items-center gap-0.5 text-[11px] font-semibold tabular-nums ${
+                className={`inline-flex items-center gap-0.5 text-xs font-semibold tabular-nums ${
                   bundle.periodComparison.viewsDeltaPct >= 0
                     ? 'text-emerald-600 dark:text-emerald-400'
                     : 'text-rose-600 dark:text-rose-400'
@@ -313,7 +313,7 @@ export function OverviewAnalyticsTab({
           <p className="text-2xl font-bold tracking-tight text-[#1B2B31] dark:text-[#EAF2F4] tabular-nums">
             {formatNullableMetric(bundle.totals.periodViews)}
           </p>
-          <p className="text-[11px] text-[#587078] dark:text-[#98AEB6] tabular-nums">
+          <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] tabular-nums">
             {bundle.totals.periodViews !== null
               ? `Dari ${bundle.totals.periodViewsKnownCount} konten dengan data tayangan`
               : 'Metrik tayangan belum tersedia di cakupan API'}
@@ -321,7 +321,7 @@ export function OverviewAnalyticsTab({
         </div>
 
         <div className="rounded-2xl glass-panel p-4 flex flex-col gap-1.5">
-          <div className="flex items-center gap-2 text-xs font-medium text-[#587078] dark:text-[#98AEB6]">
+          <div className="flex items-center gap-2 text-xs font-medium text-[#45606A] dark:text-[#9FB4BC]">
             <span className="w-7 h-7 rounded-full bg-pink-500/15 dark:bg-pink-400/20 text-pink-600 dark:text-pink-300 flex items-center justify-center shrink-0">
               <Users className="w-3.5 h-3.5" />
             </span>
@@ -330,13 +330,13 @@ export function OverviewAnalyticsTab({
           <p className="text-2xl font-bold tracking-tight text-[#1B2B31] dark:text-[#EAF2F4] tabular-nums">
             {formatNullableMetric(bundle.totals.followers)}
           </p>
-          <p className="text-[11px] text-[#587078] dark:text-[#98AEB6] tabular-nums">
+          <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] tabular-nums">
             {bundle.totals.followersKnownPlatforms} platform menyediakan jumlah pengikut
           </p>
         </div>
 
         <div className="rounded-2xl glass-panel p-4 flex flex-col gap-1.5">
-          <div className="flex items-center justify-between gap-2 text-xs font-medium text-[#587078] dark:text-[#98AEB6]">
+          <div className="flex items-center justify-between gap-2 text-xs font-medium text-[#45606A] dark:text-[#9FB4BC]">
             <span className="inline-flex items-center gap-2">
               <span className="w-7 h-7 rounded-full bg-cyan-500/15 dark:bg-cyan-400/20 text-[#0F7682] dark:text-[#57C2CE] flex items-center justify-center shrink-0">
                 <Heart className="w-3.5 h-3.5" />
@@ -345,7 +345,7 @@ export function OverviewAnalyticsTab({
             </span>
             {bundle.periodComparison.interactionsDeltaPct !== null && (
               <span
-                className={`inline-flex items-center gap-0.5 text-[11px] font-semibold tabular-nums ${
+                className={`inline-flex items-center gap-0.5 text-xs font-semibold tabular-nums ${
                   bundle.periodComparison.interactionsDeltaPct >= 0
                     ? 'text-emerald-600 dark:text-emerald-400'
                     : 'text-rose-600 dark:text-rose-400'
@@ -363,7 +363,7 @@ export function OverviewAnalyticsTab({
           <p className="text-2xl font-semibold tracking-tight text-[#1B2B31] dark:text-[#EAF2F4] tabular-nums">
             {formatNullableMetric(bundle.totals.periodInteractions)}
           </p>
-          <p className="text-[11px] text-[#587078] dark:text-[#98AEB6] tabular-nums truncate">
+          <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] tabular-nums truncate">
             {bundle.totals.avgEngagementRatePct !== null
               ? `Rata-rata ER ${bundle.totals.avgEngagementRatePct}%`
               : `${bundle.totals.contentCount} konten di periode ini`}
@@ -371,7 +371,7 @@ export function OverviewAnalyticsTab({
         </div>
 
         <div className="rounded-2xl glass-panel p-4 flex flex-col gap-1.5">
-          <div className="flex items-center gap-2 text-xs font-medium text-[#587078] dark:text-[#98AEB6]">
+          <div className="flex items-center gap-2 text-xs font-medium text-[#45606A] dark:text-[#9FB4BC]">
             <span className="w-7 h-7 rounded-full bg-[#0F7682]/15 dark:bg-[#25A4B2]/20 text-[#0F7682] dark:text-[#57C2CE] flex items-center justify-center shrink-0">
               <Percent className="w-3.5 h-3.5" />
             </span>
@@ -382,7 +382,7 @@ export function OverviewAnalyticsTab({
               ? `${bundle.totals.avgRetentionPct}%`
               : 'Tidak tersedia'}
           </p>
-          <p className="text-[11px] text-[#587078] dark:text-[#98AEB6] tabular-nums truncate">
+          <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] tabular-nums truncate">
             Share: {formatNullableMetric(bundle.totals.periodShares)} · Save:{' '}
             {formatNullableMetric(bundle.totals.periodSaves)}
           </p>
@@ -397,7 +397,7 @@ export function OverviewAnalyticsTab({
               <h3 className="text-sm font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
                 Grafik Tren Views &amp; Engagement Konten
               </h3>
-              <p className="text-xs text-[#587078] dark:text-[#98AEB6]">
+              <p className="text-xs text-[#45606A] dark:text-[#9FB4BC]">
                 {bundle.periodComparison.summaryNote}
               </p>
             </div>
@@ -416,7 +416,7 @@ export function OverviewAnalyticsTab({
                   className={`px-3 py-1 min-h-[30px] rounded-md text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap ${
                     activeMetric === 'views'
                       ? 'bg-white dark:bg-[#162126] text-[#1B2B31] dark:text-[#EAF2F4] border border-[#D5E6E7] dark:border-[#253740]'
-                      : 'text-[#587078] dark:text-[#98AEB6]'
+                      : 'text-[#45606A] dark:text-[#9FB4BC]'
                   }`}
                 >
                   Tayangan
@@ -430,7 +430,7 @@ export function OverviewAnalyticsTab({
                 className={`px-3 py-1 min-h-[30px] rounded-md text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap ${
                   activeMetric === 'engagement'
                     ? 'bg-white dark:bg-[#162126] text-[#1B2B31] dark:text-[#EAF2F4] border border-[#D5E6E7] dark:border-[#253740]'
-                    : 'text-[#587078] dark:text-[#98AEB6]'
+                    : 'text-[#45606A] dark:text-[#9FB4BC]'
                 }`}
               >
                 Interaksi
@@ -444,7 +444,7 @@ export function OverviewAnalyticsTab({
                   className={`px-3 py-1 min-h-[30px] rounded-md text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap ${
                     activeMetric === 'retention'
                       ? 'bg-white dark:bg-[#162126] text-[#1B2B31] dark:text-[#EAF2F4] border border-[#D5E6E7] dark:border-[#253740]'
-                      : 'text-[#587078] dark:text-[#98AEB6]'
+                      : 'text-[#45606A] dark:text-[#9FB4BC]'
                   }`}
                 >
                   Retensi
@@ -454,7 +454,7 @@ export function OverviewAnalyticsTab({
           </div>
 
           {chartPoints.pts.length === 0 ? (
-            <div className="py-10 text-center text-xs text-[#587078] dark:text-[#98AEB6]">
+            <div className="py-10 text-center text-xs text-[#45606A] dark:text-[#9FB4BC]">
               Tidak ada titik metrik pada periode {PERIOD_LABELS[bundle.period]} yang dapat diplot (kemungkinan belum ada unggahan dalam rentang tanggal ini atau metrik belum tersedia dari API).
             </div>
           ) : (
@@ -475,7 +475,7 @@ export function OverviewAnalyticsTab({
                       stroke="currentColor"
                       strokeOpacity={idx === 0 ? 0.22 : 0.1}
                       strokeDasharray={idx === 0 ? undefined : '3 3'}
-                      className="text-[#587078]"
+                      className="text-[#45606A]"
                     />
                     <text
                       x={chartPoints.padLeft - 8}
@@ -483,7 +483,7 @@ export function OverviewAnalyticsTab({
                       textAnchor="end"
                       fontSize="10"
                       fill="currentColor"
-                      className="text-[#587078] dark:text-[#98AEB6] tabular-nums"
+                      className="text-[#45606A] dark:text-[#9FB4BC] tabular-nums"
                     >
                       {tick.label}
                     </text>
@@ -544,7 +544,7 @@ export function OverviewAnalyticsTab({
                           textAnchor="middle"
                           fontSize="10"
                           fill="currentColor"
-                          className="text-[#587078] dark:text-[#98AEB6] tabular-nums"
+                          className="text-[#45606A] dark:text-[#9FB4BC] tabular-nums"
                         >
                           {formatShortDay(pt.item.publishedAt)}
                         </text>
@@ -556,7 +556,7 @@ export function OverviewAnalyticsTab({
 
               {hoveredPoint && (
                 <div
-                  className="pointer-events-none absolute top-2 z-10 rounded-lg border border-[#D5E6E7] dark:border-[#253740] bg-white dark:bg-[#162126] px-2.5 py-2 text-[11px] max-w-[220px]"
+                  className="pointer-events-none absolute top-2 z-10 rounded-lg border border-[#D5E6E7] dark:border-[#253740] bg-white dark:bg-[#162126] px-2.5 py-2 text-xs max-w-[220px]"
                   style={{
                     left: `${Math.min(Math.max((hoveredPoint.cx / chartPoints.width) * 100, 18), 78)}%`,
                     transform: 'translateX(-50%)',
@@ -565,7 +565,7 @@ export function OverviewAnalyticsTab({
                   <p className="font-semibold text-[#1B2B31] dark:text-[#EAF2F4] truncate">
                     {hoveredPoint.item.title}
                   </p>
-                  <p className="text-[#587078] dark:text-[#98AEB6] tabular-nums">
+                  <p className="text-[#45606A] dark:text-[#9FB4BC] tabular-nums">
                     {hoveredPoint.item.platformLabel} · {hoveredPoint.item.publishedAt || 'Tanggal —'}
                   </p>
                   <p className="font-semibold text-[#0F7682] dark:text-[#25A4B2] mt-0.5 tabular-nums">
@@ -587,7 +587,7 @@ export function OverviewAnalyticsTab({
             <h3 className="text-sm font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
               Perbandingan Antarplatform
             </h3>
-            <p className="text-xs text-[#587078] dark:text-[#98AEB6]">
+            <p className="text-xs text-[#45606A] dark:text-[#9FB4BC]">
               Metrik yang tidak tersedia dari API ditandai eksplisit agar tidak tertukar dengan nilai 0.
             </p>
           </div>
@@ -595,7 +595,7 @@ export function OverviewAnalyticsTab({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#D5E6E7] dark:border-[#253740] text-[11px] font-medium text-[#587078] dark:text-[#98AEB6]">
+                <tr className="border-b border-[#D5E6E7] dark:border-[#253740] text-xs font-medium text-[#45606A] dark:text-[#9FB4BC]">
                   <th className="py-2 pr-2">Platform</th>
                   <th className="py-2 px-2 text-right">Konten</th>
                   <th className="py-2 px-2 text-right">Tayangan</th>
@@ -623,7 +623,7 @@ export function OverviewAnalyticsTab({
                           <p className="font-medium text-[#1B2B31] dark:text-[#EAF2F4] truncate">
                             {p.label}
                           </p>
-                          <p className="text-[11px] text-[#587078] dark:text-[#98AEB6] truncate max-w-[130px]">
+                          <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] truncate max-w-[130px]">
                             {p.accountName}
                           </p>
                         </div>
@@ -634,15 +634,15 @@ export function OverviewAnalyticsTab({
                     </td>
                     <td className="py-2.5 px-2 text-right tabular-nums text-[#1B2B31] dark:text-[#EAF2F4]">
                       {p.periodViews !== null ? formatNullableMetric(p.periodViews) : (
-                        <span className="text-[11px] text-[#587078] dark:text-[#98AEB6]">Tidak tersedia</span>
+                        <span className="text-xs text-[#45606A] dark:text-[#9FB4BC]">Tidak tersedia</span>
                       )}
                     </td>
                     <td className="py-2.5 px-2 text-right tabular-nums text-[#1B2B31] dark:text-[#EAF2F4]">
                       {p.avgEngagementRatePct !== null ? `${p.avgEngagementRatePct}%` : (
-                        <span className="text-[11px] text-[#587078] dark:text-[#98AEB6]">—</span>
+                        <span className="text-xs text-[#45606A] dark:text-[#9FB4BC]">—</span>
                       )}
                     </td>
-                    <td className="py-2.5 pl-2 text-right tabular-nums text-[#587078] dark:text-[#98AEB6]">
+                    <td className="py-2.5 pl-2 text-right tabular-nums text-[#45606A] dark:text-[#9FB4BC]">
                       {p.avgRetentionPct !== null
                         ? `${p.avgRetentionPct}% ret.`
                         : p.avgDurationSec !== null
@@ -659,7 +659,7 @@ export function OverviewAnalyticsTab({
           {/* Per-Platform Freshness Footer */}
           <div className="pt-2 border-t border-[#D5E6E7] dark:border-[#253740] space-y-1">
             {bundle.platformStatuses.filter((p) => p.fetchedAt).map((p) => (
-              <div key={p.key} className="flex items-center justify-between text-[11px] text-[#587078] dark:text-[#98AEB6]">
+              <div key={p.key} className="flex items-center justify-between text-xs text-[#45606A] dark:text-[#9FB4BC]">
                 <span>Sinkron {p.label}</span>
                 <span className="tabular-nums inline-flex items-center gap-1">
                   <Clock className="w-3 h-3" />
@@ -679,13 +679,13 @@ export function OverviewAnalyticsTab({
               <h3 className="text-sm font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
                 Konten Terbaik ({PERIOD_LABELS[bundle.period]})
               </h3>
-              <p className="text-xs text-[#587078] dark:text-[#98AEB6]">
+              <p className="text-xs text-[#45606A] dark:text-[#9FB4BC]">
                 Urutan teratas berdasarkan tayangan &amp; interaksi aktual.
               </p>
             </div>
           </div>
           {bundle.topItems.length === 0 ? (
-            <p className="text-xs text-[#587078] dark:text-[#98AEB6] py-4">
+            <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] py-4">
               Belum ada konten pada periode yang dipilih.
             </p>
           ) : (
@@ -703,7 +703,7 @@ export function OverviewAnalyticsTab({
               <h3 className="text-sm font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
                 Konten Membutuhkan Evaluasi
               </h3>
-              <p className="text-xs text-[#587078] dark:text-[#98AEB6]">
+              <p className="text-xs text-[#45606A] dark:text-[#9FB4BC]">
                 Kandidat prioritas untuk perbaikan hook, judul, dan distribusi.
               </p>
             </div>
@@ -718,7 +718,7 @@ export function OverviewAnalyticsTab({
             )}
           </div>
           {bundle.evaluationItems.length === 0 ? (
-            <p className="text-xs text-[#587078] dark:text-[#98AEB6] py-4">
+            <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] py-4">
               Belum cukup pembanding pada periode ini.
             </p>
           ) : (
@@ -748,7 +748,7 @@ export function OverviewAnalyticsTab({
             </h3>
             <p
               className={`text-xs ${
-                report ? 'text-[#587078] dark:text-[#98AEB6]' : 'text-white/85'
+                report ? 'text-[#45606A] dark:text-[#9FB4BC]' : 'text-white/85'
               }`}
             >
               {report
@@ -822,7 +822,7 @@ export function OverviewAnalyticsTab({
             <Info className="w-3.5 h-3.5 text-[#0F7682] dark:text-[#25A4B2] shrink-0" />
             <span>Catatan Cakupan Data API Platform</span>
           </div>
-          <ul className="space-y-1 text-xs text-[#587078] dark:text-[#98AEB6]">
+          <ul className="space-y-1 text-xs text-[#45606A] dark:text-[#9FB4BC]">
             {bundle.apiCoverageNotices.map((notice, idx) => (
               <li key={idx} className="flex items-start gap-2">
                 <AlertTriangle className="w-3 h-3 text-[#0F7682] dark:text-[#57C2CE] shrink-0 mt-1" />

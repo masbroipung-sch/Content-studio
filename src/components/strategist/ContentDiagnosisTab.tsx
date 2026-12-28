@@ -27,7 +27,7 @@ export function ContentDiagnosisTab({
           <h3 className="text-base font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
             Content Doctor Belum Dijalankan
           </h3>
-          <p className="text-xs text-[#587078] dark:text-[#98AEB6]">
+          <p className="text-xs text-[#45606A] dark:text-[#9FB4BC]">
             Jalankan analisis AI untuk mengevaluasi kekuatan judul &amp; hook, struktur narasi, durasi/tempo (jika tersedia), serta CTA dan relevansi visual tiap konten.
           </p>
         </div>
@@ -97,7 +97,7 @@ export function ContentDiagnosisTab({
             <h3 className="text-sm font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
               Bedah Konten Spesifik &amp; Saran Perbaikan
             </h3>
-            <p className="text-xs text-[#587078] dark:text-[#98AEB6]">
+            <p className="text-xs text-[#45606A] dark:text-[#9FB4BC]">
               Audit langsung pada konten yang memiliki celah performa atau peluang perbaikan storytelling.
             </p>
           </div>
@@ -111,11 +111,11 @@ export function ContentDiagnosisTab({
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span className="font-semibold text-[#0F7682] dark:text-[#25A4B2]">
                       {audit.platform}
                     </span>
-                    <span className="text-[#587078] dark:text-[#98AEB6]">·</span>
+                    <span className="text-[#45606A] dark:text-[#9FB4BC]">·</span>
                     <span
                       className={`font-semibold ${
                         audit.priority === 'Tinggi'

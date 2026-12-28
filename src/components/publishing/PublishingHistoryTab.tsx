@@ -68,7 +68,7 @@ export function PublishingHistoryTab({
             <h3 className="text-sm font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
               Log Riwayat Publikasi (Append-Only)
             </h3>
-            <p className="text-[11px] text-[#587078] dark:text-[#98AEB6] mt-0.5 tabular-nums">
+            <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] mt-0.5 tabular-nums">
               Menampilkan {filteredHistory.length} dari {history.length} catatan. Log tidak dapat diubah setelah tersimpan.
             </p>
           </div>
@@ -77,7 +77,7 @@ export function PublishingHistoryTab({
             <select
               value={filterPlatform}
               onChange={(e) => setFilterPlatform(e.target.value as 'all' | PublishingPlatform)}
-              className="px-2.5 py-1.5 rounded-lg border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] text-[11px] text-[#1B2B31] dark:text-[#EAF2F4]"
+              className="px-2.5 py-1.5 rounded-lg border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] text-xs text-[#1B2B31] dark:text-[#EAF2F4]"
             >
               <option value="all">Semua Platform</option>
               {PUBLISHING_PLATFORMS.map((plt) => (
@@ -90,7 +90,7 @@ export function PublishingHistoryTab({
             <select
               value={filterMode}
               onChange={(e) => setFilterMode(e.target.value as 'all' | PublishingMode)}
-              className="px-2.5 py-1.5 rounded-lg border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] text-[11px] text-[#1B2B31] dark:text-[#EAF2F4]"
+              className="px-2.5 py-1.5 rounded-lg border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] text-xs text-[#1B2B31] dark:text-[#EAF2F4]"
             >
               <option value="all">Semua Mode</option>
               <option value="manual_handoff">Manual Handoff</option>
@@ -103,7 +103,7 @@ export function PublishingHistoryTab({
               onChange={(e) =>
                 setFilterOutcome(e.target.value as 'all' | PublicationHistoryOutcome)
               }
-              className="px-2.5 py-1.5 rounded-lg border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] text-[11px] text-[#1B2B31] dark:text-[#EAF2F4]"
+              className="px-2.5 py-1.5 rounded-lg border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] text-xs text-[#1B2B31] dark:text-[#EAF2F4]"
             >
               <option value="all">Semua Hasil</option>
               <option value="manual_confirmed">Konfirmasi Manual</option>
@@ -117,13 +117,13 @@ export function PublishingHistoryTab({
 
         {filteredHistory.length === 0 ? (
           <div className="rounded-xl border border-dashed border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] py-10 px-4 text-center space-y-2">
-            <History className="w-6 h-6 text-[#587078] dark:text-[#98AEB6] mx-auto" />
+            <History className="w-6 h-6 text-[#45606A] dark:text-[#9FB4BC] mx-auto" />
             <p className="text-xs font-medium text-[#1B2B31] dark:text-[#EAF2F4]">
               {history.length === 0
                 ? 'Belum ada catatan riwayat publikasi'
                 : 'Tidak ada catatan yang cocok dengan filter'}
             </p>
-            <p className="text-[11px] text-[#587078] dark:text-[#98AEB6] max-w-sm mx-auto">
+            <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] max-w-sm mx-auto">
               {history.length === 0
                 ? 'Riwayat akan terisi otomatis saat konten ditandai sudah tayang.'
                 : 'Ubah filter platform, mode, atau hasil untuk melihat catatan lainnya.'}
@@ -147,7 +147,7 @@ export function PublishingHistoryTab({
                         {item.title}
                       </p>
                       <span
-                        className={`text-[10.5px] font-medium px-2 py-0.5 rounded-md border ${
+                        className={`text-xs font-medium px-2 py-0.5 rounded-md border ${
                           isSuccess
                             ? 'bg-[#F1F8F5] dark:bg-emerald-500/10 border-[#C9E3D7] dark:border-emerald-500/25 text-emerald-800 dark:text-emerald-300'
                             : 'bg-[#FDF3F3] dark:bg-rose-500/10 border-[#EFD0D0] dark:border-rose-500/25 text-rose-800 dark:text-rose-300'
@@ -155,16 +155,16 @@ export function PublishingHistoryTab({
                       >
                         {OUTCOME_LABELS[item.outcome]}
                       </span>
-                      <span className="text-[10.5px] font-medium px-2 py-0.5 rounded-md border border-[#D5E6E7] dark:border-[#253740] bg-white dark:bg-[#162126] text-[#587078] dark:text-[#98AEB6]">
+                      <span className="text-xs font-medium px-2 py-0.5 rounded-md border border-[#D5E6E7] dark:border-[#253740] bg-white dark:bg-[#162126] text-[#45606A] dark:text-[#9FB4BC]">
                         {MODE_LABELS[item.mode]}
                       </span>
                     </div>
                     {item.note && (
-                      <p className="text-[11px] text-[#587078] dark:text-[#98AEB6] leading-relaxed">
+                      <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] leading-relaxed">
                         {item.note}
                       </p>
                     )}
-                    <p className="text-[11px] text-[#587078] dark:text-[#98AEB6] tabular-nums">
+                    <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] tabular-nums">
                       {PUBLISHING_PLATFORM_LABELS[item.platform]} · {formatDateTimeWib(item.executedAt)} WIB
                     </p>
                   </div>
@@ -174,7 +174,7 @@ export function PublishingHistoryTab({
                       href={item.externalUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0F7682] dark:text-[#25A4B2] hover:underline shrink-0"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-[#0F7682] dark:text-[#25A4B2] hover:underline shrink-0"
                     >
                       <span>Tautan</span>
                       <ExternalLink className="w-3 h-3" />

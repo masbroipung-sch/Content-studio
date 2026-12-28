@@ -37,7 +37,7 @@ export function GrowthStrategyTab({
           <h3 className="text-base font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
             Growth Strategy Advisor Belum Dibuat
           </h3>
-          <p className="text-xs text-[#587078] dark:text-[#98AEB6]">
+          <p className="text-xs text-[#45606A] dark:text-[#9FB4BC]">
             Jalankan analisis AI untuk menyusun prioritas perbaikan, variasi format, serta rencana tindakan 7 hari dan 30 hari berbasis data akun Anda.
           </p>
         </div>
@@ -123,7 +123,7 @@ export function GrowthStrategyTab({
               key={idx}
               className="rounded-xl border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] p-4 space-y-1.5"
             >
-              <span className="text-[11px] font-semibold text-[#0F7682] dark:text-[#25A4B2] tabular-nums">
+              <span className="text-xs font-semibold text-[#0F7682] dark:text-[#25A4B2] tabular-nums">
                 Prioritas #{prio.priorityRank || idx + 1}
               </span>
               <h4 className="text-xs sm:text-[13px] font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
@@ -132,7 +132,7 @@ export function GrowthStrategyTab({
               <p className="text-xs text-[#5A6475] dark:text-[#C5CCD6] leading-relaxed">
                 {prio.whyItMatters}
               </p>
-              <p className="text-[11px] text-[#587078] dark:text-[#98AEB6] pt-1 border-t border-[#D5E6E7] dark:border-[#253740]">
+              <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] pt-1 border-t border-[#D5E6E7] dark:border-[#253740]">
                 Sinyal dipantau: {prio.expectedSignal}
               </p>
             </div>
@@ -150,7 +150,7 @@ export function GrowthStrategyTab({
             <h3 className="text-sm font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
               Rencana Tindakan 7 Hari
             </h3>
-            <p className="text-xs text-[#587078] dark:text-[#98AEB6]">
+            <p className="text-xs text-[#45606A] dark:text-[#9FB4BC]">
               Langkah taktis jangka pendek yang bisa langsung dikirim ke Content Planner.
             </p>
           </div>
@@ -166,19 +166,19 @@ export function GrowthStrategyTab({
                 className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
                 <div className="space-y-1 min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span className="font-semibold text-[#0F7682] dark:text-[#25A4B2]">
                       {step.dayRange}
                     </span>
-                    <span className="text-[#587078] dark:text-[#98AEB6]">·</span>
-                    <span className="text-[#587078] dark:text-[#98AEB6]">
+                    <span className="text-[#45606A] dark:text-[#9FB4BC]">·</span>
+                    <span className="text-[#45606A] dark:text-[#9FB4BC]">
                       Output: {step.deliverable}
                     </span>
                   </div>
                   <p className="text-xs sm:text-[13px] font-medium text-[#1B2B31] dark:text-[#EAF2F4]">
                     {step.action}
                   </p>
-                  <p className="text-[11px] text-[#587078] dark:text-[#98AEB6]">
+                  <p className="text-xs text-[#45606A] dark:text-[#9FB4BC]">
                     Indikator: {step.successMetric}
                   </p>
                 </div>
@@ -210,7 +210,7 @@ export function GrowthStrategyTab({
           <h3 className="text-sm font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
             Rencana Pertumbuhan 30 Hari
           </h3>
-          <p className="text-xs text-[#587078] dark:text-[#98AEB6]">
+          <p className="text-xs text-[#45606A] dark:text-[#9FB4BC]">
             Peta eksekusi mingguan untuk membangun konsistensi topik, format, dan retensi audiens.
           </p>
         </div>
@@ -225,7 +225,7 @@ export function GrowthStrategyTab({
                 <span className="text-xs font-semibold text-[#0F7682] dark:text-[#25A4B2]">
                   {wk.weekLabel}
                 </span>
-                <span className="text-[11px] font-medium text-[#587078] dark:text-[#98AEB6]">
+                <span className="text-xs font-medium text-[#45606A] dark:text-[#9FB4BC]">
                   Target: {wk.targetKpi}
                 </span>
               </div>
