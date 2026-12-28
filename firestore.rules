@@ -276,6 +276,117 @@ service cloud.firestore {
       data.updatedAt is timestamp;
     }
 
+    function isValidPublishingMedia(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'fileName', 'mimeType', 'sizeBytes', 'lastModified',
+        'fingerprint', 'durationSec', 'width', 'height', 'aspectRatio',
+        'status', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId', 'fileName', 'mimeType', 'sizeBytes', 'lastModified',
+        'fingerprint', 'durationSec', 'width', 'height', 'aspectRatio',
+        'status', 'createdAt', 'updatedAt'
+      ]) &&
+      data.ownerId == userId &&
+      isStr(data.fileName, 1, 255) &&
+      data.mimeType in ['video/mp4', 'video/quicktime'] &&
+      data.sizeBytes is int && data.sizeBytes >= 0 &&
+      data.lastModified is int && data.lastModified >= 0 &&
+      isStr(data.fingerprint, 1, 300) &&
+      (data.durationSec is number) && data.durationSec >= 0 &&
+      data.width is int && data.width >= 0 && data.width <= 10000 &&
+      data.height is int && data.height >= 0 && data.height <= 10000 &&
+      isStr(data.aspectRatio, 0, 24) &&
+      data.status in ['ready', 'missing_local_file', 'archived'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidPublishingPost(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'title', 'mediaId', 'baseCaption', 'baseHashtags',
+        'platformConfigs', 'linkedIdeaId', 'linkedScriptId',
+        'linkedPlannerId', 'status', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId', 'title', 'mediaId', 'baseCaption', 'baseHashtags',
+        'platformConfigs', 'linkedIdeaId', 'linkedScriptId',
+        'linkedPlannerId', 'status', 'createdAt', 'updatedAt'
+      ]) &&
+      data.ownerId == userId &&
+      isStr(data.title, 1, 200) &&
+      isStr(data.mediaId, 0, 128) &&
+      isStr(data.baseCaption, 0, 4000) &&
+      isStr(data.baseHashtags, 0, 1000) &&
+      data.platformConfigs is map &&
+      data.platformConfigs.keys().hasOnly(['instagram_reels', 'tiktok', 'youtube_shorts']) &&
+      isStr(data.linkedIdeaId, 0, 128) &&
+      isStr(data.linkedScriptId, 0, 128) &&
+      isStr(data.linkedPlannerId, 0, 128) &&
+      data.status in ['draft', 'ready', 'scheduled', 'partially_published', 'published', 'archived'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidPublicationJob(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'postId', 'mediaId', 'platform', 'mode',
+        'scheduledAtIso', 'timezone', 'scheduledDateWib', 'scheduledTimeWib',
+        'status', 'externalPostId', 'externalUrl', 'errorMessage',
+        'requiresFileMatch', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId', 'postId', 'mediaId', 'platform', 'mode',
+        'scheduledAtIso', 'timezone', 'scheduledDateWib', 'scheduledTimeWib',
+        'status', 'externalPostId', 'externalUrl', 'errorMessage',
+        'requiresFileMatch', 'createdAt', 'updatedAt'
+      ]) &&
+      data.ownerId == userId &&
+      isStr(data.postId, 1, 128) &&
+      isStr(data.mediaId, 0, 128) &&
+      data.platform in ['instagram_reels', 'tiktok', 'youtube_shorts'] &&
+      data.mode in ['auto', 'manual_handoff', 'simulated'] &&
+      isStr(data.scheduledAtIso, 0, 64) &&
+      isStr(data.timezone, 1, 40) &&
+      isStr(data.scheduledDateWib, 0, 32) &&
+      isStr(data.scheduledTimeWib, 0, 16) &&
+      data.status in [
+        'draft', 'waiting_for_file', 'ready', 'uploading',
+        'published', 'manual_confirmed', 'failed', 'cancelled'
+      ] &&
+      isStr(data.externalPostId, 0, 200) &&
+      isStr(data.externalUrl, 0, 1000) &&
+      isStr(data.errorMessage, 0, 1000) &&
+      data.requiresFileMatch is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidPublicationHistory(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'jobId', 'postId', 'platform', 'mode', 'outcome',
+        'title', 'externalUrl', 'note', 'executedAt', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId', 'jobId', 'postId', 'platform', 'mode', 'outcome',
+        'title', 'externalUrl', 'note', 'executedAt', 'createdAt'
+      ]) &&
+      data.ownerId == userId &&
+      isStr(data.jobId, 0, 128) &&
+      isStr(data.postId, 0, 128) &&
+      data.platform in ['instagram_reels', 'tiktok', 'youtube_shorts'] &&
+      data.mode in ['auto', 'manual_handoff', 'simulated'] &&
+      data.outcome in [
+        'published', 'manual_confirmed', 'failed',
+        'simulated_success', 'simulated_error'
+      ] &&
+      isStr(data.title, 1, 200) &&
+      isStr(data.externalUrl, 0, 1000) &&
+      isStr(data.note, 0, 1000) &&
+      isStr(data.executedAt, 0, 64) &&
+      data.createdAt is timestamp;
+    }
+
     // --- Collection Rules ---
 
     match /users/{userId} {
@@ -437,6 +548,95 @@ service cloud.firestore {
             'title', 'storageUrl', 'storagePath', 'updatedAt'
           ]);
         allow delete: if isOwner(userId) && isValidId(audioId) && existing().ownerId == userId;
+      }
+
+      // Isolated Local-First Content Publishing Studio Namespace
+      match /publishingStudio/workspace {
+        match /media/{mediaId} {
+          allow get: if isOwner(userId) && isValidId(mediaId) && existing().ownerId == userId;
+          allow list: if isOwner(userId) && resource.data.ownerId == userId;
+          allow create: if isOwner(userId) &&
+            isValidId(mediaId) &&
+            isValidPublishingMedia(incoming(), userId) &&
+            incoming().createdAt == request.time &&
+            incoming().updatedAt == request.time &&
+            hasUserWorkspace(userId);
+          allow update: if isOwner(userId) &&
+            isValidId(mediaId) &&
+            isValidPublishingMedia(incoming(), userId) &&
+            incoming().ownerId == existing().ownerId &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().updatedAt == request.time &&
+            hasUserWorkspace(userId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'fileName', 'mimeType', 'sizeBytes', 'lastModified',
+              'fingerprint', 'durationSec', 'width', 'height',
+              'aspectRatio', 'status', 'updatedAt'
+            ]);
+          allow delete: if isOwner(userId) && isValidId(mediaId) && existing().ownerId == userId;
+        }
+
+        match /posts/{postId} {
+          allow get: if isOwner(userId) && isValidId(postId) && existing().ownerId == userId;
+          allow list: if isOwner(userId) && resource.data.ownerId == userId;
+          allow create: if isOwner(userId) &&
+            isValidId(postId) &&
+            isValidPublishingPost(incoming(), userId) &&
+            incoming().createdAt == request.time &&
+            incoming().updatedAt == request.time &&
+            hasUserWorkspace(userId);
+          allow update: if isOwner(userId) &&
+            isValidId(postId) &&
+            isValidPublishingPost(incoming(), userId) &&
+            incoming().ownerId == existing().ownerId &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().updatedAt == request.time &&
+            hasUserWorkspace(userId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'mediaId', 'baseCaption', 'baseHashtags',
+              'platformConfigs', 'linkedIdeaId', 'linkedScriptId',
+              'linkedPlannerId', 'status', 'updatedAt'
+            ]);
+          allow delete: if isOwner(userId) && isValidId(postId) && existing().ownerId == userId;
+        }
+
+        match /publicationJobs/{jobId} {
+          allow get: if isOwner(userId) && isValidId(jobId) && existing().ownerId == userId;
+          allow list: if isOwner(userId) && resource.data.ownerId == userId;
+          allow create: if isOwner(userId) &&
+            isValidId(jobId) &&
+            isValidPublicationJob(incoming(), userId) &&
+            incoming().createdAt == request.time &&
+            incoming().updatedAt == request.time &&
+            hasUserWorkspace(userId);
+          allow update: if isOwner(userId) &&
+            isValidId(jobId) &&
+            isValidPublicationJob(incoming(), userId) &&
+            incoming().ownerId == existing().ownerId &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().updatedAt == request.time &&
+            !(existing().status in ['published', 'manual_confirmed', 'cancelled']) &&
+            hasUserWorkspace(userId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'mediaId', 'mode', 'scheduledAtIso', 'timezone',
+              'scheduledDateWib', 'scheduledTimeWib', 'status',
+              'externalPostId', 'externalUrl', 'errorMessage',
+              'requiresFileMatch', 'updatedAt'
+            ]);
+          allow delete: if isOwner(userId) && isValidId(jobId) && existing().ownerId == userId;
+        }
+
+        match /history/{historyId} {
+          allow get: if isOwner(userId) && isValidId(historyId) && existing().ownerId == userId;
+          allow list: if isOwner(userId) && resource.data.ownerId == userId;
+          allow create: if isOwner(userId) &&
+            isValidId(historyId) &&
+            isValidPublicationHistory(incoming(), userId) &&
+            incoming().createdAt == request.time &&
+            hasUserWorkspace(userId);
+          allow update: if false;
+          allow delete: if isOwner(userId) && isValidId(historyId) && existing().ownerId == userId;
+        }
       }
     }
   }

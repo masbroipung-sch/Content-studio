@@ -2,38 +2,58 @@ import React from 'react';
 import { BookOpen, Lightbulb, Mic, Wand2 } from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { PWAInstallButton } from './PWAInstallButton';
+import { BrandLogo } from './BrandLogo';
+
+const WORKFLOW_STEPS = [
+  {
+    index: '01',
+    title: 'Cari Tren & Ide Viral',
+    desc: 'Temukan topik edukasi yang relevan dan berpotensi menjangkau lebih banyak penonton.',
+    icon: BookOpen,
+  },
+  {
+    index: '02',
+    title: 'Judul Pendek & Jadwal',
+    desc: 'Susun judul yang jelas, hook pembuka, dan jadwalkan waktu tayang tanpa bentrok.',
+    icon: Lightbulb,
+  },
+  {
+    index: '03',
+    title: 'Tulis Naskah & Caption',
+    desc: 'Kembangkan naskah siap baca beserta caption ringkas untuk berbagai platform.',
+    icon: Wand2,
+  },
+  {
+    index: '04',
+    title: 'Buat Suara AI Siap Pakai',
+    desc: 'Konversi naskah menjadi audio narasi jernih yang langsung bisa diunduh.',
+    icon: Mic,
+  },
+];
 
 export function LoginScreen() {
   const { loginWithGoogle, authError } = useWorkspace();
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 sm:p-8">
-      <div className="max-w-5xl w-full glass-shell rounded-[32px] overflow-hidden grid grid-cols-1 lg:grid-cols-12">
-        {/* Left showcase panel */}
-        <div className="lg:col-span-6 p-8 sm:p-12 flex flex-col justify-between bg-white/55 dark:bg-slate-900/50">
+      <div className="max-w-4xl w-full glass-shell rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+        {/* Left auth panel */}
+        <div className="lg:col-span-6 p-7 sm:p-10 flex flex-col justify-between bg-white/55 dark:bg-[#162126]/70">
           <div>
-            <div className="flex items-center justify-between gap-3 mb-6">
-              <div className="flex items-center gap-3 min-w-0">
-                <img
-                  src="/pwa-192x192.png"
-                  alt="EDUCONTENT STUDIO"
-                  className="w-10 h-10 rounded-2xl shadow-md shrink-0"
-                />
-                <p className="text-sm font-bold tracking-tight text-[#E55B3C] dark:text-[#FF8A70] truncate">
-                  EDUCONTENT STUDIO
-                </p>
-              </div>
+            <div className="flex items-center justify-between gap-3 mb-10">
+              <BrandLogo variant="horizontal" size="lg" />
               <PWAInstallButton variant="compact" />
             </div>
-            <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-slate-100 leading-tight mb-4 [text-wrap:balance]">
-              Buat Konten Edukasi Menarik Lebih Mudah & Teratur
+
+            <h1 className="text-2xl sm:text-3xl font-bold text-[#1B2B31] dark:text-[#EAF2F4] leading-tight tracking-tight mb-3 [text-wrap:balance]">
+              Ruang kerja tenang untuk produksi konten edukasi
             </h1>
-            <p className="text-base text-slate-600 dark:text-slate-300 leading-relaxed mb-8">
-              Cari topik yang sedang ramai, simpan ide video, atur jadwal upload otomatis, tulis naskah siap baca, hingga ubah menjadi suara AI dalam satu tempat.
+            <p className="text-sm text-[#587078] dark:text-[#98AEB6] leading-relaxed mb-7">
+              Kelola riset topik, ide video, jadwal tayang, naskah, caption, hingga rekaman suara AI dalam satu alur kerja yang rapi.
             </p>
 
             {authError && (
-              <div className="mb-6 p-3.5 rounded-2xl glass-rose text-sm text-rose-700 dark:text-rose-200">
+              <div className="mb-5 p-3 rounded-xl glass-rose text-xs text-rose-800 dark:text-rose-200">
                 {authError}
               </div>
             )}
@@ -41,9 +61,9 @@ export function LoginScreen() {
             <button
               type="button"
               onClick={loginWithGoogle}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-6 py-3.5 rounded-full bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-white text-white dark:text-slate-900 text-sm font-semibold shadow-md transition-colors cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-5 py-2.5 min-h-[44px] rounded-xl qp-btn-primary text-sm font-semibold cursor-pointer"
             >
-              <svg className="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
+              <svg className="w-4 h-4 bg-white rounded-full p-0.5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                 <path
                   fill="#EA4335"
                   d="M12 5.04c1.64 0 3.12.56 4.28 1.66l3.2-3.2C17.52 1.68 14.96.64 12 .64 7.32.64 3.28 3.32 1.32 7.24l3.72 2.88C5.92 7.16 8.72 5.04 12 5.04z"
@@ -65,35 +85,38 @@ export function LoginScreen() {
             </button>
           </div>
 
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-8">
-            Semua ide, naskah, jadwal, dan suara Anda tersimpan otomatis di ruang kerja pribadi.
+          <p className="text-xs text-[#587078] dark:text-[#98AEB6] mt-8 pt-5 border-t border-[#12424B]/[0.08] dark:border-white/10">
+            Seluruh ide, naskah, jadwal, dan audio tersimpan otomatis di ruang kerja pribadi Anda.
           </p>
         </div>
 
-        {/* Right pastel bento preview */}
-        <div className="lg:col-span-6 bg-white/30 dark:bg-slate-900/35 backdrop-blur-md p-6 sm:p-10 grid grid-cols-2 gap-4 items-center">
-          <div className="rounded-3xl bg-[#FCD34D] p-5 text-slate-900 glass-card-sheen">
-            <BookOpen className="w-6 h-6 mb-3 text-slate-900/80" />
-            <p className="text-xs font-semibold text-slate-800/80 mb-1">Langkah 1</p>
-            <p className="text-base font-bold leading-snug">Cari Tren & Ide Viral</p>
-          </div>
-
-          <div className="rounded-3xl bg-[#F472B6] p-5 text-white glass-card-sheen">
-            <Lightbulb className="w-6 h-6 mb-3 text-white/90" />
-            <p className="text-xs font-semibold text-white/80 mb-1">Langkah 2</p>
-            <p className="text-base font-bold leading-snug">Judul Pendek & Jadwal</p>
-          </div>
-
-          <div className="rounded-3xl bg-[#A78BFA] p-5 text-white glass-card-sheen">
-            <Wand2 className="w-6 h-6 mb-3 text-white/90" />
-            <p className="text-xs font-semibold text-white/80 mb-1">Langkah 3</p>
-            <p className="text-base font-bold leading-snug">Tulis Naskah & Caption</p>
-          </div>
-
-          <div className="rounded-3xl bg-[#60A5FA] p-5 text-white glass-card-sheen">
-            <Mic className="w-6 h-6 mb-3 text-white/90" />
-            <p className="text-xs font-semibold text-white/80 mb-1">Langkah 4</p>
-            <p className="text-base font-bold leading-snug">Buat Suara AI Siap Pakai</p>
+        {/* Right calm workflow overview */}
+        <div className="lg:col-span-6 bg-white/35 dark:bg-[#101A1E]/55 border-t lg:border-t-0 lg:border-l border-white/60 dark:border-white/10 p-7 sm:p-10 flex flex-col justify-center">
+          <p className="text-xs font-semibold text-[#0F7682] dark:text-[#57C2CE] mb-4">
+            Alur produksi terintegrasi
+          </p>
+          <div className="divide-y divide-[#12424B]/[0.07] dark:divide-white/10">
+            {WORKFLOW_STEPS.map((step) => {
+              const Icon = step.icon;
+              return (
+                <div key={step.index} className="flex items-start gap-3.5 py-4 first:pt-0 last:pb-0">
+                  <div className="w-9 h-9 rounded-full bg-white/80 dark:bg-[#1C2A30] border border-white/80 dark:border-white/10 shadow-xs flex items-center justify-center shrink-0 mt-0.5">
+                    <Icon className="w-4 h-4 text-[#0F7682] dark:text-[#3CC0CE]" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-[#1B2B31] dark:text-[#EAF2F4] leading-snug">
+                      <span className="tabular-nums text-xs font-semibold text-[#0F7682] dark:text-[#57C2CE] mr-2">
+                        {step.index}
+                      </span>
+                      {step.title}
+                    </p>
+                    <p className="text-xs text-[#587078] dark:text-[#98AEB6] mt-1 leading-relaxed">
+                      {step.desc}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>

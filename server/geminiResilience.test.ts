@@ -311,3 +311,112 @@ test('Error kuota per-model 429 langsung beralih ke model alternatif tanpa retry
   assert.deepEqual(secondCalled, ['gemini-3.5-flash-lite']);
 });
 
+test('Timeout pada model utama langsung beralih ke model alternatif tanpa mengulang timeout di model yang sama', async () => {
+  clearModelAvailabilityCache();
+  const calledModels: string[] = [];
+
+  const result = await executeWithGeminiResilience({
+    operation: 'short-titles',
+    primaryModel: 'gemini-4-hydrogen',
+    fallbackModel: TEXT_FALLBACK_MAP['gemini-4-hydrogen'],
+    client: { models: {} as never },
+    attemptTimeoutMs: 40,
+    sleepFn: async () => {},
+    availabilityChecker: async () => true,
+    logger: () => {},
+    runFn: async (activeModel) => {
+      calledModels.push(activeModel);
+      if (activeModel === 'gemini-4-hydrogen') {
+        await new Promise((resolve) => setTimeout(resolve, 150));
+      }
+      return { titles: [{ title: 'Trik Hitung Cepat!' }] };
+    },
+  });
+
+  assert.equal(result.modelUsed, 'gemini-3.5-flash-lite');
+  assert.equal(result.usedFallback, true);
+  assert.deepEqual(calledModels, ['gemini-4-hydrogen', 'gemini-3.5-flash-lite']);
+});
+
+test('Pembatalan lewat AbortSignal langsung menghentikan eksekusi tanpa retry maupun fallback', async () => {
+  clearModelAvailabilityCache();
+  const controller = new AbortController();
+  const calledModels: string[] = [];
+
+  setTimeout(() => controller.abort(), 20);
+
+  await assert.rejects(
+    () =>
+      executeWithGeminiResilience({
+        operation: 'generate-script-narration',
+        primaryModel: 'gemini-4-hydrogen',
+        fallbackModel: TEXT_FALLBACK_MAP['gemini-4-hydrogen'],
+        client: { models: {} as never },
+        signal: controller.signal,
+        sleepFn: async () => {},
+        availabilityChecker: async () => true,
+        logger: () => {},
+        runFn: async (activeModel) => {
+          calledModels.push(activeModel);
+          await new Promise((resolve) => setTimeout(resolve, 200));
+          return { ok: true };
+        },
+      }),
+    (err: unknown) => err instanceof Error && err.name === 'AbortError',
+  );
+
+  assert.deepEqual(calledModels, ['gemini-4-hydrogen']);
+});
+
+test('fast503Fallback langsung beralih ke model alternatif saat 503 tanpa mengulang retry di model utama', async () => {
+  clearModelAvailabilityCache();
+  const calledModels: string[] = [];
+  const delays: number[] = [];
+
+  const first = await executeWithGeminiResilience({
+    operation: 'short-titles',
+    primaryModel: 'gemini-4-hydrogen',
+    fallbackModel: TEXT_FALLBACK_MAP['gemini-4-hydrogen'],
+    client: { models: {} as never },
+    fast503Fallback: true,
+    sleepFn: async (ms) => {
+      delays.push(ms);
+    },
+    availabilityChecker: async () => true,
+    logger: () => {},
+    runFn: async (activeModel) => {
+      calledModels.push(activeModel);
+      if (activeModel === 'gemini-4-hydrogen') {
+        throw make503Error();
+      }
+      return { titles: ['Judul Cepat'] };
+    },
+  });
+
+  assert.equal(first.modelUsed, 'gemini-3.5-flash-lite');
+  assert.equal(first.usedFallback, true);
+  assert.deepEqual(delays, []);
+  assert.deepEqual(calledModels, ['gemini-4-hydrogen', 'gemini-3.5-flash-lite']);
+
+  const secondCalled: string[] = [];
+  const second = await executeWithGeminiResilience({
+    operation: 'short-titles',
+    primaryModel: 'gemini-4-hydrogen',
+    fallbackModel: TEXT_FALLBACK_MAP['gemini-4-hydrogen'],
+    client: { models: {} as never },
+    fast503Fallback: true,
+    sleepFn: async () => {},
+    availabilityChecker: async () => true,
+    logger: () => {},
+    runFn: async (activeModel) => {
+      secondCalled.push(activeModel);
+      return { titles: ['Judul Kedua'] };
+    },
+  });
+
+  assert.equal(second.modelUsed, 'gemini-3.5-flash-lite');
+  assert.deepEqual(secondCalled, ['gemini-3.5-flash-lite']);
+});
+
+
+

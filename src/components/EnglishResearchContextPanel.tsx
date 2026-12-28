@@ -3,7 +3,6 @@ import { BookCopy, ChevronDown, RotateCcw, Wand2 } from 'lucide-react';
 import { GlassSelect } from './GlassSelect';
 import { useWorkspace } from '../context/WorkspaceContext';
 import {
-  ENGLISH_CONTEXT_PRESETS,
   ENGLISH_LIBRARY_IDENTITY,
   ENGLISH_PILLARS,
   getEnglishTopicProductionStatus,
@@ -38,22 +37,12 @@ export function EnglishResearchContextPanel({
   const [selectedPillarId, setSelectedPillarId] = useState<EnglishPillar['id']>(
     selection?.pillarId || ENGLISH_PILLARS[0].id,
   );
-  const [selectedContextId, setSelectedContextId] = useState<string>(
-    selection?.contextId || ENGLISH_CONTEXT_PRESETS[0].id,
-  );
 
   const customTopics = useMemo(() => loadCustomEnglishTopics(user?.uid), [user?.uid]);
 
   const activePillar = useMemo(
     () => ENGLISH_PILLARS.find((p) => p.id === selectedPillarId) || ENGLISH_PILLARS[0],
     [selectedPillarId],
-  );
-
-  const activeContext = useMemo(
-    () =>
-      ENGLISH_CONTEXT_PRESETS.find((c) => c.id === selectedContextId) ||
-      ENGLISH_CONTEXT_PRESETS[0],
-    [selectedContextId],
   );
 
   const allPillarTopics = useMemo(() => {
@@ -151,15 +140,11 @@ export function EnglishResearchContextPanel({
     pillar: EnglishPillar,
     subSectionTitle: string,
     topicTitle: string,
-    context: (typeof ENGLISH_CONTEXT_PRESETS)[number],
   ): EnglishResearchSelection => ({
     pillarId: pillar.id,
     pillarLabel: `${pillar.code} – ${pillar.title}`,
     subSectionTitle,
     topicTitle,
-    contextId: context.id,
-    contextLabel: context.label,
-    contextDescription: context.description,
     audience: ENGLISH_LIBRARY_IDENTITY.audience,
     level: ENGLISH_LIBRARY_IDENTITY.level,
   });
@@ -176,7 +161,6 @@ export function EnglishResearchContextPanel({
           nextTopic.pillar,
           nextTopic.subSectionTitle,
           nextTopic.topicTitle,
-          activeContext,
         ),
       );
     } else {
@@ -197,32 +181,8 @@ export function EnglishResearchContextPanel({
         activePillar,
         matched.subSectionTitle,
         matched.topicTitle,
-        activeContext,
       ),
     );
-  };
-
-  const handleContextClick = (ctx: (typeof ENGLISH_CONTEXT_PRESETS)[number]) => {
-    setSelectedContextId(ctx.id);
-    if (selection) {
-      const pillar =
-        ENGLISH_PILLARS.find((p) => p.id === selection.pillarId) || activePillar;
-      onChange(
-        buildSelection(pillar, selection.subSectionTitle, selection.topicTitle, ctx),
-      );
-    } else {
-      const nextTopic = activePillarTopics.find((t) => !t.isUsed);
-      if (nextTopic) {
-        onChange(
-          buildSelection(
-            nextTopic.pillar,
-            nextTopic.subSectionTitle,
-            nextTopic.topicTitle,
-            ctx,
-          ),
-        );
-      }
-    }
   };
 
   const handlePickNextAvailable = () => {
@@ -244,7 +204,6 @@ export function EnglishResearchContextPanel({
         nextItem.pillar,
         nextItem.subSectionTitle,
         nextItem.topicTitle,
-        activeContext,
       ),
     );
   };
@@ -257,13 +216,13 @@ export function EnglishResearchContextPanel({
           onClick={() => setExpanded((prev) => !prev)}
           className="flex items-center gap-3 text-left cursor-pointer min-w-0 flex-1"
         >
-          <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#38BDF8] via-[#3B82F6] to-[#6366F1] text-white shadow-md shadow-sky-500/25 ring-1 ring-white/40 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-2xl bg-[#0F7682] hover:bg-[#0B606B] dark:bg-[#25A4B2] dark:hover:bg-[#3BB6C4] text-white ring-1 ring-white/40 flex items-center justify-center shrink-0">
             <BookCopy className="w-5 h-5" />
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-sm font-bold text-sky-950 dark:text-sky-100">
-                Materi &amp; Konteks English
+                Materi &amp; Topik English
               </h3>
               <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold font-mono-num">
                 {coverageStats.availableLibrary} Tersedia · {coverageStats.usedLibrary}/{coverageStats.totalLibrary} Terpakai
@@ -271,8 +230,8 @@ export function EnglishResearchContextPanel({
             </div>
             <p className="text-[11px] text-sky-900/80 dark:text-sky-300/80 truncate mt-0.5">
               {selection
-                ? `${selection.topicTitle} · ${selection.contextLabel}`
-                : 'Pilih materi tersedia dan konteks situasi untuk mengisi topik riset.'}
+                ? `${selection.topicTitle} · Situasi umum sesuai topik & berpotensi viral`
+                : 'Pilih materi tersedia; situasi diangkat secara umum sesuai topik & berpotensi viral.'}
             </p>
           </div>
           <ChevronDown
@@ -287,9 +246,9 @@ export function EnglishResearchContextPanel({
             <button
               type="button"
               onClick={handlePickNextAvailable}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0284C7] hover:bg-sky-700 text-white text-[11px] font-semibold shadow-xs cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-xl bg-[#0F7682] hover:bg-[#0B606B] text-white text-xs font-semibold shadow-xs cursor-pointer whitespace-nowrap"
             >
-              <Wand2 className="w-3 h-3" />
+              <Wand2 className="w-3.5 h-3.5" />
               <span>Ambil Topik Tersedia</span>
             </button>
           )}
@@ -297,9 +256,9 @@ export function EnglishResearchContextPanel({
             <button
               type="button"
               onClick={() => onChange(null)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl glass-input text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-xl glass-input text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap"
             >
-              <RotateCcw className="w-3 h-3" />
+              <RotateCcw className="w-3.5 h-3.5" />
               <span>Lepas</span>
             </button>
           )}
@@ -380,33 +339,6 @@ export function EnglishResearchContextPanel({
                   <span>Tidak Tersedia / sudah dipakai, terjadwal, terpublish ({coverageStats.usedPillar})</span>
                 </span>
               </div>
-            </div>
-          </div>
-
-          {/* Context Presets */}
-          <div>
-            <label className="block text-xs font-bold text-sky-950 dark:text-sky-200 mb-2">
-              3. Konteks Situasi
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-              {ENGLISH_CONTEXT_PRESETS.map((ctx) => {
-                const isSelected =
-                  (selection?.contextId || selectedContextId) === ctx.id && Boolean(selection);
-                return (
-                  <button
-                    key={ctx.id}
-                    type="button"
-                    onClick={() => handleContextClick(ctx)}
-                    className={`px-3 py-2 rounded-xl text-left cursor-pointer ${
-                      isSelected
-                        ? 'bg-sky-600 border border-sky-500 text-white shadow-xs hover:bg-sky-700 transition-colors duration-150'
-                        : 'glass-input glass-option text-slate-800 dark:text-slate-200 hover:text-sky-950 dark:hover:text-white'
-                    }`}
-                  >
-                    <p className="text-xs font-semibold leading-snug">{ctx.label}</p>
-                  </button>
-                );
-              })}
             </div>
           </div>
         </div>

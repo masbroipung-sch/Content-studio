@@ -1,21 +1,18 @@
 import React, { useState } from 'react';
 import { CheckCircle2, Download, Share, Smartphone, X } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
+import { BrandLogo, FoldedEMark } from './BrandLogo';
 
 export function PWAInstallButton({ variant = 'compact' }: { variant?: 'compact' | 'card' }) {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showIOSGuide, setShowIOSGuide] = useState(false);
 
   const iosModal = showIOSGuide ? (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 dark:bg-slate-950/70 backdrop-blur-sm">
-      <div className="glass-shell w-full max-w-sm rounded-3xl p-6 space-y-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0E1619]/45">
+      <div className="bg-white dark:bg-[#162126] border border-[#D5E6E7] dark:border-[#253740] w-full max-w-sm rounded-2xl p-6 space-y-4 shadow-lg">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
-            <img
-              src="/pwa-192x192.png"
-              alt="EDUCONTENT STUDIO"
-              className="w-11 h-11 rounded-2xl shadow-sm shrink-0"
-            />
+            <FoldedEMark className="w-11 h-11" />
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
                 Pasang di iPhone / iPad
@@ -70,14 +67,10 @@ export function PWAInstallButton({ variant = 'compact' }: { variant?: 'compact' 
       <>
         <div className="rounded-2xl glass-violet p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5 min-w-0">
-            <img
-              src="/pwa-192x192.png"
-              alt="Ikon Aplikasi EDUCONTENT STUDIO"
-              className="w-12 h-12 rounded-2xl shadow-md shrink-0"
-            />
+            <BrandLogo variant="icon" size="xl" />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-xs font-bold text-violet-950 dark:text-violet-100">
+                <h3 className="text-xs font-bold text-blue-950 dark:text-sky-100">
                   Aplikasi Web (PWA)
                 </h3>
                 {isInstalled && (
@@ -87,7 +80,7 @@ export function PWAInstallButton({ variant = 'compact' }: { variant?: 'compact' 
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-violet-900/80 dark:text-slate-300 mt-1 leading-relaxed">
+              <p className="text-[11px] text-blue-900/80 dark:text-slate-300 mt-1 leading-relaxed">
                 {isInstalled
                   ? 'EDUCONTENT STUDIO sudah berjalan sebagai aplikasi mandiri di perangkat Anda.'
                   : isInstallable
@@ -103,7 +96,7 @@ export function PWAInstallButton({ variant = 'compact' }: { variant?: 'compact' 
             <button
               type="button"
               onClick={() => void install()}
-              className="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#7C3AED] hover:brightness-105 text-white text-xs font-bold shadow-sm cursor-pointer whitespace-nowrap"
+              className="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[40px] rounded-lg bg-[#0F7682] hover:bg-[#0B606B] dark:bg-[#25A4B2] dark:hover:bg-[#3BB6C4] text-white dark:text-[#14171D] text-xs font-medium cursor-pointer whitespace-nowrap transition-colors"
             >
               <Download className="w-4 h-4" />
               <span>Install Aplikasi</span>
@@ -114,7 +107,7 @@ export function PWAInstallButton({ variant = 'compact' }: { variant?: 'compact' 
             <button
               type="button"
               onClick={() => setShowIOSGuide(true)}
-              className="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl glass-input text-violet-950 dark:text-violet-100 text-xs font-bold hover:bg-white/80 dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap"
+              className="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[40px] rounded-lg glass-input text-[#1B2B31] dark:text-[#EAF2F4] text-xs font-medium hover:bg-[#EDF6F6] dark:hover:bg-[#22323A] cursor-pointer whitespace-nowrap transition-colors"
             >
               <Smartphone className="w-4 h-4" />
               <span>Cara Install iOS</span>
@@ -137,7 +130,7 @@ export function PWAInstallButton({ variant = 'compact' }: { variant?: 'compact' 
         type="button"
         onClick={() => void install()}
         title="Install EDUCONTENT STUDIO sebagai aplikasi"
-        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-gradient-to-r from-[#2563EB] to-[#7C3AED] hover:brightness-105 text-white text-xs font-semibold shadow-sm transition-all cursor-pointer whitespace-nowrap shrink-0"
+        className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-lg bg-[#0F7682] hover:bg-[#0B606B] dark:bg-[#25A4B2] dark:hover:bg-[#3BB6C4] text-white dark:text-[#14171D] text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
       >
         <Download className="w-3.5 h-3.5" />
         <span className="hidden md:inline">Install App</span>
@@ -152,9 +145,9 @@ export function PWAInstallButton({ variant = 'compact' }: { variant?: 'compact' 
           type="button"
           onClick={() => setShowIOSGuide(true)}
           title="Pasang ke layar utama iPhone/iPad"
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full glass-input text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-lg glass-input text-[#1B2B31] dark:text-[#EAF2F4] hover:bg-[#EDF6F6] dark:hover:bg-[#22323A] text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
         >
-          <Smartphone className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
+          <Smartphone className="w-3.5 h-3.5 text-[#0F7682] dark:text-[#25A4B2]" />
           <span className="hidden md:inline">Install iOS</span>
         </button>
         {iosModal}

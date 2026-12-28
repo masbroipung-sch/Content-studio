@@ -14,14 +14,27 @@ import {
   Wand2,
   X,
 } from 'lucide-react';
+import { ContentStatusLabel } from '../components/ContentStatusLabel';
 import { GlassSelect } from '../components/GlassSelect';
+import { LampIllustration } from '../components/ModuleIllustrations';
+import { MonthDatePopupPicker } from '../components/MonthDatePopupPicker';
+import { PerformanceSuggestionsPanel } from '../components/performa/PerformanceSuggestionsPanel';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { callProtectedApi } from '../lib/apiClient';
+import type { CpnsResearchSelection } from '../data/cpnsContentLibrary';
+import type { CuriosityResearchSelection } from '../data/curiosityContentLibrary';
+import type { EnglishResearchSelection } from '../data/englishContentLibrary';
+import { ApiError, callProtectedApi } from '../lib/apiClient';
 import {
   buildIdeaAutoScheduleSuggestions,
+  CONTENT_STATUS_TONES,
+  getAnalysisContentStatus,
   getIdeaScheduleInfo,
+  getTitleQuickStatus,
+  UNSCHEDULED_DATE_SENTINEL,
+  UNSCHEDULED_MONTH_KEY,
 } from '../lib/uploadAssistantHelpers';
 import {
+  CONTENT_STYLES,
   IDEA_FORMATS,
   type ContentIdea,
   type GeneratedIdeaDraft,
@@ -29,13 +42,24 @@ import {
   type ShortTitleSuggestion,
 } from '../types';
 
-export function BankIdeModule() {
+export function BankIdeModule({
+  activeMaterialTopic = '',
+  englishResearch = null,
+  curiosityResearch = null,
+  cpnsResearch = null,
+}: {
+  activeMaterialTopic?: string;
+  englishResearch?: EnglishResearchSelection | null;
+  curiosityResearch?: CuriosityResearchSelection | null;
+  cpnsResearch?: CpnsResearchSelection | null;
+} = {}) {
   const {
     workspace,
     analyses,
     ideas,
     plannerItems,
     scripts,
+    audios,
     selectedAnalysisForIdeas,
     setSelectedAnalysisForIdeas,
     saveIdea,
@@ -51,7 +75,9 @@ export function BankIdeModule() {
     selectedAnalysisForIdeas?.id || analyses[0]?.id || '',
   );
   const [customTopic, setCustomTopic] = useState('');
-  const [selectedFormats, setSelectedFormats] = useState<IdeaFormat[]>([]);
+  const [selectedContentStyles, setSelectedContentStyles] = useState<string[]>([]);
+  const [targetPlatform, setTargetPlatform] = useState<string>('YouTube & Shorts (Utama)');
+  const [hookStyle, setHookStyle] = useState<string>('Semua Variasi (Beragam)');
   const [ideaCount, setIdeaCount] = useState(4);
   const [usageFilter, setUsageFilter] = useState<'belum-dipakai' | 'sudah-terjadwal' | 'semua'>(
     'belum-dipakai',
@@ -67,14 +93,24 @@ export function BankIdeModule() {
   const [savedDraftIndices, setSavedDraftIndices] = useState<Set<number>>(new Set());
 
   const generatingLockRef = useRef(false);
+  const ideasAbortRef = useRef<AbortController | null>(null);
 
   // Edit modal state
   const [editingIdea, setEditingIdea] = useState<ContentIdea | null>(null);
   const [editHookStyle, setEditHookStyle] = useState('Semua Variasi Hook');
   const [loadingEditTitles, setLoadingEditTitles] = useState(false);
+  const [editTitleStatus, setEditTitleStatus] = useState('');
   const [editTitleSuggestions, setEditTitleSuggestions] = useState<ShortTitleSuggestion[]>([]);
   const [editTitleError, setEditTitleError] = useState('');
   const editTitleLockRef = useRef(false);
+  const editTitleAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      ideasAbortRef.current?.abort();
+      editTitleAbortRef.current?.abort();
+    };
+  }, []);
 
   // Planner modal state
   const [planningIdea, setPlanningIdea] = useState<ContentIdea | null>(null);
@@ -91,9 +127,16 @@ export function BankIdeModule() {
     }
   }, [selectedAnalysisForIdeas]);
 
-  const toggleFormatPref = (fmt: IdeaFormat) => {
-    setSelectedFormats((prev) =>
-      prev.includes(fmt) ? prev.filter((item) => item !== fmt) : [...prev, fmt],
+  useEffect(() => {
+    if (activeMaterialTopic) {
+      setCustomTopic(activeMaterialTopic);
+      setSourceAnalysisId('');
+    }
+  }, [activeMaterialTopic]);
+
+  const toggleContentStylePref = (style: string) => {
+    setSelectedContentStyles((prev) =>
+      prev.includes(style) ? prev.filter((item) => item !== style) : [...prev, style],
     );
   };
 
@@ -105,6 +148,8 @@ export function BankIdeModule() {
       return;
     }
 
+    const controller = new AbortController();
+    ideasAbortRef.current = controller;
     generatingLockRef.current = true;
     setErrorMsg('');
     setRetryStatus('Menyusun rekomendasi ide konten...');
@@ -117,23 +162,44 @@ export function BankIdeModule() {
           analysis: chosenAnalysis,
           customTopic: customTopic.trim(),
           count: ideaCount,
-          preferredFormats: selectedFormats,
+          contentStyles: selectedContentStyles,
+          targetPlatform,
+          hookStyle,
+          englishLibraryContext: englishResearch,
+          curiosityLibraryContext: curiosityResearch,
+          cpnsLibraryContext: cpnsResearch,
           model: workspace?.aiModelText || 'gemini-4-hydrogen',
         },
         {
           onStatus: (msg) => setRetryStatus(msg),
+          signal: controller.signal,
         },
       );
+      const enrichedDrafts = (res.ideas || []).map((draft) => {
+        const alts = Array.isArray(draft.hookOptions) ? draft.hookOptions : [];
+        const hasPrimary = alts.some((opt) => opt.text === draft.hook);
+        const hookOptions =
+          draft.hook && alts.length > 0 && !hasPrimary
+            ? [{ style: draft.hookType || 'Hook Utama', text: draft.hook }, ...alts]
+            : alts;
+        return { ...draft, hookOptions };
+      });
       setSavedDraftIndices(new Set());
-      setGeneratedDrafts(res.ideas || []);
+      setGeneratedDrafts(enrichedDrafts);
       setSelectedAnalysisForIdeas(null);
     } catch (err) {
+      if (err instanceof ApiError && err.status === 499) {
+        return;
+      }
       setErrorMsg(
         err instanceof Error
           ? err.message
           : 'AI sementara tidak tersedia. Silakan coba kembali.',
       );
     } finally {
+      if (ideasAbortRef.current === controller) {
+        ideasAbortRef.current = null;
+      }
       generatingLockRef.current = false;
       setGenerating(false);
       setRetryStatus('');
@@ -146,13 +212,46 @@ export function BankIdeModule() {
     );
   };
 
+  const handleSelectDraftHook = (idx: number, chosenHook: string, chosenHookType?: string) => {
+    setGeneratedDrafts((prev) =>
+      prev.map((item, i) =>
+        i === idx
+          ? {
+              ...item,
+              hook: chosenHook,
+              ...(chosenHookType ? { hookType: chosenHookType } : {}),
+            }
+          : item,
+      ),
+    );
+  };
+
+  const buildPersistableIdea = (draft: GeneratedIdeaDraft) => {
+    const {
+      shortTitleOptions: _omitTitles,
+      hookType: _omitHookType,
+      hookOptions: _omitHookOpts,
+      contentStyle,
+      ...ideaFields
+    } = draft;
+    const cleanStyle = contentStyle?.trim();
+    const angle =
+      cleanStyle && !ideaFields.angle.toLowerCase().includes(cleanStyle.toLowerCase())
+        ? `[Bentuk: ${cleanStyle}] ${ideaFields.angle}`
+        : ideaFields.angle;
+    return {
+      ...ideaFields,
+      angle: angle.slice(0, 1000),
+    };
+  };
+
   const handleSaveDraft = async (
     draft: GeneratedIdeaDraft,
     idx: number,
   ): Promise<ContentIdea | null> => {
     setDraftActionError('');
     try {
-      const { shortTitleOptions: _omit, ...ideaFields } = draft;
+      const ideaFields = buildPersistableIdea(draft);
       const saved = await saveIdea({
         analysisId: sourceAnalysisId || '',
         ...ideaFields,
@@ -175,7 +274,7 @@ export function BankIdeModule() {
         (i) => i.title === draft.title && i.hook === draft.hook,
       );
       if (!targetIdea) {
-        const { shortTitleOptions: _omit, ...ideaFields } = draft;
+        const ideaFields = buildPersistableIdea(draft);
         targetIdea = await saveIdea({
           analysisId: sourceAnalysisId || '',
           ...ideaFields,
@@ -197,8 +296,11 @@ export function BankIdeModule() {
 
   const handleSuggestEditTitles = async () => {
     if (!editingIdea || editTitleLockRef.current || loadingEditTitles) return;
+    const controller = new AbortController();
+    editTitleAbortRef.current = controller;
     editTitleLockRef.current = true;
     setLoadingEditTitles(true);
+    setEditTitleStatus('Meracik judul ber-hook...');
     setEditTitleError('');
     try {
       const res = await callProtectedApi<{ titles: ShortTitleSuggestion[] }>(
@@ -215,15 +317,26 @@ export function BankIdeModule() {
           hookStyle: editHookStyle,
           model: workspace?.aiModelText || 'gemini-4-hydrogen',
         },
+        {
+          onStatus: (msg) => setEditTitleStatus(msg),
+          signal: controller.signal,
+        },
       );
       setEditTitleSuggestions(res.titles || []);
     } catch (err) {
+      if (err instanceof ApiError && err.status === 499) {
+        return;
+      }
       setEditTitleError(
         err instanceof Error ? err.message : 'Gagal membuat saran judul singkat.',
       );
     } finally {
+      if (editTitleAbortRef.current === controller) {
+        editTitleAbortRef.current = null;
+      }
       editTitleLockRef.current = false;
       setLoadingEditTitles(false);
+      setEditTitleStatus('');
     }
   };
 
@@ -254,18 +367,21 @@ export function BankIdeModule() {
     const weekNum = Math.min(4, Math.ceil(day / 7));
 
     try {
-      await savePlannerItem({
-        ideaId: planningIdea.id,
-        analysisId: planningIdea.analysisId,
-        title: planningIdea.title,
-        format: planningIdea.format,
-        scheduledDate: planDate,
-        deadlineDate,
-        weekLabel: `Minggu ${weekNum}`,
-        monthKey: planDate.slice(0, 7),
-        status: 'Terjadwal',
-        notes: planNotes.trim(),
-      });
+      await savePlannerItem(
+        {
+          ideaId: planningIdea.id,
+          analysisId: planningIdea.analysisId,
+          title: planningIdea.title,
+          format: planningIdea.format,
+          scheduledDate: planDate,
+          deadlineDate,
+          weekLabel: `Minggu ${weekNum}`,
+          monthKey: planDate.slice(0, 7),
+          status: 'Terjadwal',
+          notes: planNotes.trim(),
+        },
+        { source: 'manual' },
+      );
       await updateIdea(planningIdea.id, { status: 'planned' });
       setPlanningIdea(null);
       setPlanNotes('');
@@ -304,21 +420,24 @@ export function BankIdeModule() {
     setAutoSchedulingId(ideaId);
     setAutoScheduleNotice('');
     try {
-      await savePlannerItem({
-        ideaId: match.idea.id,
-        analysisId: match.idea.analysisId,
-        title: match.idea.title,
-        format: match.idea.format,
-        scheduledDate: match.suggestedDate,
-        deadlineDate: match.suggestedDeadlineDate,
-        weekLabel: match.weekLabel,
-        monthKey: match.monthKey,
-        status: 'Terjadwal',
-        notes: `[${match.recommendedPlatform} · ${match.suggestedTimeWib}] Jadwal otomatis asisten: ${match.reason}`,
-      });
+      await savePlannerItem(
+        {
+          ideaId: match.idea.id,
+          analysisId: match.idea.analysisId,
+          title: match.idea.title,
+          format: match.idea.format,
+          scheduledDate: UNSCHEDULED_DATE_SENTINEL,
+          deadlineDate: UNSCHEDULED_DATE_SENTINEL,
+          weekLabel: 'Belum Ditanggali',
+          monthKey: UNSCHEDULED_MONTH_KEY,
+          status: 'Terjadwal',
+          notes: `[Jadwal Otomatis] Ide tersedia di jadwal · Belum ada tanggal (atur manual atau lewat Caption). Rekomendasi: ${match.recommendedPlatform} · ${match.suggestedTimeWib}`,
+        },
+        { source: 'auto' },
+      );
       await updateIdea(match.idea.id, { status: 'planned' });
       setAutoScheduleNotice(
-        `"${match.idea.title}" otomatis terjadwal untuk ${match.recommendedPlatform} (${match.suggestedDate}).`,
+        `"${match.idea.title}" tersedia di jadwal (belum bertanggal — atur manual atau tentukan tanggal upload lewat menu Caption).`,
       );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Gagal menjadwalkan ide.');
@@ -334,23 +453,26 @@ export function BankIdeModule() {
     let count = 0;
     try {
       for (const match of draftSuggestions) {
-        await savePlannerItem({
-          ideaId: match.idea.id,
-          analysisId: match.idea.analysisId,
-          title: match.idea.title,
-          format: match.idea.format,
-          scheduledDate: match.suggestedDate,
-          deadlineDate: match.suggestedDeadlineDate,
-          weekLabel: match.weekLabel,
-          monthKey: match.monthKey,
-          status: 'Terjadwal',
-          notes: `[${match.recommendedPlatform} · ${match.suggestedTimeWib}] Jadwal otomatis asisten: ${match.reason}`,
-        });
+        await savePlannerItem(
+          {
+            ideaId: match.idea.id,
+            analysisId: match.idea.analysisId,
+            title: match.idea.title,
+            format: match.idea.format,
+            scheduledDate: UNSCHEDULED_DATE_SENTINEL,
+            deadlineDate: UNSCHEDULED_DATE_SENTINEL,
+            weekLabel: 'Belum Ditanggali',
+            monthKey: UNSCHEDULED_MONTH_KEY,
+            status: 'Terjadwal',
+            notes: `[Jadwal Otomatis] Ide tersedia di jadwal · Belum ada tanggal (atur manual atau lewat Caption). Rekomendasi: ${match.recommendedPlatform} · ${match.suggestedTimeWib}`,
+          },
+          { source: 'auto' },
+        );
         await updateIdea(match.idea.id, { status: 'planned' });
         count++;
       }
       setAutoScheduleNotice(
-        `${count} ide draf berhasil dijadwalkan otomatis ke Content Planner tanpa bentrok tanggal!`,
+        `${count} ide draf masuk ke jadwal (belum bertanggal — atur manual atau tentukan tanggal upload lewat menu Caption).`,
       );
     } catch (err) {
       setErrorMsg(
@@ -367,9 +489,9 @@ export function BankIdeModule() {
     () =>
       ideas.map((idea) => ({
         idea,
-        scheduleInfo: getIdeaScheduleInfo(idea, plannerItems, scripts),
+        scheduleInfo: getIdeaScheduleInfo(idea, plannerItems, scripts, audios),
       })),
-    [ideas, plannerItems, scripts],
+    [ideas, plannerItems, scripts, audios],
   );
 
   const unscheduledCount = ideaScheduleEntries.filter((e) => !e.scheduleInfo.isScheduled).length;
@@ -392,48 +514,47 @@ export function BankIdeModule() {
       <div className="glass-panel rounded-3xl p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-[#F472B6] text-white shadow-md shadow-pink-500/20 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-2xl bg-[#0F7682] text-white flex items-center justify-center shrink-0">
               <Lightbulb className="w-5 h-5" />
             </div>
             <div>
               <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Buat Ide Video & Judul Menarik</h2>
               <p className="text-xs text-slate-600 dark:text-slate-400">
-                Pilih hasil riset tren atau tulis topik sendiri, lalu AI akan membuatkan ide videonya.
+                Pilih hasil riset tren atau tulis topik sendiri, lalu klik Buat Ide Video di bawah.
               </p>
             </div>
           </div>
-
-          <button
-            type="button"
-            onClick={handleGenerateIdeas}
-            disabled={generating}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-[#F472B6] hover:bg-pink-500 disabled:opacity-60 text-white text-sm font-semibold shadow-lg shadow-pink-500/20 transition-colors cursor-pointer whitespace-nowrap"
-          >
-            {generating ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Sedang Membuat Ide...</span>
-              </>
-            ) : (
-              <>
-                <Wand2 className="w-4 h-4 text-white" />
-                <span>Buat Ide Video</span>
-              </>
-            )}
-          </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="glass-amber rounded-2xl p-3.5">
-            <label className="block text-xs font-bold text-amber-950 dark:text-amber-200 mb-1.5">
-              Dari Hasil Riset Tren
-            </label>
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5">
+          <div className="glass-sky rounded-2xl p-3.5">
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <label className="block text-xs font-bold text-[#0B5C66] dark:text-[#7CD8E1]">
+                Dari Hasil Riset Tren
+              </label>
+              {(() => {
+                const chosen = analyses.find((a) => a.id === sourceAnalysisId);
+                if (!chosen) return null;
+                const st = getAnalysisContentStatus(chosen, ideas, plannerItems, scripts, audios);
+                return <ContentStatusLabel label={st.shortLabel} tone={st.tone} />;
+              })()}
+            </div>
             <GlassSelect
               value={sourceAnalysisId}
               onChange={setSourceAnalysisId}
               options={[
                 { value: '', label: '-- Atau tulis topik di sebelah --' },
-                ...analyses.map((a) => ({ value: a.id, label: a.title })),
+                ...analyses.map((a) => {
+                  const st = getAnalysisContentStatus(a, ideas, plannerItems, scripts, audios);
+                  const toneStyle = CONTENT_STATUS_TONES[st.tone];
+                  return {
+                    value: a.id,
+                    label: a.title,
+                    badgeText: st.shortLabel,
+                    badgeClass: toneStyle.badgeClass,
+                    dotClass: toneStyle.dotClass,
+                  };
+                }),
               ]}
               ariaLabel="Dari Hasil Riset Tren"
               className="w-full px-3.5 py-2.5 text-sm rounded-2xl"
@@ -441,7 +562,7 @@ export function BankIdeModule() {
           </div>
 
           <div className="glass-pink rounded-2xl p-3.5">
-            <label className="block text-xs font-bold text-pink-950 dark:text-pink-200 mb-1.5">
+            <label className="block text-xs font-bold text-slate-900 dark:text-sky-200 mb-1.5">
               Topik Manual (Jika Tidak Pilih Riset)
             </label>
             <input
@@ -449,7 +570,31 @@ export function BankIdeModule() {
               value={customTopic}
               onChange={(e) => setCustomTopic(e.target.value)}
               placeholder="Contoh: Pecahan Sederhana Kelas 3"
-              className="glass-input w-full px-3.5 py-2.5 text-sm rounded-2xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-pink-400"
+              className="glass-input w-full px-3.5 py-2.5 text-sm rounded-2xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#0F7682]/35"
+            />
+          </div>
+
+          <div className="glass-violet rounded-2xl p-3.5">
+            <label className="block text-xs font-bold text-blue-950 dark:text-sky-200 mb-1.5">
+              Gaya Hook Pembuka
+            </label>
+            <GlassSelect
+              value={hookStyle}
+              onChange={setHookStyle}
+              options={[
+                { value: 'Semua Variasi (Beragam)', label: 'Acak Beragam (Anti Bosan)' },
+                { value: 'Open Loop / Penasaran Akhir', label: 'Open Loop (Penasaran Akhir)' },
+                { value: 'Pattern Interrupt / Kontradiksi', label: 'Pattern Interrupt / Anti-Mainstream' },
+                { value: 'Kesalahan Umum / Peringatan', label: 'Kesalahan Umum / Peringatan' },
+                { value: 'Tantangan / Tebak-Tebakan Cepat', label: 'Tantangan / Tebak Cepat' },
+                { value: 'POV / Situasi Relatable', label: 'POV / Situasi Nyata' },
+                { value: 'Plot Twist / Fakta Tak Terduga', label: 'Plot Twist / Kejutan' },
+                { value: 'Trik / Shortcut Cepat', label: 'Trik / Shortcut Cepat' },
+                { value: 'Cerita Mini / Cliffhanger', label: 'Cerita Mini / Cliffhanger' },
+              ]}
+              ariaLabel="Gaya Hook Pembuka"
+              menuMinWidth={240}
+              className="w-full px-3.5 py-2.5 text-sm rounded-2xl"
             />
           </div>
 
@@ -470,25 +615,47 @@ export function BankIdeModule() {
           </div>
         </div>
 
-        <div className="glass-violet rounded-2xl p-4">
-          <p className="text-xs font-bold text-violet-950 dark:text-violet-200 mb-2">
-            Gaya Video yang Diinginkan (Opsional)
-          </p>
+        <div className="glass-violet rounded-2xl p-4 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-bold text-blue-950 dark:text-sky-200">
+                Bentuk Konten YouTube & Sosmed (Bisa Non-Narasi — Opsional)
+              </p>
+              <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                Kosongkan agar otomatis menawarkan variasi non-narasi (kuis, tutorial, demo, dialog, infografis, dll).
+              </p>
+            </div>
+            <div className="w-full sm:w-56 shrink-0">
+              <GlassSelect
+                value={targetPlatform}
+                onChange={setTargetPlatform}
+                options={[
+                  { value: 'YouTube & Shorts (Utama)', label: 'Target: YouTube & Shorts' },
+                  { value: 'YouTube Video Panjang (Search)', label: 'Target: YouTube Panjang' },
+                  { value: 'TikTok & Instagram Reels', label: 'Target: TikTok & IG Reels' },
+                  { value: 'Semua Sosmed', label: 'Target: Semua Sosmed' },
+                ]}
+                ariaLabel="Target Platform"
+                menuMinWidth={220}
+                className="w-full px-3 py-1.5 text-xs font-semibold rounded-xl"
+              />
+            </div>
+          </div>
           <div className="flex flex-wrap gap-2">
-            {IDEA_FORMATS.map((fmt) => {
-              const active = selectedFormats.includes(fmt);
+            {CONTENT_STYLES.map((style) => {
+              const active = selectedContentStyles.includes(style);
               return (
                 <button
-                  key={fmt}
+                  key={style}
                   type="button"
-                  onClick={() => toggleFormatPref(fmt)}
+                  onClick={() => toggleContentStylePref(style)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
                     active
-                      ? 'bg-[#F472B6] text-white shadow-sm'
-                      : 'glass-input text-slate-700 dark:text-slate-300 hover:bg-pink-50 dark:hover:bg-pink-500/15'
+                      ? 'bg-[#0F7682] text-white shadow-sm'
+                      : 'glass-input text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-[#0F7682]/15'
                   }`}
                 >
-                  {fmt}
+                  {style}
                 </button>
               );
             })}
@@ -496,9 +663,18 @@ export function BankIdeModule() {
         </div>
 
         {generating && retryStatus && (
-          <div className="glass-amber p-3 rounded-xl text-xs text-amber-950 dark:text-amber-200 flex items-center gap-2">
-            <Loader2 className="w-4 h-4 animate-spin shrink-0 text-amber-700 dark:text-amber-300" />
-            <span>{retryStatus}</span>
+          <div className="glass-sky p-3 rounded-xl text-xs text-[#0B5C66] dark:text-[#9BE2E8] flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <Loader2 className="w-4 h-4 animate-spin shrink-0 text-[#0F7682] dark:text-[#57C2CE]" />
+              <span className="truncate">{retryStatus}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => ideasAbortRef.current?.abort()}
+              className="px-2.5 py-1 rounded-lg bg-[#0F7682]/10 hover:bg-[#0F7682]/20 dark:bg-[#25A4B2]/15 dark:hover:bg-[#25A4B2]/25 text-[11px] font-semibold cursor-pointer shrink-0"
+            >
+              Batalkan
+            </button>
           </div>
         )}
 
@@ -519,7 +695,38 @@ export function BankIdeModule() {
             </button>
           </div>
         )}
+
+        <div className="flex justify-end pt-1">
+          <button
+            type="button"
+            onClick={handleGenerateIdeas}
+            disabled={generating}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-[#0F7682] hover:bg-[#0B606B] disabled:opacity-60 text-white text-sm font-bold transition-colors cursor-pointer whitespace-nowrap"
+          >
+            {generating ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Sedang Membuat Ide...</span>
+              </>
+            ) : (
+              <>
+                <Wand2 className="w-4 h-4 text-white" />
+                <span>Buat Ide Video</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
+
+      {/* Performance-linked Content & Idea Improvement Suggestions */}
+      <PerformanceSuggestionsPanel
+        compact
+        focusTopic={
+          customTopic.trim() ||
+          analyses.find((a) => a.id === sourceAnalysisId)?.topic ||
+          activeMaterialTopic
+        }
+      />
 
       {/* Fresh AI Drafts */}
       {generatedDrafts.length > 0 && (
@@ -532,7 +739,7 @@ export function BankIdeModule() {
               type="button"
               onClick={handleSaveAllDrafts}
               disabled={savingAllDrafts}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#F472B6] hover:bg-pink-500 disabled:opacity-60 text-white text-xs font-semibold shadow-md shadow-pink-500/20 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0F7682] hover:bg-[#0B606B] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer"
             >
               {savingAllDrafts ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -553,25 +760,46 @@ export function BankIdeModule() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             {generatedDrafts.map((draft, idx) => {
               const isSaved = savedDraftIndices.has(idx);
+              const existingStatus = getTitleQuickStatus(
+                draft.title,
+                plannerItems,
+                scripts,
+                audios,
+                ideas,
+              );
               return (
                 <div
                   key={idx}
                   className="glass-pink rounded-3xl p-5 space-y-3"
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="text-xs text-pink-800 dark:text-pink-300 font-semibold">
+                    <div className="min-w-0">
+                      <p className="text-xs text-sky-800 dark:text-sky-300 font-semibold">
+                        {draft.contentStyle ? (
+                          <span className="text-blue-800 dark:text-sky-200 font-bold">
+                            {draft.contentStyle} ·{' '}
+                          </span>
+                        ) : null}
                         {draft.format} · {draft.estimatedDuration} · {draft.targetAudience}
                       </p>
                       <h4 className="text-base font-bold text-slate-900 dark:text-slate-100 mt-0.5">
                         {draft.title}
                       </h4>
+                      {existingStatus ? (
+                        <div className="mt-1">
+                          <ContentStatusLabel label={existingStatus.label} tone={existingStatus.tone} />
+                        </div>
+                      ) : isSaved ? (
+                        <div className="mt-1">
+                          <ContentStatusLabel label="Sudah Disimpan di Bank Ide" tone="pink" />
+                        </div>
+                      ) : null}
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <button
                         type="button"
                         onClick={() => void handleWriteScriptFromDraft(draft, idx)}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#60A5FA] hover:bg-sky-500 text-white text-xs font-semibold shadow-xs cursor-pointer whitespace-nowrap"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#0F7682] hover:bg-[#0B606B] dark:bg-[#25A4B2] dark:hover:bg-[#3BB6C4] text-white text-xs font-medium cursor-pointer whitespace-nowrap transition-colors"
                       >
                         <FileText className="w-3.5 h-3.5" />
                         <span>Tulis Naskah</span>
@@ -589,9 +817,45 @@ export function BankIdeModule() {
 
                   <IdeaDetailRows idea={draft} />
 
+                  {draft.hookOptions && draft.hookOptions.length > 0 && (
+                    <div className="pt-2.5 border-t border-sky-200/70 dark:border-sky-400/20 space-y-1.5">
+                      <p className="text-[11px] font-bold text-blue-950 dark:text-sky-200">
+                        Variasi Hook Pembuka (Klik untuk ganti pembuka 3 detik pertama):
+                      </p>
+                      <div className="space-y-1.5">
+                        {draft.hookOptions.map((opt, hIdx) => {
+                          const isActive = draft.hook === opt.text;
+                          return (
+                            <button
+                              key={hIdx}
+                              type="button"
+                              onClick={() => handleSelectDraftHook(idx, opt.text, opt.style)}
+                              className={`w-full px-2.5 py-2 rounded-xl text-xs transition-colors cursor-pointer text-left leading-snug ${
+                                isActive
+                                  ? 'bg-[#0F7682] text-white shadow-sm'
+                                  : 'glass-input text-slate-800 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-[#0F7682]/20'
+                              }`}
+                            >
+                              <span
+                                className={`block text-[10px] font-bold uppercase tracking-wide mb-0.5 ${
+                                  isActive
+                                    ? 'text-sky-100'
+                                    : 'text-blue-700 dark:text-sky-300'
+                                }`}
+                              >
+                                {opt.style}
+                              </span>
+                              <span>"{opt.text}"</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
                   {draft.shortTitleOptions && draft.shortTitleOptions.length > 0 && (
-                    <div className="pt-2.5 border-t border-pink-200/70 dark:border-pink-400/20">
-                      <p className="text-[11px] font-bold text-pink-950 dark:text-pink-200 mb-1.5">
+                    <div className="pt-2.5 border-t border-sky-200/70 dark:border-sky-400/20">
+                      <p className="text-[11px] font-bold text-slate-900 dark:text-sky-200 mb-1.5">
                         Pilihan Judul Singkat Ber-Hook (Klik untuk pakai):
                       </p>
                       <div className="flex flex-wrap gap-1.5">
@@ -602,8 +866,8 @@ export function BankIdeModule() {
                             onClick={() => handleSelectDraftTitle(idx, alt)}
                             className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer text-left ${
                               draft.title === alt
-                                ? 'bg-[#F472B6] text-white shadow-sm'
-                                : 'glass-input text-slate-800 dark:text-slate-200 hover:bg-pink-100 dark:hover:bg-pink-500/20'
+                                ? 'bg-[#0F7682] text-white shadow-sm'
+                                : 'glass-input text-slate-800 dark:text-slate-200 hover:bg-[#E6F4F5] dark:hover:bg-[#0B606B]/20'
                             }`}
                           >
                             {alt}
@@ -621,44 +885,56 @@ export function BankIdeModule() {
 
       {/* Saved Ideas Bank */}
       <div className="space-y-4">
-        <div className="glass-panel rounded-3xl p-4 space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="glass-panel rounded-3xl p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-full bg-white/60 dark:bg-slate-800/70">
+              <button
+                type="button"
+                onClick={() => setUsageFilter('belum-dipakai')}
+                className={`px-3.5 py-1.5 min-h-[34px] rounded-full text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                  usageFilter === 'belum-dipakai'
+                    ? 'bg-[#0F7682] text-white shadow-xs'
+                    : 'text-slate-700 dark:text-slate-300 hover:bg-white/80 dark:hover:bg-slate-700/70'
+                }`}
+              >
+                Belum Terjadwal ({unscheduledCount})
+              </button>
+              <button
+                type="button"
+                onClick={() => setUsageFilter('sudah-terjadwal')}
+                className={`px-3.5 py-1.5 min-h-[34px] rounded-full text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                  usageFilter === 'sudah-terjadwal'
+                    ? 'bg-[#0F7682] text-white shadow-xs'
+                    : 'text-slate-700 dark:text-slate-300 hover:bg-white/80 dark:hover:bg-slate-700/70'
+                }`}
+              >
+                Sudah Terjadwal ({scheduledCount})
+              </button>
+              <button
+                type="button"
+                onClick={() => setUsageFilter('semua')}
+                className={`px-3.5 py-1.5 min-h-[34px] rounded-full text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                  usageFilter === 'semua'
+                    ? 'bg-slate-900 dark:bg-slate-200 text-white dark:text-slate-900 shadow-xs'
+                    : 'text-slate-700 dark:text-slate-300 hover:bg-white/80 dark:hover:bg-slate-700/70'
+                }`}
+              >
+                Semua ({ideas.length})
+              </button>
+            </div>
+
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-full bg-white/60 dark:bg-slate-800/70">
-                <button
-                  type="button"
-                  onClick={() => setUsageFilter('belum-dipakai')}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-                    usageFilter === 'belum-dipakai'
-                      ? 'bg-[#F472B6] text-white shadow-xs'
-                      : 'text-slate-700 dark:text-slate-300 hover:bg-white/80 dark:hover:bg-slate-700/70'
-                  }`}
-                >
-                  Belum Terjadwal ({unscheduledCount})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setUsageFilter('sudah-terjadwal')}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-                    usageFilter === 'sudah-terjadwal'
-                      ? 'bg-[#8B5CF6] text-white shadow-xs'
-                      : 'text-slate-700 dark:text-slate-300 hover:bg-white/80 dark:hover:bg-slate-700/70'
-                  }`}
-                >
-                  Sudah Terjadwal ({scheduledCount})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setUsageFilter('semua')}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-                    usageFilter === 'semua'
-                      ? 'bg-slate-900 dark:bg-slate-200 text-white dark:text-slate-900 shadow-xs'
-                      : 'text-slate-700 dark:text-slate-300 hover:bg-white/80 dark:hover:bg-slate-700/70'
-                  }`}
-                >
-                  Semua ({ideas.length})
-                </button>
-              </div>
+              <GlassSelect
+                value={filterFormat}
+                onChange={setFilterFormat}
+                options={[
+                  { value: 'Semua', label: 'Semua Gaya Video' },
+                  ...IDEA_FORMATS.map((fmt) => ({ value: fmt, label: fmt })),
+                ]}
+                ariaLabel="Filter gaya video"
+                menuMinWidth={200}
+                className="px-3.5 py-1.5 rounded-full text-xs font-semibold"
+              />
 
               {draftSuggestions.length > 0 && (
                 <button
@@ -675,40 +951,12 @@ export function BankIdeModule() {
                   ) : (
                     <>
                       <Wand2 className="w-3.5 h-3.5" />
-                      <span>Jadwalkan Otomatis ({draftSuggestions.length} Ide)</span>
+                      <span>Jadwalkan Otomatis ({draftSuggestions.length})</span>
                     </>
                   )}
                 </button>
               )}
             </div>
-          </div>
-
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
-            <button
-              type="button"
-              onClick={() => setFilterFormat('Semua')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer ${
-                filterFormat === 'Semua'
-                  ? 'bg-[#F472B6] text-white shadow-sm'
-                  : 'glass-input text-slate-700 dark:text-slate-300 hover:bg-pink-50 dark:hover:bg-pink-500/15'
-              }`}
-            >
-              Semua Gaya
-            </button>
-            {IDEA_FORMATS.map((fmt) => (
-              <button
-                key={fmt}
-                type="button"
-                onClick={() => setFilterFormat(fmt)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer ${
-                  filterFormat === fmt
-                    ? 'bg-[#F472B6] text-white shadow-sm'
-                    : 'glass-input text-slate-700 dark:text-slate-300 hover:bg-pink-50 dark:hover:bg-pink-500/15'
-                }`}
-              >
-                {fmt}
-              </button>
-            ))}
           </div>
         </div>
 
@@ -729,8 +977,9 @@ export function BankIdeModule() {
         )}
 
         {visibleEntries.length === 0 ? (
-          <div className="glass-pink rounded-3xl p-10 text-center space-y-3">
-            <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+          <div className="rounded-2xl border border-[#D5E6E7] dark:border-[#253740] bg-white dark:bg-[#162126] p-10 text-center flex flex-col items-center space-y-2.5">
+            <LampIllustration className="w-16 h-16 mb-1" />
+            <p className="text-sm font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
               {ideas.length === 0
                 ? 'Belum ada ide yang disimpan'
                 : usageFilter === 'belum-dipakai'
@@ -739,7 +988,7 @@ export function BankIdeModule() {
                 ? 'Belum ada ide yang masuk jadwal'
                 : 'Tidak ada ide dengan gaya video tersebut'}
             </p>
-            <p className="text-xs text-slate-700 dark:text-slate-300">
+            <p className="text-xs text-[#587078] dark:text-[#98AEB6] max-w-sm">
               {ideas.length === 0
                 ? 'Pilih topik di atas lalu klik Buat Ide Video untuk mendapatkan ide pertama Anda.'
                 : usageFilter === 'belum-dipakai' && scheduledCount > 0
@@ -750,7 +999,7 @@ export function BankIdeModule() {
               <button
                 type="button"
                 onClick={() => setUsageFilter('sudah-terjadwal')}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#8B5CF6] hover:bg-violet-600 text-white text-xs font-semibold cursor-pointer"
+                className="mt-1 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F7682] hover:bg-[#0B606B] dark:bg-[#25A4B2] dark:hover:bg-[#3BB6C4] text-white text-xs font-medium cursor-pointer transition-colors"
               >
                 <span>Lihat Sudah Terjadwal ({scheduledCount})</span>
               </button>
@@ -766,7 +1015,7 @@ export function BankIdeModule() {
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <p className="text-xs text-pink-700 dark:text-pink-300 font-semibold">
+                      <p className="text-xs text-sky-700 dark:text-sky-300 font-semibold">
                         {idea.format} · {idea.estimatedDuration} · {idea.targetAudience}
                       </p>
                       <h4 className="text-base font-bold text-slate-900 dark:text-slate-100 mt-0.5">
@@ -774,22 +1023,12 @@ export function BankIdeModule() {
                       </h4>
                     </div>
                     <div className="text-right shrink-0">
-                      <span
-                        className={`inline-block text-xs font-bold whitespace-nowrap ${
-                          scheduleInfo.linkedPlan?.status === 'Selesai Dipublikasikan' ||
-                          idea.status === 'completed'
-                            ? 'text-emerald-700 dark:text-emerald-300'
-                            : scheduleInfo.isScheduled
-                            ? 'text-violet-700 dark:text-violet-300'
-                            : scheduleInfo.hasScript
-                            ? 'text-sky-700 dark:text-sky-300'
-                            : 'text-amber-700 dark:text-amber-300'
-                        }`}
-                      >
-                        {scheduleInfo.scheduleLabel}
-                      </span>
+                      <ContentStatusLabel
+                        label={scheduleInfo.scheduleLabel}
+                        tone={scheduleInfo.statusTone}
+                      />
                       {scheduleInfo.platformLabel && (
-                        <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                        <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap mt-0.5">
                           {scheduleInfo.platformLabel}
                         </p>
                       )}
@@ -809,7 +1048,7 @@ export function BankIdeModule() {
                       setSelectedIdeaForScript(idea);
                       setActiveModule('naskah');
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#60A5FA] hover:bg-sky-500 text-white text-xs font-semibold shadow-sm cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0F7682] hover:bg-[#0B606B] text-white text-xs font-semibold shadow-sm cursor-pointer"
                   >
                     <FileText className="w-3.5 h-3.5" />
                     <span>{scheduleInfo.hasScript ? 'Buka Naskah' : 'Tulis Naskah'}</span>
@@ -819,7 +1058,7 @@ export function BankIdeModule() {
                     <button
                       type="button"
                       onClick={() => setActiveModule('planner')}
-                      className="glass-violet inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl hover:brightness-95 text-violet-950 dark:text-violet-200 text-xs font-semibold cursor-pointer"
+                      className="glass-violet inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl hover:brightness-95 text-blue-950 dark:text-sky-200 text-xs font-semibold cursor-pointer"
                     >
                       <CalendarPlus className="w-3.5 h-3.5" />
                       <span>Lihat Jadwal</span>
@@ -829,7 +1068,7 @@ export function BankIdeModule() {
                       <button
                         type="button"
                         onClick={() => setPlanningIdea(idea)}
-                        className="glass-violet inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl hover:brightness-95 text-violet-950 dark:text-violet-200 text-xs font-semibold cursor-pointer"
+                        className="glass-violet inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl hover:brightness-95 text-blue-950 dark:text-sky-200 text-xs font-semibold cursor-pointer"
                       >
                         <CalendarPlus className="w-3.5 h-3.5" />
                         <span>Atur Tanggal</span>
@@ -889,7 +1128,7 @@ export function BankIdeModule() {
 
       {/* Edit Idea Modal */}
       {editingIdea && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 dark:bg-slate-950/70 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0E1619]/45">
           <form
             onSubmit={handleSaveEdit}
             className="glass-shell w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl p-6 space-y-4"
@@ -906,9 +1145,9 @@ export function BankIdeModule() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div className="sm:col-span-2 glass-amber rounded-2xl p-3.5 space-y-2">
+              <div className="sm:col-span-2 glass-sky rounded-2xl p-3.5 space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label className="block text-xs font-bold text-amber-950 dark:text-amber-200">
+                  <label className="block text-xs font-bold text-[#0B5C66] dark:text-[#7CD8E1]">
                     Judul Singkat, Unik & Ber-Hook
                   </label>
                   <div className="flex items-center gap-1.5">
@@ -925,13 +1164,13 @@ export function BankIdeModule() {
                       ]}
                       ariaLabel="Pilih gaya hook judul"
                       menuMinWidth={210}
-                      className="px-2.5 py-1 rounded-xl text-[11px] font-semibold text-amber-950 dark:text-amber-200"
+                      className="px-2.5 py-1 rounded-xl text-[11px] font-semibold text-[#0B5C66] dark:text-[#7CD8E1]"
                     />
                     <button
                       type="button"
                       onClick={() => void handleSuggestEditTitles()}
                       disabled={loadingEditTitles}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FCD34D] hover:bg-amber-400 disabled:opacity-60 text-slate-900 text-xs font-semibold cursor-pointer whitespace-nowrap"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0F7682] hover:bg-[#0B606B] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
                     >
                       {loadingEditTitles ? (
                         <Loader2 className="w-3 h-3 animate-spin" />
@@ -948,12 +1187,27 @@ export function BankIdeModule() {
                   onChange={(e) => setEditingIdea({ ...editingIdea, title: e.target.value })}
                   className="glass-input w-full px-3 py-2 text-sm rounded-xl text-slate-900 dark:text-slate-100"
                 />
+                {loadingEditTitles && editTitleStatus && (
+                  <div className="flex items-center justify-between gap-2 text-[11px] text-[#0B5C66] dark:text-[#9BE2E8] bg-white/50 dark:bg-slate-800/60 px-2.5 py-1.5 rounded-lg">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                      <span className="truncate">{editTitleStatus}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => editTitleAbortRef.current?.abort()}
+                      className="px-2 py-0.5 rounded bg-[#0F7682]/10 hover:bg-[#0F7682]/20 dark:bg-[#25A4B2]/15 font-semibold cursor-pointer shrink-0"
+                    >
+                      Batalkan
+                    </button>
+                  </div>
+                )}
                 {editTitleError && (
                   <p className="text-xs text-rose-600 dark:text-rose-300">{editTitleError}</p>
                 )}
                 {editTitleSuggestions.length > 0 && (
                   <div className="pt-1 space-y-2">
-                    <p className="text-[11px] font-bold text-amber-950 dark:text-amber-200">
+                    <p className="text-[11px] font-bold text-[#0B5C66] dark:text-[#7CD8E1]">
                       Pilih saran judul singkat ber-hook (klik untuk mengganti judul):
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -966,14 +1220,14 @@ export function BankIdeModule() {
                             onClick={() => setEditingIdea({ ...editingIdea, title: item.title })}
                             className={`p-2.5 rounded-xl text-left transition-colors cursor-pointer ${
                               isSelected
-                                ? 'bg-slate-900 dark:bg-slate-200 text-white dark:text-slate-900 shadow-sm'
-                                : 'glass-input hover:bg-amber-50 dark:hover:bg-amber-500/15 text-slate-800 dark:text-slate-200'
+                                ? 'bg-[#0F7682] dark:bg-[#25A4B2] text-white dark:text-[#102024] shadow-sm'
+                                : 'glass-input hover:bg-[#E6F4F5] dark:hover:bg-[#25A4B2]/15 text-slate-800 dark:text-slate-200'
                             }`}
                           >
                             {item.hookType && (
                               <span
                                 className={`inline-block text-[10px] font-bold uppercase tracking-wider mb-0.5 ${
-                                  isSelected ? 'text-amber-300 dark:text-amber-700' : 'text-amber-700 dark:text-amber-300'
+                                  isSelected ? 'text-cyan-100 dark:text-[#0B3940]' : 'text-[#0F7682] dark:text-[#57C2CE]'
                                 }`}
                               >
                                 {item.hookType}
@@ -995,7 +1249,7 @@ export function BankIdeModule() {
                 )}
               </div>
               <div className="glass-pink rounded-2xl p-3">
-                <label className="block text-xs font-bold text-pink-950 dark:text-pink-200 mb-1">Format Video</label>
+                <label className="block text-xs font-bold text-slate-900 dark:text-sky-200 mb-1">Format Video</label>
                 <GlassSelect
                   value={editingIdea.format}
                   onChange={(v) => setEditingIdea({ ...editingIdea, format: v as IdeaFormat })}
@@ -1016,12 +1270,15 @@ export function BankIdeModule() {
                 />
               </div>
               <div className="sm:col-span-2 glass-violet rounded-2xl p-3">
-                <label className="block text-xs font-bold text-violet-950 dark:text-violet-200 mb-1">Hook Pembuka</label>
+                <label className="block text-xs font-bold text-blue-950 dark:text-sky-200 mb-1">
+                  Hook Pembuka (3 Detik Pertama — Tanpa Salam Klise)
+                </label>
                 <textarea
                   rows={2}
                   value={editingIdea.hook}
                   onChange={(e) => setEditingIdea({ ...editingIdea, hook: e.target.value })}
-                  className="glass-input w-full px-3 py-2 text-sm rounded-xl text-slate-900 dark:text-slate-100"
+                  placeholder="Langsung buka dengan rasa penasaran, kejutan, kesalahan umum, atau tantangan singkat..."
+                  className="glass-input w-full px-3 py-2 text-sm rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
                 />
               </div>
               <div className="sm:col-span-2 glass-panel rounded-2xl p-3">
@@ -1056,7 +1313,7 @@ export function BankIdeModule() {
               </button>
               <button
                 type="submit"
-                className="px-5 py-2 rounded-xl bg-[#F472B6] hover:bg-pink-500 text-white text-xs font-semibold shadow-sm cursor-pointer"
+                className="px-5 py-2 rounded-xl bg-[#0F7682] hover:bg-[#0B606B] text-white text-xs font-semibold shadow-sm cursor-pointer"
               >
                 Simpan Perubahan
               </button>
@@ -1067,7 +1324,7 @@ export function BankIdeModule() {
 
       {/* Schedule to Planner Modal */}
       {planningIdea && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 dark:bg-slate-950/70 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0E1619]/45">
           <form
             onSubmit={handleConfirmPlanner}
             className="glass-shell w-full max-w-md rounded-3xl p-6 space-y-4"
@@ -1083,34 +1340,32 @@ export function BankIdeModule() {
               </button>
             </div>
             <p className="text-xs text-slate-700 dark:text-slate-300 font-semibold">{planningIdea.title}</p>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="glass-violet rounded-2xl p-3">
-                <label className="block text-xs font-bold text-violet-950 dark:text-violet-200 mb-1">
+                <label className="block text-xs font-bold text-blue-950 dark:text-sky-200 mb-1">
                   Tanggal Produksi
                 </label>
-                <input
-                  type="date"
-                  required
+                <MonthDatePopupPicker
                   value={planDate}
-                  onChange={(e) => setPlanDate(e.target.value)}
-                  className="glass-input w-full px-3 py-2 text-sm rounded-xl text-slate-900 dark:text-slate-100"
+                  onChange={setPlanDate}
+                  ariaLabel="Tanggal Produksi"
+                  className="py-2 text-xs"
                 />
               </div>
               <div className="glass-sky rounded-2xl p-3">
                 <label className="block text-xs font-bold text-sky-950 dark:text-sky-200 mb-1">
                   Batas Waktu
                 </label>
-                <input
-                  type="date"
-                  required
+                <MonthDatePopupPicker
                   value={deadlineDate}
-                  onChange={(e) => setDeadlineDate(e.target.value)}
-                  className="glass-input w-full px-3 py-2 text-sm rounded-xl text-slate-900 dark:text-slate-100"
+                  onChange={setDeadlineDate}
+                  ariaLabel="Batas Waktu"
+                  className="py-2 text-xs"
                 />
               </div>
             </div>
-            <div className="glass-amber rounded-2xl p-3">
-              <label className="block text-xs font-bold text-amber-950 dark:text-amber-200 mb-1">
+            <div className="glass-sky rounded-2xl p-3">
+              <label className="block text-xs font-bold text-[#0B5C66] dark:text-[#7CD8E1] mb-1">
                 Catatan Produksi
               </label>
               <textarea
@@ -1131,7 +1386,7 @@ export function BankIdeModule() {
               </button>
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#A78BFA] hover:bg-violet-500 text-white text-xs font-semibold shadow-sm cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0F7682] hover:bg-[#0F7682] text-white text-xs font-semibold shadow-sm cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Jadwalkan</span>
@@ -1147,15 +1402,23 @@ export function BankIdeModule() {
 function IdeaDetailRows({ idea }: { idea: GeneratedIdeaDraft }) {
   return (
     <div className="space-y-2 text-xs text-slate-800 dark:text-slate-200 leading-relaxed">
-      <div className="glass-pink rounded-xl px-3 py-2">
-        <span className="font-bold text-pink-950 dark:text-pink-200">Hook Pembuka:</span> "{idea.hook}"
+      <div className="glass-pink rounded-xl px-3 py-2 space-y-0.5">
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
+          <span className="font-bold text-slate-900 dark:text-sky-200">Hook Pembuka:</span>
+          {idea.hookType && (
+            <span className="text-[10px] font-bold uppercase tracking-wide text-blue-800 dark:text-sky-200">
+              {idea.hookType}
+            </span>
+          )}
+        </div>
+        <p>"{idea.hook}"</p>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <div className="glass-sky rounded-xl px-3 py-2">
           <span className="font-bold text-sky-950 dark:text-sky-200">Topik Utama:</span> {idea.mainTopic}
         </div>
-        <div className="glass-amber rounded-xl px-3 py-2">
-          <span className="font-bold text-amber-950 dark:text-amber-200">Sudut Pandang:</span> {idea.angle}
+        <div className="glass-sky rounded-xl px-3 py-2">
+          <span className="font-bold text-[#0B5C66] dark:text-[#7CD8E1]">Sudut Pandang:</span> {idea.angle}
         </div>
       </div>
       <div className="glass-input rounded-xl px-3 py-2 space-y-1.5">
@@ -1163,7 +1426,7 @@ function IdeaDetailRows({ idea }: { idea: GeneratedIdeaDraft }) {
           <span className="font-bold text-slate-900 dark:text-slate-100">Ringkasan Isi:</span> {idea.summary}
         </p>
         <p>
-          <span className="font-bold text-violet-900 dark:text-violet-300">Pesan Utama:</span> {idea.keyMessage}
+          <span className="font-bold text-blue-900 dark:text-sky-300">Pesan Utama:</span> {idea.keyMessage}
         </p>
         <p>
           <span className="font-bold text-sky-900 dark:text-sky-300">Saran Visual:</span> {idea.visualSuggestions}

@@ -43,7 +43,7 @@ export function ConfirmDeleteModal({
 
   return (
     <div
-      className="fixed inset-0 z-[130] flex items-center justify-center p-4 bg-slate-900/25 backdrop-blur-xs"
+      className="fixed inset-0 z-[130] flex items-center justify-center p-4 bg-[#0E1619]/45"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-delete-title"
@@ -52,40 +52,40 @@ export function ConfirmDeleteModal({
       }}
     >
       <div
-        className="glass-shell w-full max-w-xs rounded-[24px] p-5 space-y-4 shadow-xl text-center"
+        className="bg-white dark:bg-[#162126] border border-[#D5E6E7] dark:border-[#253740] w-full max-w-xs rounded-xl p-5 space-y-4 shadow-lg text-center"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="space-y-1">
-          <h3 id="confirm-delete-title" className="text-sm font-bold text-slate-900 dark:text-slate-100">
+        <div className="space-y-1.5">
+          <h3 id="confirm-delete-title" className="text-sm font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
             {request.title}
           </h3>
           {request.itemName && (
-            <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2">"{request.itemName}"</p>
+            <p className="text-xs text-[#587078] dark:text-[#98AEB6] line-clamp-2">"{request.itemName}"</p>
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-2.5">
           <button
             type="button"
             disabled={confirming}
             onClick={onClose}
-            className="glass-input py-2 px-3 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer transition-colors"
+            className="min-h-[40px] py-2 px-3 rounded-lg bg-white dark:bg-[#1B282E] border border-[#D5E6E7] dark:border-[#253740] text-xs font-medium text-[#1B2B31] dark:text-[#EAF2F4] hover:bg-[#EDF6F6] dark:hover:bg-[#22323A] disabled:opacity-50 cursor-pointer transition-colors"
           >
-            Tidak
+            Batal
           </button>
           <button
             type="button"
             disabled={confirming}
             onClick={() => void handleConfirm()}
-            className="py-2 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+            className="min-h-[40px] py-2 px-3 rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
           >
             {confirming ? (
               <>
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                <span>Hapus...</span>
+                <span>Menghapus...</span>
               </>
             ) : (
-              <span>Ya, Hapus</span>
+              <span>Hapus</span>
             )}
           </button>
         </div>

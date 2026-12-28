@@ -1,27 +1,34 @@
-import React, { useMemo } from 'react';
+import React, { Suspense, lazy } from 'react';
 import {
   Archive,
   ArrowRight,
-  Bot,
   CalendarClock,
-  CheckCircle2,
-  Clock,
+  FileText,
   LayoutGrid,
-  MessageCircleHeart,
+  Lightbulb,
+  Loader2,
   Plus,
+  Target,
 } from 'lucide-react';
-import {
-  BrainWireframeIllustration,
-  LampIllustration,
-  PresentationIllustration,
-  RocketIllustration,
-  ScriptFolderIllustration,
-  VoiceMicIllustration,
-} from '../components/ModuleIllustrations';
+import { ContentStatusLabel } from '../components/ContentStatusLabel';
+import { DashboardEditorialMotif } from '../components/ModuleIllustrations';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { buildLocalAssistantAdvice } from '../lib/uploadAssistantHelpers';
-import { LibraryProduksiModule } from './LibraryProduksiModule';
+import {
+  formatPlannerDateLabel,
+  getAnalysisContentStatus,
+  getAudioContentStatus,
+  getIdeaScheduleInfo,
+  getPlannerStatusMeta,
+  getScriptContentStatus,
+  isFixedScheduleDate,
+  plannerStatusToTone,
+  type ContentStatusTone,
+} from '../lib/uploadAssistantHelpers';
 import type { ModuleKey } from '../types';
+
+const LibraryProduksiModule = lazy(() =>
+  import('./LibraryProduksiModule').then((m) => ({ default: m.LibraryProduksiModule })),
+);
 
 function getIndonesianGreeting(): string {
   const hour = new Date().getHours();
@@ -54,451 +61,422 @@ export function DashboardModule() {
   const completedThisMonth = plannerItems.filter(
     (p) => p.monthKey === currentMonth && p.status === 'Selesai Dipublikasikan',
   ).length;
+  const targetPct = Math.min(100, Math.round((completedThisMonth / monthlyTarget) * 100));
 
   const todayStr = new Date().toISOString().slice(0, 10);
   const upcomingSchedule =
     plannerItems
-      .filter((p) => p.status !== 'Selesai Dipublikasikan')
+      .filter((p) => p.status !== 'Selesai Dipublikasikan' && isFixedScheduleDate(p.scheduledDate))
       .sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate))
       .find((p) => p.scheduledDate >= todayStr) ||
     plannerItems.find((p) => p.status !== 'Selesai Dipublikasikan');
 
-  const assistantSummary = useMemo(
-    () =>
-      buildLocalAssistantAdvice(
-        workspace?.displayName || 'Pendidik',
-        plannerItems,
-        workspace?.weeklyTarget || 3,
-      ),
-    [workspace?.displayName, workspace?.weeklyTarget, plannerItems],
-  );
-
-  const beginnerSteps: {
-    stepNumber: number;
+  const stepFlow: {
+    stepNumber: string;
     title: string;
     hint: string;
     countText: string;
     module: ModuleKey;
-    cardClass: string;
-    badgeClass: string;
-    arrowClass: string;
   }[] = [
     {
-      stepNumber: 1,
+      stepNumber: '01',
       title: 'Riset & Bank Ide',
       hint: 'Cari topik ramai & pilih ide judul',
       countText: `${analyses.length} riset · ${ideas.length} ide`,
       module: 'analisis',
-      cardClass: 'glass-pink hover:-translate-y-0.5',
-      badgeClass: 'bg-[#F472B6] text-white',
-      arrowClass: 'text-pink-700 dark:text-pink-300 group-hover:translate-x-0.5',
     },
     {
-      stepNumber: 2,
+      stepNumber: '02',
       title: 'Studio Naskah',
       hint: 'Tulis narasi sesuai ide pilihan',
       countText: `${scripts.length} naskah`,
       module: 'naskah',
-      cardClass: 'glass-sky hover:-translate-y-0.5',
-      badgeClass: 'bg-[#60A5FA] text-white',
-      arrowClass: 'text-sky-700 dark:text-sky-300 group-hover:translate-x-0.5',
     },
     {
-      stepNumber: 3,
+      stepNumber: '03',
       title: 'Buat Suara AI',
       hint: 'Ubah naskah jadi audio jernih',
       countText: `${audios.length} audio`,
       module: 'voice',
-      cardClass: 'glass-indigo hover:-translate-y-0.5',
-      badgeClass: 'bg-[#8B5CF6] text-white',
-      arrowClass: 'text-violet-700 dark:text-violet-300 group-hover:translate-x-0.5',
     },
     {
-      stepNumber: 4,
-      title: 'Caption & Jadwal',
-      hint: 'Buat caption ringkas lalu jadwalkan',
-      countText: `${plannerItems.length} jadwal`,
+      stepNumber: '04',
+      title: 'Caption Sosmed',
+      hint: 'Racik caption singkat & pilih tanggal',
+      countText: 'Siap copy-paste',
       module: 'caption',
-      cardClass: 'glass-violet hover:-translate-y-0.5',
-      badgeClass: 'bg-[#A78BFA] text-white',
-      arrowClass: 'text-violet-700 dark:text-violet-300 group-hover:translate-x-0.5',
+    },
+    {
+      stepNumber: '05',
+      title: 'Jadwal Upload',
+      hint: 'Atur jadwal tayang tanpa bentrok',
+      countText: `${plannerItems.length} jadwal`,
+      module: 'planner',
     },
   ];
 
-  const mainModuleCards: {
-    key: ModuleKey;
-    kicker: string;
-    title: string;
-    desc: string;
-    metricText: string;
-    bgClass: string;
-    textClass: string;
-    subTextClass: string;
-    illustration: React.ReactNode;
-  }[] = [
-    {
-      key: 'analisis',
-      kicker: 'RISET TREN',
-      title: 'Cari Tren Viral',
-      desc: 'Lihat topik video yang sedang ramai dicari dan cocok untuk penonton Anda.',
-      metricText: `${analyses.length} riset tersimpan`,
-      bgClass: 'bg-[#FCD34D]',
-      textClass: 'text-slate-900',
-      subTextClass: 'text-slate-800/80',
-      illustration: <LampIllustration />,
-    },
-    {
-      key: 'bank-ide',
-      kicker: 'BANK IDE',
-      title: 'Bank Ide Konten',
-      desc: 'Buat ide video, hook pembuka, dan judul singkat yang memancing klik.',
-      metricText: `${ideas.length} ide tersimpan`,
-      bgClass: 'bg-[#F472B6]',
-      textClass: 'text-white',
-      subTextClass: 'text-white/90',
-      illustration: <PresentationIllustration />,
-    },
-    {
-      key: 'naskah',
-      kicker: 'NASKAH VIDEO',
-      title: 'Studio Naskah',
-      desc: 'Tulis naskah siap baca otomatis yang nyambung lurus dengan ide terpilih.',
-      metricText: `${scripts.length} naskah tersimpan`,
-      bgClass: 'bg-[#60A5FA]',
-      textClass: 'text-white',
-      subTextClass: 'text-white/90',
-      illustration: <ScriptFolderIllustration />,
-    },
-    {
-      key: 'voice',
-      kicker: 'REKAMAN SUARA',
-      title: 'Buat Suara AI',
-      desc: 'Ubah naskah Anda menjadi suara narasi yang jernih dan siap diunduh.',
-      metricText: `${audios.length} audio siap pakai`,
-      bgClass: 'bg-[#8B5CF6]',
-      textClass: 'text-white',
-      subTextClass: 'text-white/90',
-      illustration: <VoiceMicIllustration />,
-    },
-    {
-      key: 'caption',
-      kicker: 'CAPTION SOSMED',
-      title: 'Caption Sosmed',
-      desc: 'Racik caption singkat ber-hook untuk TikTok, IG Reels, dan Shorts.',
-      metricText: 'Siap copy-paste upload',
-      bgClass: 'bg-[#38BDF8]',
-      textClass: 'text-white',
-      subTextClass: 'text-white/90',
-      illustration: <RocketIllustration />,
-    },
-    {
-      key: 'planner',
-      kicker: 'JADWAL UPLOAD',
-      title: 'Jadwal Upload',
-      desc: 'Jadwalkan ide tersimpan otomatis tanpa bentrok dan pantau jam ramai.',
-      metricText: `${completedThisMonth}/${monthlyTarget} target bulan ini`,
-      bgClass: 'bg-[#A78BFA]',
-      textClass: 'text-white',
-      subTextClass: 'text-white/90',
-      illustration: <BrainWireframeIllustration />,
-    },
-  ];
+  const compactActivities = recentActivities.slice(0, 5);
 
   return (
     <div className="space-y-6">
-      {/* Beranda & Arsip Switcher */}
-      <div className="glass-panel rounded-[26px] p-2 flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex flex-wrap items-center gap-1.5">
+      {/* Segmented View Switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          role="tablist"
+          aria-label="Tampilan laporan dan arsip"
+          className="inline-flex items-center gap-1 p-1 rounded-xl bg-white/55 dark:bg-[#19252B]/75 border border-white/75 dark:border-white/10 backdrop-blur-md"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={!isArchiveTab}
             onClick={() => setActiveModule('dashboard')}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[34px] rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
               !isArchiveTab
-                ? 'bg-gradient-to-r from-[#FF7E5F] to-[#F47458] text-white shadow-sm'
-                : 'text-slate-700 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-800/70'
+                ? 'teal-pill-active text-white'
+                : 'text-[#587078] dark:text-[#98AEB6] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4]'
             }`}
           >
-            <LayoutGrid className="w-4 h-4" />
-            <span>Ringkasan Studio</span>
+            <LayoutGrid className="w-3.5 h-3.5" />
+            <span>Ringkasan</span>
           </button>
 
           <button
             type="button"
+            role="tab"
+            aria-selected={isArchiveTab}
             onClick={() => setActiveModule('library')}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[34px] rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
               isArchiveTab
-                ? 'bg-gradient-to-r from-[#FBBF24] to-[#D97706] text-white shadow-sm'
-                : 'text-slate-700 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-800/70'
+                ? 'teal-pill-active text-white'
+                : 'text-[#587078] dark:text-[#98AEB6] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4]'
             }`}
           >
-            <Archive className="w-4 h-4" />
-            <span>Arsip Semua File ({totalArchiveCount})</span>
+            <Archive className="w-3.5 h-3.5" />
+            <span>Arsip Konten ({totalArchiveCount})</span>
           </button>
         </div>
 
-        <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 px-2 hidden sm:block">
+        <p className="text-xs text-[#587078] dark:text-[#98AEB6] font-mono-num">
           {isArchiveTab
-            ? 'Semua riset, ide, jadwal, naskah, dan audio tersimpan rapi di sini.'
-            : 'Alur berurutan dari Langkah 1 sampai siap upload.'}
+            ? `${totalArchiveCount} item tersimpan`
+            : `Target bulan ini: ${completedThisMonth}/${monthlyTarget} (${targetPct}%)`}
         </p>
       </div>
 
       {isArchiveTab ? (
-        <LibraryProduksiModule />
+        <Suspense
+          fallback={
+            <div className="py-12 flex items-center justify-center gap-2 text-xs text-[#587078] dark:text-[#98AEB6]">
+              <Loader2 className="w-4 h-4 animate-spin text-[#0F7682] dark:text-[#25A4B2]" />
+              <span>Memuat arsip proyek...</span>
+            </div>
+          }
+        >
+          <LibraryProduksiModule />
+        </Suspense>
       ) : (
-        <div className="space-y-8">
-      {/* Greeting & Quick Actions */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100 tracking-tight [text-wrap:balance]">
-            {getIndonesianGreeting()}, {workspace?.displayName || 'Pendidik'}
-          </h2>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Ikuti langkah berurutan di bawah ini untuk membuat konten dari awal hingga siap upload.
-          </p>
-        </div>
+        <div className="space-y-6">
+          {/* Greeting, Abstract Editorial Motif & Primary Action Row */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#12424B]/[0.08] dark:border-white/10">
+            <div className="flex items-center gap-5 min-w-0">
+              <div className="hidden md:flex items-center justify-center shrink-0">
+                <DashboardEditorialMotif className="w-28 h-[72px]" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-xl sm:text-2xl font-bold text-[#1B2B31] dark:text-[#EAF2F4] tracking-tight [text-wrap:balance]">
+                  {getIndonesianGreeting()}, {workspace?.displayName || 'Pendidik'}
+                </h2>
+                <p className="text-sm text-[#587078] dark:text-[#98AEB6] mt-1">
+                  Pantau progres produksi dan lanjutkan konten dari langkah terakhir.
+                </p>
+              </div>
+            </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setActiveModule('planner')}
-            className="glass-violet flex items-center gap-3 px-4 py-2.5 rounded-2xl hover:brightness-[0.98] dark:hover:brightness-110 text-left transition-all cursor-pointer"
-          >
-            <CalendarClock className="w-5 h-5 text-violet-700 dark:text-violet-300 shrink-0" />
-            <div>
-              <p className="text-[11px] font-medium text-violet-800 dark:text-violet-300">Jadwal Terdekat</p>
-              <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate max-w-[220px]">
-                {upcomingSchedule
-                  ? `${upcomingSchedule.title} · ${upcomingSchedule.scheduledDate}`
-                  : 'Belum ada jadwal'}
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setQuickCreateModalOpen(true)}
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[40px] rounded-xl qp-btn-primary text-xs font-semibold cursor-pointer whitespace-nowrap"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Mulai Proyek Baru</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Clean 4-Column Summary Metrics */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div className="glass-panel rounded-2xl p-4 space-y-1.5">
+              <div className="flex items-center gap-2.5">
+                <span className="w-7 h-7 rounded-full bg-violet-500/15 dark:bg-violet-400/20 text-violet-600 dark:text-violet-300 flex items-center justify-center shrink-0">
+                  <Lightbulb className="w-3.5 h-3.5" />
+                </span>
+                <p className="text-xs font-medium text-[#587078] dark:text-[#98AEB6]">Riset &amp; Ide</p>
+              </div>
+              <p className="text-2xl font-bold text-[#1B2B31] dark:text-[#EAF2F4] font-mono-num">
+                {ideas.length}
+              </p>
+              <p className="text-[11px] text-[#587078] dark:text-[#98AEB6] font-mono-num">
+                {analyses.length} riset tersimpan
               </p>
             </div>
-          </button>
 
-          <button
-            type="button"
-            onClick={() => setQuickCreateModalOpen(true)}
-            className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-slate-900 hover:bg-slate-800 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-slate-950 text-sm font-semibold shadow-lg shadow-slate-900/15 dark:shadow-none transition-colors cursor-pointer whitespace-nowrap"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Mulai Proyek Baru</span>
-          </button>
-        </div>
-      </div>
-
-      {/* 4-Step Beginner Onboarding Strip */}
-      <div className="glass-panel rounded-3xl p-5">
-        <div className="flex items-center justify-between gap-2 mb-3.5">
-          <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-            Alur Mudah untuk Pemula (Klik Langkah untuk Memulai)
-          </h3>
-          <span className="text-xs text-slate-600 dark:text-slate-400 hidden sm:inline">
-            Target bulan ini:{' '}
-            <strong className="text-slate-900 dark:text-slate-100 font-mono-num">
-              {completedThisMonth}/{monthlyTarget}
-            </strong>{' '}
-            konten
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
-          {beginnerSteps.map((step) => (
-            <button
-              key={step.stepNumber}
-              type="button"
-              onClick={() => setActiveModule(step.module)}
-              className={`group text-left p-4 rounded-2xl transition-all cursor-pointer flex flex-col justify-between gap-2 ${step.cardClass}`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span
-                  className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold font-mono-num shadow-xs ${step.badgeClass}`}
-                >
-                  {step.stepNumber}
+            <div className="glass-panel rounded-2xl p-4 space-y-1.5">
+              <div className="flex items-center gap-2.5">
+                <span className="w-7 h-7 rounded-full bg-pink-500/15 dark:bg-pink-400/20 text-pink-600 dark:text-pink-300 flex items-center justify-center shrink-0">
+                  <FileText className="w-3.5 h-3.5" />
                 </span>
-                <ArrowRight className={`w-3.5 h-3.5 transition-transform ${step.arrowClass}`} />
+                <p className="text-xs font-medium text-[#587078] dark:text-[#98AEB6]">Naskah &amp; Suara</p>
               </div>
-              <div>
-                <p className="text-sm font-bold text-slate-900 dark:text-slate-100">{step.title}</p>
-                <p className="text-xs text-slate-700/85 dark:text-slate-300 mt-0.5">{step.hint}</p>
+              <p className="text-2xl font-bold text-[#1B2B31] dark:text-[#EAF2F4] font-mono-num">
+                {scripts.length}
+              </p>
+              <p className="text-[11px] text-[#587078] dark:text-[#98AEB6] font-mono-num">
+                {audios.length} audio AI dibuat
+              </p>
+            </div>
+
+            <div className="glass-panel rounded-2xl p-4 space-y-1.5">
+              <div className="flex items-center gap-2.5">
+                <span className="w-7 h-7 rounded-full bg-cyan-500/15 dark:bg-cyan-400/20 text-[#0F7682] dark:text-[#57C2CE] flex items-center justify-center shrink-0">
+                  <Target className="w-3.5 h-3.5" />
+                </span>
+                <p className="text-xs font-medium text-[#587078] dark:text-[#98AEB6]">Target Bulan Ini</p>
               </div>
-              <p className="text-[11px] font-semibold text-slate-700/80 dark:text-slate-400 font-mono-num">
-                {step.countText}
+              <p className="text-2xl font-bold text-[#1B2B31] dark:text-[#EAF2F4] font-mono-num">
+                {completedThisMonth}/{monthlyTarget}
+              </p>
+              <div className="w-full h-1.5 rounded-full bg-[#12424B]/10 dark:bg-white/10 overflow-hidden mt-1">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-[#0F7682] to-[#23A3B0] dark:from-[#25A4B2] dark:to-[#5ED2DD] transition-[width] duration-300"
+                  style={{ width: `${targetPct}%` }}
+                />
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setActiveModule('planner')}
+              className="text-left glass-panel hover:border-[#0F7682]/35 dark:hover:border-[#25A4B2]/45 rounded-2xl p-4 space-y-1.5 transition-all cursor-pointer min-w-0"
+            >
+              <div className="flex items-center justify-between gap-2 text-xs font-medium text-[#587078] dark:text-[#98AEB6]">
+                <span className="inline-flex items-center gap-2">
+                  <span className="w-7 h-7 rounded-full bg-[#0F7682]/15 dark:bg-[#25A4B2]/20 text-[#0F7682] dark:text-[#57C2CE] flex items-center justify-center shrink-0">
+                    <CalendarClock className="w-3.5 h-3.5" />
+                  </span>
+                  <span>Jadwal Terdekat</span>
+                </span>
+              </div>
+              <p className="text-sm font-semibold text-[#1B2B31] dark:text-[#EAF2F4] truncate pt-0.5">
+                {upcomingSchedule ? upcomingSchedule.title : 'Belum ada jadwal'}
+              </p>
+              <p className="text-[11px] text-[#587078] dark:text-[#98AEB6] font-mono-num">
+                {upcomingSchedule
+                  ? formatPlannerDateLabel(upcomingSchedule.scheduledDate, 'Tersedia di Jadwal · Belum bertanggal')
+                  : 'Klik untuk atur jadwal'}
               </p>
             </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Clean Assistant Reminder Strip */}
-      <div className="glass-panel rounded-3xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="flex items-start gap-3.5 min-w-0">
-          <div className="w-10 h-10 rounded-2xl bg-[#F47458] text-white shadow-md shadow-rose-500/20 flex items-center justify-center shrink-0">
-            <Bot className="w-5 h-5" />
           </div>
-          <div className="min-w-0 space-y-1">
-            <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
-              Saran Asisten: Jam Ramai Upload & Caption Sosmed
-            </p>
-            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-              {assistantSummary.assistantGreeting}
-            </p>
-            <div className="flex flex-wrap gap-x-4 gap-y-1 pt-0.5 text-xs text-slate-700 dark:text-slate-300">
-              {assistantSummary.platformSchedules.map((ps, idx) => {
-                const iconColors = [
-                  'text-pink-600 dark:text-pink-400',
-                  'text-violet-600 dark:text-violet-400',
-                  'text-amber-600 dark:text-amber-400',
-                ];
-                return (
-                  <span key={ps.platform} className="inline-flex items-center gap-1">
-                    <Clock className={`w-3.5 h-3.5 ${iconColors[idx % iconColors.length]}`} />
-                    <strong className="text-slate-900 dark:text-slate-100">{ps.platform}:</strong>{' '}
-                    {ps.bestTimes}
-                  </span>
-                );
-              })}
-            </div>
-          </div>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => setActiveModule('caption')}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-gradient-to-r from-[#38BDF8] to-[#0284C7] hover:brightness-105 text-white text-xs font-semibold shadow-md shadow-sky-500/20 cursor-pointer whitespace-nowrap"
-          >
-            <MessageCircleHeart className="w-3.5 h-3.5" />
-            <span>Buat Caption Sosmed</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveModule('planner')}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-[#A78BFA] hover:bg-violet-500 text-white text-xs font-semibold shadow-md shadow-violet-500/20 cursor-pointer whitespace-nowrap"
-          >
-            <span>Buka Jadwal</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      </div>
-
-      {/* 6 Main Colored Module Cards */}
-      <div>
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">Semua Menu Studio</h3>
-          <span className="text-xs text-slate-500 dark:text-slate-400">Pilih menu sesuai kebutuhan Anda</span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-          {mainModuleCards.map((card) => (
-            <button
-              key={card.key}
-              type="button"
-              onClick={() => setActiveModule(card.key)}
-              className={`group glass-card-sheen border border-white/50 dark:border-white/15 relative overflow-hidden rounded-[26px] p-6 text-left transition-transform duration-150 hover:-translate-y-0.5 cursor-pointer flex flex-col justify-between min-h-[200px] ${card.bgClass}`}
-            >
-              <div>
-                <p className={`text-[11px] font-bold tracking-wider mb-2 ${card.subTextClass}`}>
-                  {card.kicker}
-                </p>
-                <h4 className={`text-xl font-extrabold mb-1.5 ${card.textClass}`}>
-                  {card.title}
-                </h4>
-                <p className={`text-sm leading-relaxed max-w-[235px] ${card.subTextClass}`}>
-                  {card.desc}
-                </p>
-              </div>
-
-              <div className="flex items-end justify-between mt-5">
-                <span
-                  className={`inline-flex items-center gap-1.5 text-xs font-semibold tabular-nums ${card.textClass}`}
-                >
-                  <CheckCircle2 className="w-3.5 h-3.5 opacity-80" />
-                  {card.metricText}
+          {/* Simple Tonal Production Distribution Bar (only rendered when real data exists) */}
+          {totalArchiveCount > 0 && (
+            <div className="glass-panel rounded-2xl p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-xs font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
+                  Distribusi Aset Produksi
+                </h3>
+                <span className="text-[11px] font-mono-num text-[#587078] dark:text-[#98AEB6]">
+                  {totalArchiveCount} total entri tersimpan
                 </span>
+              </div>
+              <div className="h-2.5 w-full rounded-full overflow-hidden bg-[#12424B]/10 dark:bg-white/10 flex">
+                {[
+                  { label: 'Riset', count: analyses.length, color: 'bg-[#0B5B65]' },
+                  { label: 'Ide', count: ideas.length, color: 'bg-[#0F7682]' },
+                  { label: 'Naskah', count: scripts.length, color: 'bg-[#229CA8]' },
+                  { label: 'Suara', count: audios.length, color: 'bg-[#5EC6CF]' },
+                  { label: 'Jadwal', count: plannerItems.length, color: 'bg-[#F09A9E] dark:bg-[#D9787D]' },
+                ]
+                  .filter((item) => item.count > 0)
+                  .map((item) => (
+                    <div
+                      key={item.label}
+                      style={{ width: `${(item.count / totalArchiveCount) * 100}%` }}
+                      className={`${item.color} h-full transition-all duration-300`}
+                      title={`${item.label}: ${item.count}`}
+                    />
+                  ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-[#587078] dark:text-[#98AEB6]">
+                {[
+                  { label: 'Riset', count: analyses.length, dot: 'bg-[#0B5B65]' },
+                  { label: 'Ide', count: ideas.length, dot: 'bg-[#0F7682]' },
+                  { label: 'Naskah', count: scripts.length, dot: 'bg-[#229CA8]' },
+                  { label: 'Suara AI', count: audios.length, dot: 'bg-[#5EC6CF]' },
+                  { label: 'Jadwal', count: plannerItems.length, dot: 'bg-[#F09A9E] dark:bg-[#D9787D]' },
+                ].map((item) => (
+                  <span key={item.label} className="inline-flex items-center gap-1.5">
+                    <span className={`w-2 h-2 rounded-full shrink-0 ${item.dot}`} aria-hidden="true" />
+                    <span>{item.label}</span>
+                    <span className="font-mono-num font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
+                      {item.count}
+                    </span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
 
-                <div className="transition-transform duration-200 group-hover:scale-105">
-                  {card.illustration}
+          {/* 5-Step Production Workflow */}
+          <section className="glass-panel rounded-2xl p-5">
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <h3 className="text-sm font-bold text-[#1B2B31] dark:text-[#EAF2F4]">
+                Alur Produksi Konten
+              </h3>
+              <button
+                type="button"
+                onClick={() => setActiveModule('analisis')}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F7682] dark:text-[#57C2CE] hover:underline cursor-pointer whitespace-nowrap"
+              >
+                <span>Buka Langkah 1</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              {stepFlow.map((step) => (
+                <button
+                  key={step.stepNumber}
+                  type="button"
+                  onClick={() => setActiveModule(step.module)}
+                  className="group text-left p-4 rounded-xl bg-white/55 dark:bg-[#1B282E]/70 border border-white/75 dark:border-white/10 hover:border-[#0F7682]/40 dark:hover:border-[#25A4B2]/50 hover:bg-white/85 dark:hover:bg-[#22323A] transition-all cursor-pointer flex flex-col justify-between gap-3"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold font-mono-num text-[#0F7682] dark:text-[#57C2CE]">
+                      {step.stepNumber}
+                    </span>
+                    <ArrowRight className="w-3.5 h-3.5 text-[#587078] dark:text-[#98AEB6] group-hover:text-[#0F7682] dark:group-hover:text-[#57C2CE] transition-colors" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-[#1B2B31] dark:text-[#EAF2F4] leading-snug">
+                      {step.title}
+                    </p>
+                    <p className="text-xs text-[#587078] dark:text-[#98AEB6] mt-1 leading-snug">
+                      {step.hint}
+                    </p>
+                  </div>
+                  <p className="text-[11px] font-medium text-[#587078] dark:text-[#98AEB6] font-mono-num">
+                    {step.countText}
+                  </p>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {/* Recent Activities */}
+          <section className="glass-panel rounded-2xl overflow-hidden">
+            <div className="flex items-center justify-between gap-2 px-5 py-4 border-b border-[#12424B]/[0.07] dark:border-white/10">
+              <h3 className="text-sm font-bold text-[#1B2B31] dark:text-[#EAF2F4]">
+                Pekerjaan Terakhir
+              </h3>
+              <button
+                type="button"
+                onClick={() => setActiveModule('library')}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F7682] dark:text-[#57C2CE] hover:underline cursor-pointer whitespace-nowrap"
+              >
+                <span>Lihat semua ({totalArchiveCount})</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            {compactActivities.length === 0 ? (
+              <div className="py-10 px-5 text-center space-y-2">
+                <p className="text-sm font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
+                  Belum ada konten yang dibuat
+                </p>
+                <p className="text-xs text-[#587078] dark:text-[#98AEB6] max-w-md mx-auto">
+                  Mulai dari mencari tren topik ramai atau langsung buat ide video pertama Anda.
+                </p>
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setActiveModule('analisis')}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] rounded-xl qp-btn-primary text-xs font-semibold cursor-pointer"
+                  >
+                    <span>Mulai Riset Topik</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               </div>
-            </button>
-          ))}
-        </div>
-      </div>
+            ) : (
+              <div className="divide-y divide-[#12424B]/[0.07] dark:divide-white/10">
+                {compactActivities.map((act) => {
+                  let statusInfo: { label: string; tone: ContentStatusTone } | null = null;
+                  if (act.id.startsWith('anl-')) {
+                    const found = analyses.find((a) => `anl-${a.id}` === act.id);
+                    if (found) {
+                      const st = getAnalysisContentStatus(found, ideas, plannerItems, scripts, audios);
+                      statusInfo = { label: st.label, tone: st.tone };
+                    }
+                  } else if (act.id.startsWith('ide-')) {
+                    const found = ideas.find((i) => `ide-${i.id}` === act.id);
+                    if (found) {
+                      const info = getIdeaScheduleInfo(found, plannerItems, scripts, audios);
+                      statusInfo = { label: info.scheduleLabel, tone: info.statusTone };
+                    }
+                  } else if (act.id.startsWith('pln-')) {
+                    const found = plannerItems.find((p) => `pln-${p.id}` === act.id);
+                    if (found) {
+                      const meta = getPlannerStatusMeta(found.status);
+                      statusInfo = {
+                        label: `${meta.label} · ${formatPlannerDateLabel(found.scheduledDate, 'Belum bertanggal')}`,
+                        tone: plannerStatusToTone(found.status),
+                      };
+                    }
+                  } else if (act.id.startsWith('scr-')) {
+                    const found = scripts.find((s) => `scr-${s.id}` === act.id);
+                    if (found) {
+                      const st = getScriptContentStatus(found, plannerItems, audios);
+                      statusInfo = { label: st.label, tone: st.tone };
+                    }
+                  } else if (act.id.startsWith('aud-')) {
+                    const found = audios.find((au) => `aud-${au.id}` === act.id);
+                    if (found) {
+                      const st = getAudioContentStatus(found, plannerItems, scripts);
+                      statusInfo = { label: st.label, tone: st.tone };
+                    }
+                  }
 
-      {/* Recent Activities */}
-      <div className="glass-panel rounded-3xl p-6">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">Aktivitas Terakhir</h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Pekerjaan terakhir Anda akan muncul di sini
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setActiveModule('library')}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-[#E55B3C] dark:text-[#FF8A70] hover:underline cursor-pointer whitespace-nowrap"
-          >
-            <span>Lihat Semua Arsip</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
-
-        {recentActivities.length === 0 ? (
-          <div className="glass-amber py-9 px-4 text-center rounded-2xl">
-            <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-1">
-              Belum ada konten yang dibuat
-            </p>
-            <p className="text-xs text-slate-600 dark:text-slate-300 mb-4 max-w-md mx-auto">
-              Mulai dari mencari tren topik yang sedang ramai atau langsung buat ide video pertama Anda.
-            </p>
-            <button
-              type="button"
-              onClick={() => setActiveModule('analisis')}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#FCD34D] hover:bg-amber-400 text-slate-900 text-xs font-semibold transition-colors cursor-pointer shadow-sm"
-            >
-              Mulai Langkah 1: Cari Tren Viral
-            </button>
-          </div>
-        ) : (
-          <div className="divide-y divide-white/60 dark:divide-white/10">
-            {recentActivities.map((act, idx) => {
-              const dotColors = [
-                'bg-[#FCD34D]',
-                'bg-[#F472B6]',
-                'bg-[#A78BFA]',
-                'bg-[#60A5FA]',
-                'bg-[#8B5CF6]',
-              ];
-              return (
-                <button
-                  key={act.id}
-                  type="button"
-                  onClick={() => setActiveModule(act.targetModule)}
-                  className="w-full py-3 flex items-center justify-between gap-4 hover:bg-white/60 dark:hover:bg-slate-800/60 px-3 rounded-xl transition-colors text-left cursor-pointer"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span
-                      className={`w-2.5 h-2.5 rounded-full shrink-0 ${dotColors[idx % dotColors.length]}`}
-                    />
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
-                        {act.title}
-                      </p>
-                      <p className="text-xs text-slate-600 dark:text-slate-400 truncate">
-                        {act.subtitle}
-                      </p>
-                    </div>
-                  </div>
-                  <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap shrink-0">
-                    Buka →
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
+                  return (
+                    <button
+                      key={act.id}
+                      type="button"
+                      onClick={() => setActiveModule(act.targetModule)}
+                      className="w-full px-5 py-3.5 flex items-center justify-between gap-4 hover:bg-white/55 dark:hover:bg-white/[0.04] transition-colors text-left cursor-pointer"
+                    >
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+                          <p className="text-sm font-semibold text-[#1B2B31] dark:text-[#EAF2F4] truncate">
+                            {act.title}
+                          </p>
+                          {statusInfo && (
+                            <ContentStatusLabel label={statusInfo.label} tone={statusInfo.tone} />
+                          )}
+                        </div>
+                        <p className="text-xs text-[#587078] dark:text-[#98AEB6] truncate">
+                          {act.subtitle}
+                        </p>
+                      </div>
+                      <span className="text-xs font-semibold text-[#0F7682] dark:text-[#57C2CE] whitespace-nowrap shrink-0">
+                        Buka
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </section>
         </div>
       )}
     </div>

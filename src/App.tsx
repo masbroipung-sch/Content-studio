@@ -1,6 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { AlertCircle, Loader2, RefreshCw } from 'lucide-react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { AlertCircle, RefreshCw } from 'lucide-react';
+import { PaperFoldLoader } from './components/BrandLogo';
 import { ConfirmDeleteModal } from './components/ConfirmDeleteModal';
+import { DuplicateScheduleModal } from './components/DuplicateScheduleModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LoginScreen } from './components/LoginScreen';
 import { OfflineIndicator } from './components/OfflineIndicator';
@@ -8,13 +10,31 @@ import { QuickCreateModal } from './components/QuickCreateModal';
 import { Sidebar } from './components/Sidebar';
 import { TopBar } from './components/TopBar';
 import { useWorkspace, WorkspaceProvider } from './context/WorkspaceContext';
-import { CaptionSosmedModule } from './modules/CaptionSosmedModule';
-import { ContentPlannerModule } from './modules/ContentPlannerModule';
-import { DashboardModule } from './modules/DashboardModule';
-import { PengaturanModule } from './modules/PengaturanModule';
-import { RisetIdeModule } from './modules/RisetIdeModule';
-import { StudioNaskahModule } from './modules/StudioNaskahModule';
-import { VoiceStudioModule } from './modules/VoiceStudioModule';
+
+const DashboardModule = lazy(() =>
+  import('./modules/DashboardModule').then((m) => ({ default: m.DashboardModule })),
+);
+const RisetIdeModule = lazy(() =>
+  import('./modules/RisetIdeModule').then((m) => ({ default: m.RisetIdeModule })),
+);
+const StudioNaskahModule = lazy(() =>
+  import('./modules/StudioNaskahModule').then((m) => ({ default: m.StudioNaskahModule })),
+);
+const VoiceStudioModule = lazy(() =>
+  import('./modules/VoiceStudioModule').then((m) => ({ default: m.VoiceStudioModule })),
+);
+const CaptionSosmedModule = lazy(() =>
+  import('./modules/CaptionSosmedModule').then((m) => ({ default: m.CaptionSosmedModule })),
+);
+const ContentPlannerModule = lazy(() =>
+  import('./modules/ContentPlannerModule').then((m) => ({ default: m.ContentPlannerModule })),
+);
+const PerformaSosmedModule = lazy(() =>
+  import('./modules/PerformaSosmedModule').then((m) => ({ default: m.PerformaSosmedModule })),
+);
+const PengaturanModule = lazy(() =>
+  import('./modules/PengaturanModule').then((m) => ({ default: m.PengaturanModule })),
+);
 
 function WorkspaceShell() {
   const {
@@ -26,6 +46,7 @@ function WorkspaceShell() {
     refreshWorkspaceData,
     deleteConfirmRequest,
     clearDeleteConfirm,
+    duplicateScheduleRequest,
   } = useWorkspace();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
@@ -36,14 +57,7 @@ function WorkspaceShell() {
   }, [activeModule]);
 
   if (!authReady) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-3">
-        <Loader2 className="w-8 h-8 animate-spin text-[#3390EC]" />
-        <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
-          Menyiapkan ruang kerja EDUCONTENT STUDIO...
-        </p>
-      </div>
-    );
+    return <PaperFoldLoader label="Menyiapkan ruang kerja..." />;
   }
 
   if (!user) {
@@ -64,8 +78,12 @@ function WorkspaceShell() {
         return <VoiceStudioModule />;
       case 'caption':
         return <CaptionSosmedModule />;
+      case 'publishing':
       case 'planner':
         return <ContentPlannerModule />;
+      case 'performa':
+      case 'growth-strategist':
+        return <PerformaSosmedModule />;
       case 'pengaturan':
         return <PengaturanModule />;
       default:
@@ -74,33 +92,34 @@ function WorkspaceShell() {
   };
 
   return (
-    <div className="min-h-dvh lg:h-screen lg:overflow-hidden p-0 sm:p-4 lg:p-4 flex items-stretch justify-center">
-      <div className="w-full max-w-[1440px] glass-shell sm:rounded-[30px] overflow-x-clip lg:overflow-hidden flex min-h-dvh sm:min-h-[calc(100dvh-2rem)] lg:min-h-0 lg:h-full">
+    <div className="min-h-dvh lg:h-screen lg:overflow-hidden lg:p-3.5 xl:p-5 flex text-[#1B2B31] dark:text-[#EAF2F4]">
+      <div className="flex-1 flex min-w-0 lg:h-full lg:rounded-[26px] lg:glass-shell lg:overflow-hidden">
         <Sidebar
           mobileOpen={mobileMenuOpen}
           onOpenMobile={() => setMobileMenuOpen(true)}
           onCloseMobile={() => setMobileMenuOpen(false)}
         />
 
-        <div className="flex-1 flex flex-col min-w-0 lg:h-full lg:overflow-hidden">
+        <div className="flex-1 flex flex-col min-w-0 lg:h-full lg:overflow-hidden bg-white/30 dark:bg-[#131D22]/45">
           <TopBar onOpenMobileMenu={() => setMobileMenuOpen(true)} />
 
           <main
             id="workspace-main"
             ref={mainRef}
-            className="flex-1 lg:min-h-0 px-3 sm:px-5 lg:px-5 pt-4 sm:pt-4 pb-28 lg:pb-6 lg:overflow-y-auto lg:overscroll-contain"
+            className="flex-1 lg:min-h-0 px-4 sm:px-6 lg:px-8 pt-5 pb-24 lg:pb-8 lg:overflow-y-auto lg:overscroll-contain"
           >
+            <div className="max-w-[1280px] mx-auto w-full">
             {authError && (
-              <div className="mb-5 p-4 rounded-2xl glass-rose text-xs text-rose-800 dark:text-rose-200 flex flex-wrap items-center justify-between gap-3">
+              <div className="mb-5 p-3.5 rounded-xl bg-[#FDF3F3] dark:bg-rose-500/10 border border-[#EFD0D0] dark:border-rose-500/25 text-xs text-rose-800 dark:text-rose-200 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-start gap-2.5">
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600 dark:text-rose-300" />
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600 dark:text-rose-400" />
                   <span>{authError}</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => void refreshWorkspaceData()}
                   disabled={loadingData}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-xs font-medium cursor-pointer transition-colors"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   <span>Hubungkan Ulang</span>
@@ -109,23 +128,22 @@ function WorkspaceShell() {
             )}
 
             {loadingData ? (
-              <div className="py-16 flex flex-col items-center justify-center gap-3">
-                <Loader2 className="w-6 h-6 animate-spin text-[#E55B3C]" />
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                  Memuat data ruang kerja Anda...
-                </p>
-              </div>
+              <PaperFoldLoader compact label="Memuat data ruang kerja Anda..." />
             ) : (
               <div key={activeModule} className="animate-panel-enter">
-                {renderModule()}
+                <Suspense fallback={<PaperFoldLoader compact label="Membuka menu..." />}>
+                  {renderModule()}
+                </Suspense>
               </div>
             )}
+            </div>
           </main>
         </div>
       </div>
 
       <QuickCreateModal />
       <ConfirmDeleteModal request={deleteConfirmRequest} onClose={clearDeleteConfirm} />
+      <DuplicateScheduleModal request={duplicateScheduleRequest} />
     </div>
   );
 }

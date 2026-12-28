@@ -14,6 +14,29 @@ export default defineConfig(() => {
     build: {
       outDir: 'dist',
       assetsDir: 'assets',
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                name: 'vendor-react',
+                test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+                priority: 30,
+              },
+              {
+                name: 'vendor-firebase',
+                test: /node_modules[\\/](firebase|@firebase)[\\/]/,
+                priority: 25,
+              },
+              {
+                name: 'vendor-icons',
+                test: /node_modules[\\/]lucide-react[\\/]/,
+                priority: 20,
+              },
+            ],
+          },
+        },
+      },
     },
     plugins: [
       react(),
@@ -34,8 +57,8 @@ export default defineConfig(() => {
           short_name: 'EduContent',
           description:
             'Ruang kerja AI pribadi untuk pendidik Sekolah Dasar Indonesia: riset tren, bank ide, jadwal upload, studio naskah, dan suara AI.',
-          theme_color: '#3B82F6',
-          background_color: '#F8FAFC',
+          theme_color: '#0F7682',
+          background_color: '#DCEBEB',
           display: 'standalone',
           start_url: '/',
           scope: '/',

@@ -292,7 +292,7 @@ export function EnglishLibraryPanel({
       <div className="glass-sky rounded-3xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
           <div className="flex items-start gap-3.5">
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#38BDF8] to-[#6366F1] text-white shadow-md shadow-sky-500/25 flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-2xl bg-[#0F7682] hover:bg-[#0B606B] dark:bg-[#25A4B2] dark:hover:bg-[#3BB6C4] text-white flex items-center justify-center shrink-0">
               <GraduationCap className="w-5 h-5" />
             </div>
             <div>
@@ -316,7 +316,7 @@ export function EnglishLibraryPanel({
               setShowAddTopic((prev) => !prev);
               setAddTopicError('');
             }}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0284C7] hover:bg-sky-700 text-white text-xs font-semibold shadow-sm cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0F7682] hover:bg-[#0B606B] text-white text-xs font-semibold shadow-sm cursor-pointer whitespace-nowrap shrink-0"
           >
             <Plus className="w-4 h-4" />
             <span>Tambah Topik Baru</span>
@@ -413,7 +413,7 @@ export function EnglishLibraryPanel({
                 />
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-[#0284C7] hover:bg-sky-700 text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
+                  className="px-4 py-2 rounded-xl bg-[#0F7682] hover:bg-[#0B606B] text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
                 >
                   Simpan
                 </button>
@@ -504,7 +504,7 @@ export function EnglishLibraryPanel({
               onClick={() => setStatusFilter(f.id)}
               className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${
                 statusFilter === f.id
-                  ? 'bg-[#0284C7] text-white shadow-xs'
+                  ? 'bg-[#0F7682] text-white shadow-xs'
                   : 'glass-input text-slate-700 dark:text-slate-300'
               }`}
             >
@@ -543,10 +543,10 @@ export function EnglishLibraryPanel({
                       selectedStatus.isCompleted
                         ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                         : selectedStatus.isScheduled
-                        ? 'bg-violet-500/15 text-violet-700 dark:text-violet-300'
+                        ? 'bg-blue-500/15 text-blue-700 dark:text-sky-300'
                         : selectedStatus.hasScript
                         ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
-                        : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                        : 'bg-[#0F7682]/12 text-[#0B5C66] dark:text-[#7CD8E1]'
                     }`}
                   >
                     Status: {selectedStatus.label}
@@ -565,7 +565,7 @@ export function EnglishLibraryPanel({
               <button
                 type="button"
                 onClick={() => handleOpenScheduleModal(selectedTopic)}
-                className="glass-violet inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-violet-950 dark:text-violet-200 hover:brightness-95 cursor-pointer"
+                className="glass-violet inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-blue-950 dark:text-sky-200 hover:brightness-95 cursor-pointer"
               >
                 <CalendarPlus className="w-3.5 h-3.5" />
                 <span>Jadwalkan ke Planner</span>
@@ -574,7 +574,7 @@ export function EnglishLibraryPanel({
               <button
                 type="button"
                 onClick={() => handleSendTopicToScript(selectedTopic)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0284C7] hover:bg-sky-700 text-white text-xs font-semibold shadow-sm cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0F7682] hover:bg-[#0B606B] text-white text-xs font-semibold shadow-sm cursor-pointer"
               >
                 <FileText className="w-3.5 h-3.5" />
                 <span>Tulis Naskah (Studio Naskah)</span>
@@ -640,7 +640,7 @@ export function EnglishLibraryPanel({
                         const statusColor = item.status.isCompleted
                           ? 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/12'
                           : item.status.isScheduled
-                          ? 'text-violet-700 dark:text-violet-300 bg-violet-500/12'
+                          ? 'text-blue-700 dark:text-sky-300 bg-blue-500/12'
                           : item.status.hasScript
                           ? 'text-sky-700 dark:text-sky-300 bg-sky-500/12'
                           : 'text-slate-600 dark:text-slate-400 bg-slate-500/10';
@@ -675,7 +675,7 @@ export function EnglishLibraryPanel({
                                   {item.status.label}
                                 </span>
                                 {item.isCustom && (
-                                  <span className="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-amber-500/15 text-amber-800 dark:text-amber-300">
+                                  <span className="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-[#0F7682]/12 text-[#0B5C66] dark:text-[#7CD8E1]">
                                     Kustom
                                   </span>
                                 )}
@@ -695,7 +695,7 @@ export function EnglishLibraryPanel({
                                   })
                                 }
                                 title="Tulis naskah di Studio Naskah"
-                                className="p-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500 hover:text-white text-sky-700 dark:text-sky-300 transition-colors cursor-pointer"
+                                className="p-1.5 rounded-xl bg-[#E6F4F5] hover:bg-[#0F7682] hover:text-white text-[#43588A] dark:bg-[#25A4B2]/15 dark:text-[#A9BBE6] transition-colors cursor-pointer"
                               >
                                 <Wand2 className="w-3.5 h-3.5" />
                               </button>
@@ -724,7 +724,7 @@ export function EnglishLibraryPanel({
 
       {/* Schedule English Topic Modal */}
       {schedulingTopic && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 dark:bg-slate-950/70 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0E1619]/45">
           <form
             onSubmit={handleConfirmSchedule}
             className="glass-shell w-full max-w-md rounded-3xl p-6 space-y-4"
@@ -771,7 +771,7 @@ export function EnglishLibraryPanel({
 
             <div className="grid grid-cols-2 gap-3">
               <div className="glass-violet rounded-2xl p-3">
-                <label className="block text-xs font-bold text-violet-950 dark:text-violet-200 mb-1">
+                <label className="block text-xs font-bold text-blue-950 dark:text-sky-200 mb-1">
                   Tanggal Tayang
                 </label>
                 <input
@@ -796,8 +796,8 @@ export function EnglishLibraryPanel({
               </div>
             </div>
 
-            <div className="glass-amber rounded-2xl p-3">
-              <label className="block text-xs font-bold text-amber-950 dark:text-amber-200 mb-1">
+            <div className="glass-sky rounded-2xl p-3">
+              <label className="block text-xs font-bold text-[#0B5C66] dark:text-[#7CD8E1] mb-1">
                 Catatan Tambahan (Opsional)
               </label>
               <textarea
@@ -819,7 +819,7 @@ export function EnglishLibraryPanel({
               </button>
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0284C7] hover:bg-sky-700 text-white text-xs font-semibold shadow-sm cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0F7682] hover:bg-[#0B606B] text-white text-xs font-semibold shadow-sm cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Jadwalkan</span>

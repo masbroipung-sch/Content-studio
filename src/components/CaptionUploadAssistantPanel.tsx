@@ -14,69 +14,24 @@ import {
   RefreshCw,
   Wand2,
 } from 'lucide-react';
+import { ContentStatusLabel } from './ContentStatusLabel';
 import { GlassSelect } from './GlassSelect';
+import { formatIndoDisplayDate, MonthDatePopupPicker } from './MonthDatePopupPicker';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { callProtectedApi } from '../lib/apiClient';
-import { getFormattedClockWib, getIndonesianDayName } from '../lib/uploadAssistantHelpers';
+import { ApiError, callProtectedApi } from '../lib/apiClient';
+import {
+  CONTENT_STATUS_TONES,
+  findDuplicatePlannerItems,
+  formatPlannerDateLabel,
+  getFormattedClockWib,
+  getIdeaScheduleInfo,
+  getIndonesianDayName,
+  getScriptContentStatus,
+  getTitleQuickStatus,
+  isFixedScheduleDate,
+  normalizeScheduleTitle,
+} from '../lib/uploadAssistantHelpers';
 import type { CaptionUploadAdvice, HighDemandContentAngle } from '../types';
-
-const INDONESIAN_MONTHS_SHORT = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'Mei',
-  'Jun',
-  'Jul',
-  'Agu',
-  'Sep',
-  'Okt',
-  'Nov',
-  'Des',
-];
-
-function formatShortIndoDate(iso: string): string {
-  const parsed = new Date(`${iso}T00:00:00`);
-  if (Number.isNaN(parsed.getTime())) return iso;
-  const dayName = getIndonesianDayName(parsed);
-  const dateNum = parsed.getDate();
-  const monthShort = INDONESIAN_MONTHS_SHORT[parsed.getMonth()] || '';
-  return `${dayName}, ${dateNum} ${monthShort}`;
-}
-
-function buildUpcomingDayOptions(extraIsoDate?: string) {
-  const base = new Date();
-  const list: { value: string; label: string; promptLabel: string }[] = [
-    {
-      value: '',
-      label: 'Otomatis (Fleksibel / Hari Ini)',
-      promptLabel: '',
-    },
-  ];
-  for (let offset = 0; offset < 7; offset++) {
-    const d = new Date(base);
-    d.setDate(d.getDate() + offset);
-    const iso = d.toISOString().slice(0, 10);
-    const dayName = getIndonesianDayName(d);
-    const dateNum = d.getDate();
-    const monthShort = INDONESIAN_MONTHS_SHORT[d.getMonth()] || '';
-    const suffix = offset === 0 ? ' (Hari Ini)' : offset === 1 ? ' (Besok)' : '';
-    list.push({
-      value: iso,
-      label: `${dayName}, ${dateNum} ${monthShort}${suffix}`,
-      promptLabel: `${dayName}, ${dateNum} ${monthShort}`,
-    });
-  }
-  if (extraIsoDate && !list.some((item) => item.value === extraIsoDate)) {
-    const formatted = formatShortIndoDate(extraIsoDate);
-    list.push({
-      value: extraIsoDate,
-      label: `${formatted} (Jadwal)`,
-      promptLabel: formatted,
-    });
-  }
-  return list;
-}
 
 type ResultTab = 'captions' | 'windows' | 'angles';
 
@@ -98,37 +53,19 @@ const CAPTION_STYLES = [
   'Edukasi Save-Worthy',
 ];
 
+const DEFAULT_CARD_THEME = {
+  box: 'bg-[#F5FAFA] dark:bg-[#1B282E] border border-[#D5E6E7] dark:border-[#253740]',
+  accent: 'text-[#0F7682] dark:text-[#25A4B2]',
+  header: 'text-[#1B2B31] dark:text-[#EAF2F4]',
+};
+
 const PLATFORM_CARD_THEMES: Record<string, { box: string; accent: string; header: string }> = {
-  TikTok: {
-    box: 'glass-pink glass-card-sheen',
-    accent: 'text-pink-700 dark:text-pink-300',
-    header: 'text-pink-950 dark:text-pink-100',
-  },
-  'Instagram Reels': {
-    box: 'glass-violet glass-card-sheen',
-    accent: 'text-violet-700 dark:text-violet-300',
-    header: 'text-violet-950 dark:text-violet-100',
-  },
-  'YouTube Shorts': {
-    box: 'glass-amber glass-card-sheen',
-    accent: 'text-amber-800 dark:text-amber-300',
-    header: 'text-amber-950 dark:text-amber-100',
-  },
-  'YouTube Edukasi': {
-    box: 'glass-rose glass-card-sheen',
-    accent: 'text-rose-700 dark:text-rose-300',
-    header: 'text-rose-950 dark:text-rose-100',
-  },
-  'Threads / X': {
-    box: 'glass-sky glass-card-sheen',
-    accent: 'text-sky-700 dark:text-sky-300',
-    header: 'text-sky-950 dark:text-sky-100',
-  },
-  'Facebook Reels': {
-    box: 'glass-indigo glass-card-sheen',
-    accent: 'text-indigo-700 dark:text-indigo-300',
-    header: 'text-indigo-950 dark:text-indigo-100',
-  },
+  TikTok: DEFAULT_CARD_THEME,
+  'Instagram Reels': DEFAULT_CARD_THEME,
+  'YouTube Shorts': DEFAULT_CARD_THEME,
+  'YouTube Edukasi': DEFAULT_CARD_THEME,
+  'Threads / X': DEFAULT_CARD_THEME,
+  'Facebook Reels': DEFAULT_CARD_THEME,
 };
 
 export function CaptionUploadAssistantPanel({
@@ -146,7 +83,7 @@ export function CaptionUploadAssistantPanel({
   onScheduleAngle?: (angle: HighDemandContentAngle, targetDate?: string) => void;
   compactHeader?: boolean;
 }) {
-  const { workspace, ideas, scripts, savePlannerItem } = useWorkspace();
+  const { workspace, ideas, plannerItems, scripts, audios, savePlannerItem } = useWorkspace();
 
   const [sourcePickerId, setSourcePickerId] = useState('');
   const [titleInput, setTitleInput] = useState(initialTitle);
@@ -162,13 +99,9 @@ export function CaptionUploadAssistantPanel({
   const [showInputForm, setShowInputForm] = useState(true);
   const [resultTab, setResultTab] = useState<ResultTab>('captions');
 
-  const upcomingDayOptions = useMemo(
-    () => buildUpcomingDayOptions(selectedUploadDate || initialUploadDate),
-    [selectedUploadDate, initialUploadDate],
-  );
-  const selectedDayOption = useMemo(
-    () => upcomingDayOptions.find((opt) => opt.value === selectedUploadDate),
-    [upcomingDayOptions, selectedUploadDate],
+  const selectedDateLabel = useMemo(
+    () => (selectedUploadDate ? formatIndoDisplayDate(selectedUploadDate, false) : ''),
+    [selectedUploadDate],
   );
 
   const [loading, setLoading] = useState(false);
@@ -181,6 +114,13 @@ export function CaptionUploadAssistantPanel({
   const [scheduledMainSuccess, setScheduledMainSuccess] = useState(false);
 
   const lockRef = useRef(false);
+  const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, []);
 
   useEffect(() => {
     if (initialTitle) {
@@ -202,8 +142,10 @@ export function CaptionUploadAssistantPanel({
   }, [initialAudience]);
 
   useEffect(() => {
-    if (initialUploadDate) {
+    if (isFixedScheduleDate(initialUploadDate)) {
       setSelectedUploadDate(initialUploadDate);
+    } else if (initialUploadDate === '') {
+      setSelectedUploadDate('');
     }
   }, [initialUploadDate]);
 
@@ -249,6 +191,8 @@ export function CaptionUploadAssistantPanel({
       return;
     }
 
+    const controller = new AbortController();
+    abortRef.current = controller;
     lockRef.current = true;
     setLoading(true);
     setErrorMsg('');
@@ -264,13 +208,14 @@ export function CaptionUploadAssistantPanel({
           targetAudience: audienceInput.trim(),
           platforms: selectedPlatforms,
           captionStyle,
-          targetDayLabel: selectedDayOption?.promptLabel || '',
+          targetDayLabel: selectedDateLabel,
           currentDayName: getIndonesianDayName(now),
           currentTimeWib: getFormattedClockWib(now),
           model: workspace?.aiModelText || 'gemini-4-hydrogen',
         },
         {
           onStatus: (msg) => setRetryStatus(msg),
+          signal: controller.signal,
         },
       );
 
@@ -287,12 +232,18 @@ export function CaptionUploadAssistantPanel({
         setResultTab('captions');
       }
     } catch (err) {
+      if (err instanceof ApiError && err.status === 499) {
+        return;
+      }
       setErrorMsg(
         err instanceof Error
           ? err.message
           : 'AI sementara tidak tersedia. Silakan coba kembali.',
       );
     } finally {
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+      }
       lockRef.current = false;
       setLoading(false);
       setRetryStatus('');
@@ -306,33 +257,56 @@ export function CaptionUploadAssistantPanel({
     setTimeout(() => setCopiedIdx(null), 1600);
   };
 
+  const matchedIdeaForTitle = useMemo(() => {
+    const norm = normalizeScheduleTitle(titleInput);
+    if (!norm) return null;
+    return ideas.find((i) => normalizeScheduleTitle(i.title) === norm) || null;
+  }, [ideas, titleInput]);
+
+  const existingMainSchedules = useMemo(
+    () =>
+      findDuplicatePlannerItems(plannerItems, {
+        ideaId: matchedIdeaForTitle?.id,
+        title: titleInput,
+      }),
+    [plannerItems, matchedIdeaForTitle, titleInput],
+  );
+
   const handleScheduleMainCaptionContent = async () => {
     const title = titleInput.trim();
     if (!title) return;
-    const chosenDate = selectedUploadDate || new Date().toISOString().slice(0, 10);
+    const chosenDate = isFixedScheduleDate(selectedUploadDate)
+      ? selectedUploadDate
+      : new Date().toISOString().slice(0, 10);
+    setSelectedUploadDate(chosenDate);
     const day = Number(chosenDate.slice(8, 10)) || 1;
     const weekNum = Math.min(4, Math.ceil(day / 7));
     const firstCaption =
       editableCaptions[0] ?? advice?.captions?.[0]?.fullCaption ?? contextInput.trim();
 
-    await savePlannerItem({
-      ideaId: '',
-      analysisId: '',
-      title,
-      format: 'Video edukasi singkat',
-      scheduledDate: chosenDate,
-      deadlineDate: chosenDate,
-      weekLabel: `Minggu ${weekNum}`,
-      monthKey: chosenDate.slice(0, 7),
-      status: 'Terjadwal',
-      notes: `[${selectedPlatforms.join(' · ')}] ${firstCaption.slice(0, 140)}`,
-    });
+    await savePlannerItem(
+      {
+        ideaId: matchedIdeaForTitle?.id || '',
+        analysisId: matchedIdeaForTitle?.analysisId || '',
+        title,
+        format: matchedIdeaForTitle?.format || 'Video edukasi singkat',
+        scheduledDate: chosenDate,
+        deadlineDate: chosenDate,
+        weekLabel: `Minggu ${weekNum}`,
+        monthKey: chosenDate.slice(0, 7),
+        status: 'Terjadwal',
+        notes: `[Caption · ${selectedPlatforms.join(' · ')}] ${firstCaption.slice(0, 130)}`,
+      },
+      { source: 'caption' },
+    );
     setScheduledMainSuccess(true);
     setTimeout(() => setScheduledMainSuccess(false), 3000);
   };
 
   const handleQuickScheduleAngle = async (angle: HighDemandContentAngle, idx: number) => {
-    const chosenDate = selectedUploadDate || new Date().toISOString().slice(0, 10);
+    const chosenDate = isFixedScheduleDate(selectedUploadDate)
+      ? selectedUploadDate
+      : new Date().toISOString().slice(0, 10);
     if (onScheduleAngle) {
       onScheduleAngle(angle, chosenDate);
       setScheduledAngleIdx(idx);
@@ -341,36 +315,39 @@ export function CaptionUploadAssistantPanel({
     }
     const day = Number(chosenDate.slice(8, 10)) || 1;
     const weekNum = Math.min(4, Math.ceil(day / 7));
-    await savePlannerItem({
-      ideaId: '',
-      analysisId: '',
-      title: angle.titleIdea,
-      format: angle.format || 'Video edukasi singkat',
-      scheduledDate: chosenDate,
-      deadlineDate: chosenDate,
-      weekLabel: `Minggu ${weekNum}`,
-      monthKey: chosenDate.slice(0, 7),
-      status: 'Terjadwal',
-      notes: `[Saran Audiens Ramai] Hook: ${angle.hookAngle} — ${angle.whyHighAudience}`,
-    });
+    await savePlannerItem(
+      {
+        ideaId: '',
+        analysisId: '',
+        title: angle.titleIdea,
+        format: angle.format || 'Video edukasi singkat',
+        scheduledDate: chosenDate,
+        deadlineDate: chosenDate,
+        weekLabel: `Minggu ${weekNum}`,
+        monthKey: chosenDate.slice(0, 7),
+        status: 'Terjadwal',
+        notes: `[Caption · Saran Audiens Ramai] Hook: ${angle.hookAngle} — ${angle.whyHighAudience}`,
+      },
+      { source: 'caption' },
+    );
     setScheduledAngleIdx(idx);
     setTimeout(() => setScheduledAngleIdx(null), 2500);
   };
 
   return (
-    <div className="glass-panel rounded-[28px] p-5 sm:p-6 space-y-5">
+    <div className="rounded-2xl border border-[#D5E6E7] dark:border-[#253740] bg-white dark:bg-[#162126] p-5 sm:p-6 space-y-5">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="flex items-start gap-3.5">
-          <div className="w-10 h-10 rounded-[14px] bg-gradient-to-br from-[#38BDF8] to-[#0284C7] text-white shadow-md shadow-sky-500/20 flex items-center justify-center shrink-0">
-            <MessageSquareQuote className="w-5 h-5" />
+        <div className="flex items-start gap-3">
+          <div className="w-9 h-9 rounded-lg border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] text-[#0F7682] dark:text-[#25A4B2] flex items-center justify-center shrink-0">
+            <MessageSquareQuote className="w-[18px] h-[18px]" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+            <h3 className="text-base font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
               {compactHeader
                 ? 'Buat Caption Singkat & Jam Ramai Penonton'
                 : 'Generator Caption Ringkas & Saran Upload'}
             </h3>
-            <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 leading-relaxed">
+            <p className="text-xs text-[#587078] dark:text-[#98AEB6] mt-0.5 leading-relaxed">
               Hasilkan caption singkat yang langsung memikat dalam 3 detik beserta jadwal ramai audiensnya.
             </p>
           </div>
@@ -381,7 +358,7 @@ export function CaptionUploadAssistantPanel({
             <button
               type="button"
               onClick={handleSyncFromParent}
-              className="glass-input px-3.5 py-2 rounded-full hover:bg-white dark:hover:bg-slate-700/70 text-xs font-semibold text-slate-800 dark:text-slate-200 cursor-pointer whitespace-nowrap"
+              className="px-3.5 py-2 rounded-lg border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] hover:bg-[#E2EFF0] dark:hover:bg-[#253740] text-xs font-medium text-[#1B2B31] dark:text-[#EAF2F4] cursor-pointer whitespace-nowrap transition-colors"
             >
               Isi dari Materi
             </button>
@@ -390,7 +367,7 @@ export function CaptionUploadAssistantPanel({
             type="button"
             onClick={() => void handleGenerateCaptions()}
             disabled={loading}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-[#38BDF8] to-[#0284C7] hover:brightness-105 disabled:opacity-60 text-white text-xs font-semibold shadow-lg shadow-sky-500/20 transition-all cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-[#0F7682] hover:bg-[#0B606B] dark:bg-[#25A4B2] dark:hover:bg-[#3BB6C4] disabled:opacity-60 text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
           >
             {loading ? (
               <>
@@ -409,17 +386,17 @@ export function CaptionUploadAssistantPanel({
 
       {/* Collapsible Input Area: Compact Summary Bar when Captions are Ready */}
       {advice && !showInputForm ? (
-        <div className="glass-sky rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-            <span className="font-bold text-slate-900 dark:text-slate-100 truncate max-w-[320px]">
+        <div className="rounded-xl border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
+            <span className="font-semibold text-[#1B2B31] dark:text-[#EAF2F4] truncate max-w-[320px]">
               {titleInput || 'Materi Konten'}
             </span>
-            <span className="text-sky-900 dark:text-sky-300 font-medium">
+            <span className="text-[#587078] dark:text-[#98AEB6]">
               {selectedPlatforms.join(' · ')}
             </span>
-            {selectedDayOption?.promptLabel && (
-              <span className="px-2.5 py-0.5 rounded-full bg-white/75 dark:bg-slate-800/80 text-indigo-900 dark:text-indigo-200 font-bold text-[11px]">
-                Target: {selectedDayOption.promptLabel}
+            {selectedDateLabel && (
+              <span className="text-[#0F7682] dark:text-[#25A4B2] font-medium text-[11px]">
+                · Target: {selectedDateLabel}
               </span>
             )}
           </div>
@@ -427,9 +404,9 @@ export function CaptionUploadAssistantPanel({
           <button
             type="button"
             onClick={() => setShowInputForm(true)}
-            className="glass-input inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full hover:bg-white dark:hover:bg-slate-700/70 text-xs font-semibold text-slate-800 dark:text-slate-200 cursor-pointer shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#D5E6E7] dark:border-[#253740] bg-white dark:bg-[#162126] hover:bg-[#E2EFF0] dark:hover:bg-[#253740] text-xs font-medium text-[#1B2B31] dark:text-[#EAF2F4] cursor-pointer shrink-0 transition-colors"
           >
-            <Pencil className="w-3.5 h-3.5 text-sky-700 dark:text-sky-300" />
+            <Pencil className="w-3.5 h-3.5 text-[#0F7682] dark:text-[#25A4B2]" />
             <span>Ubah Materi & Hari</span>
           </button>
         </div>
@@ -437,8 +414,8 @@ export function CaptionUploadAssistantPanel({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <div className="lg:col-span-5 space-y-3">
             {(scripts.length > 0 || ideas.length > 0) && (
-              <div className="glass-sky rounded-2xl p-3">
-                <label className="block text-xs font-bold text-sky-950 dark:text-sky-200 mb-1">
+              <div className="rounded-xl border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] p-3">
+                <label className="block text-xs font-medium text-[#1B2B31] dark:text-[#EAF2F4] mb-1.5">
                   Ambil dari Naskah / Ide Tersimpan (Opsional)
                 </label>
                 <GlassSelect
@@ -446,37 +423,57 @@ export function CaptionUploadAssistantPanel({
                   onChange={handleSelectSavedSource}
                   options={[
                     { value: '', label: '-- Atau ketik judul di bawah --' },
-                    ...scripts.map((s) => ({
-                      value: `script:${s.id}`,
-                      label: `[Naskah] ${s.title}`,
-                    })),
-                    ...ideas.map((i) => ({
-                      value: `idea:${i.id}`,
-                      label: `[Ide] ${i.title}`,
-                    })),
+                    ...scripts.map((s) => {
+                      const st = getScriptContentStatus(s, plannerItems, audios);
+                      const toneStyle = CONTENT_STATUS_TONES[st.tone];
+                      return {
+                        value: `script:${s.id}`,
+                        label: `[Naskah] ${s.title}`,
+                        badgeText: st.shortLabel,
+                        badgeClass: toneStyle.badgeClass,
+                        dotClass: toneStyle.dotClass,
+                      };
+                    }),
+                    ...ideas.map((i) => {
+                      const info = getIdeaScheduleInfo(i, plannerItems, scripts, audios);
+                      const toneStyle = CONTENT_STATUS_TONES[info.statusTone];
+                      return {
+                        value: `idea:${i.id}`,
+                        label: `[Ide] ${i.title}`,
+                        badgeText: info.shortLabel,
+                        badgeClass: toneStyle.badgeClass,
+                        dotClass: toneStyle.dotClass,
+                      };
+                    }),
                   ]}
                   ariaLabel="Ambil dari Naskah atau Ide Tersimpan"
-                  className="w-full px-3 py-2 text-xs rounded-2xl"
+                  className="w-full px-3 py-2 text-xs rounded-lg"
                 />
               </div>
             )}
 
-            <div className="glass-amber rounded-2xl p-3">
-              <label className="block text-xs font-bold text-amber-950 dark:text-amber-200 mb-1">
-                Judul Video
-              </label>
+            <div className="rounded-xl border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <label className="block text-xs font-medium text-[#1B2B31] dark:text-[#EAF2F4]">
+                  Judul Video
+                </label>
+                {(() => {
+                  const st = getTitleQuickStatus(titleInput, plannerItems, scripts, audios, ideas);
+                  return st ? <ContentStatusLabel label={st.label} tone={st.tone} /> : null;
+                })()}
+              </div>
               <input
                 type="text"
                 value={titleInput}
                 onChange={(e) => setTitleInput(e.target.value)}
                 placeholder="Contoh: Ternyata Cara Hitung Pecahan Ini Lebih Cepat!"
-                className="glass-input w-full px-3.5 py-2 text-sm rounded-2xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400"
+                className="glass-input w-full px-3 py-2 text-sm rounded-lg text-[#1B2B31] dark:text-[#EAF2F4] placeholder:text-[#587078] dark:placeholder:text-[#98AEB6] focus:outline-none focus:ring-2 focus:ring-[#0F7682]/35 focus:border-[#0F7682]"
               />
             </div>
 
-            <div className="glass-violet rounded-2xl p-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="rounded-xl border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] p-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-violet-950 dark:text-violet-200 mb-1">
+                <label className="block text-xs font-medium text-[#1B2B31] dark:text-[#EAF2F4] mb-1.5">
                   Gaya Caption
                 </label>
                 <GlassSelect
@@ -484,27 +481,27 @@ export function CaptionUploadAssistantPanel({
                   onChange={setCaptionStyle}
                   options={CAPTION_STYLES}
                   ariaLabel="Gaya Caption"
-                  className="w-full px-3 py-2 text-xs rounded-2xl"
+                  className="w-full px-3 py-2 text-xs rounded-lg"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-violet-950 dark:text-violet-200 mb-1">
+                <label className="block text-xs font-medium text-[#1B2B31] dark:text-[#EAF2F4] mb-1.5">
                   Penonton Utama
                 </label>
                 <input
                   type="text"
                   value={audienceInput}
                   onChange={(e) => setAudienceInput(e.target.value)}
-                  className="glass-input w-full px-2.5 py-2 text-xs rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-400"
+                  className="glass-input w-full px-2.5 py-2 text-xs rounded-lg text-[#1B2B31] dark:text-[#EAF2F4] focus:outline-none focus:ring-2 focus:ring-[#0F7682]/35 focus:border-[#0F7682]"
                 />
               </div>
             </div>
           </div>
 
           <div className="lg:col-span-7 space-y-3">
-            <div className="glass-emerald rounded-2xl p-3">
-              <label className="block text-xs font-bold text-emerald-950 dark:text-emerald-200 mb-1">
+            <div className="rounded-xl border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] p-3">
+              <label className="block text-xs font-medium text-[#1B2B31] dark:text-[#EAF2F4] mb-1.5">
                 Ringkasan Isi Video
               </label>
               <textarea
@@ -512,12 +509,12 @@ export function CaptionUploadAssistantPanel({
                 value={contextInput}
                 onChange={(e) => setContextInput(e.target.value)}
                 placeholder="Ceritakan singkat isi videonya agar AI bisa menulis caption yang nyambung dan memancing komentar..."
-                className="glass-input w-full px-3.5 py-2 text-xs leading-relaxed rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                className="editorial-prose glass-input w-full px-3.5 py-2.5 rounded-lg text-[#1B2B31] dark:text-[#EAF2F4] placeholder:text-[#587078] dark:placeholder:text-[#98AEB6] focus:outline-none focus:ring-2 focus:ring-[#0F7682]/35 focus:border-[#0F7682]"
               />
             </div>
 
-            <div className="glass-pink rounded-2xl p-3.5">
-              <p className="text-xs font-bold text-pink-950 dark:text-pink-200 mb-2">
+            <div className="rounded-xl border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] p-3.5">
+              <p className="text-xs font-medium text-[#1B2B31] dark:text-[#EAF2F4] mb-2">
                 Pilih Media Sosial ({selectedPlatforms.length} dipilih):
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -528,10 +525,10 @@ export function CaptionUploadAssistantPanel({
                       key={plt}
                       type="button"
                       onClick={() => togglePlatform(plt)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                      className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap border ${
                         active
-                          ? 'bg-[#F472B6] text-white shadow-sm'
-                          : 'glass-input text-slate-700 dark:text-slate-300 hover:bg-pink-50 dark:hover:bg-pink-500/15'
+                          ? 'bg-[#0F7682] dark:bg-[#25A4B2] text-white border-[#0F7682] dark:border-[#25A4B2]'
+                          : 'bg-white dark:bg-[#162126] text-[#587078] dark:text-[#98AEB6] border-[#D5E6E7] dark:border-[#253740] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4]'
                       }`}
                     >
                       {plt}
@@ -541,35 +538,64 @@ export function CaptionUploadAssistantPanel({
               </div>
             </div>
 
-            <div className="glass-indigo rounded-2xl p-3.5">
+            <div className="rounded-xl border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] p-3.5">
               <div className="flex items-center justify-between gap-2 mb-1.5">
-                <label className="text-xs font-bold text-indigo-950 dark:text-indigo-200 flex items-center gap-1.5">
-                  <CalendarClock className="w-3.5 h-3.5 text-indigo-700 dark:text-indigo-300" />
-                  <span>Rencana Hari Upload (Opsional)</span>
+                <label className="text-xs font-medium text-[#1B2B31] dark:text-[#EAF2F4] flex items-center gap-1.5">
+                  <CalendarClock className="w-3.5 h-3.5 text-[#0F7682] dark:text-[#25A4B2]" />
+                  <span>Tanggal Upload (Fix ke Jadwal)</span>
                 </label>
-                <span className="text-[11px] font-medium text-indigo-700 dark:text-indigo-300">
-                  Untuk jadwal ke depan
+                <span className="text-[11px] text-[#587078] dark:text-[#98AEB6]">
+                  Tercatat sebagai tanggal upload tetap
                 </span>
               </div>
-              <GlassSelect
+              <MonthDatePopupPicker
                 value={selectedUploadDate}
                 onChange={setSelectedUploadDate}
-                options={upcomingDayOptions.map((opt) => ({
-                  value: opt.value,
-                  label: opt.label,
-                }))}
-                ariaLabel="Rencana Hari Upload (Opsional)"
-                className="w-full px-3.5 py-2 text-xs font-medium rounded-2xl"
+                placeholder="Pilih Tanggal Upload Fix (Default Hari Ini)"
+                allowClear
+                clearLabel="Pakai Tanggal Hari Ini"
+                ariaLabel="Tanggal Upload (Fix ke Jadwal)"
+                className="py-2 text-xs"
               />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => void handleGenerateCaptions()}
+                disabled={loading}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#0F7682] hover:bg-[#0B606B] dark:bg-[#25A4B2] dark:hover:bg-[#3BB6C4] disabled:opacity-60 text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+              >
+                {loading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Meracik Caption...</span>
+                  </>
+                ) : (
+                  <>
+                    <Wand2 className="w-4 h-4 text-white" />
+                    <span>Buat Caption Singkat</span>
+                  </>
+                )}
+              </button>
             </div>
           </div>
         </div>
       )}
 
       {loading && retryStatus && (
-        <div className="glass-amber p-3 rounded-xl text-xs text-amber-950 dark:text-amber-200 flex items-center gap-2">
-          <Loader2 className="w-4 h-4 animate-spin shrink-0 text-amber-700 dark:text-amber-300" />
-          <span>{retryStatus}</span>
+        <div className="glass-sky p-3 rounded-xl text-xs text-[#0B5C66] dark:text-[#9BE2E8] flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <Loader2 className="w-4 h-4 animate-spin shrink-0 text-[#0F7682] dark:text-[#57C2CE]" />
+            <span className="truncate">{retryStatus}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => abortRef.current?.abort()}
+            className="px-2.5 py-1 rounded-lg bg-[#0F7682]/10 hover:bg-[#0F7682]/20 dark:bg-[#25A4B2]/15 dark:hover:bg-[#25A4B2]/25 text-[11px] font-semibold cursor-pointer shrink-0"
+          >
+            Batalkan
+          </button>
         </div>
       )}
 
@@ -591,18 +617,18 @@ export function CaptionUploadAssistantPanel({
         </div>
       )}
 
-      {/* Compact Tabbed Results Area (Avoids Vertical Bloat) */}
+      {/* Compact Tabbed Results Area */}
       {advice && (
         <div className="space-y-4 pt-1">
           <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div className="glass-input inline-flex flex-wrap p-1 rounded-full gap-1">
+            <div className="inline-flex flex-wrap p-1 rounded-lg bg-[#E2EFF0] dark:bg-[#1E2229] gap-1">
               <button
                 type="button"
                 onClick={() => setResultTab('captions')}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer whitespace-nowrap transition-all ${
+                className={`px-3 py-1.5 min-h-[34px] rounded-md text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors border ${
                   resultTab === 'captions'
-                    ? 'bg-[#3390EC] text-white shadow-xs'
-                    : 'text-slate-700 dark:text-slate-300 hover:bg-white/75 dark:hover:bg-slate-700/70'
+                    ? 'bg-white dark:bg-[#162126] text-[#1B2B31] dark:text-[#EAF2F4] border-[#D5E6E7] dark:border-[#253740]'
+                    : 'border-transparent text-[#587078] dark:text-[#98AEB6] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4]'
                 }`}
               >
                 Caption Siap Salin ({advice.captions.length})
@@ -610,10 +636,10 @@ export function CaptionUploadAssistantPanel({
               <button
                 type="button"
                 onClick={() => setResultTab('windows')}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer whitespace-nowrap transition-all ${
+                className={`px-3 py-1.5 min-h-[34px] rounded-md text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors border ${
                   resultTab === 'windows'
-                    ? 'bg-[#0891B2] text-white shadow-xs'
-                    : 'text-slate-700 dark:text-slate-300 hover:bg-white/75 dark:hover:bg-slate-700/70'
+                    ? 'bg-white dark:bg-[#162126] text-[#1B2B31] dark:text-[#EAF2F4] border-[#D5E6E7] dark:border-[#253740]'
+                    : 'border-transparent text-[#587078] dark:text-[#98AEB6] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4]'
                 }`}
               >
                 Jam Ramai & Checklist
@@ -621,10 +647,10 @@ export function CaptionUploadAssistantPanel({
               <button
                 type="button"
                 onClick={() => setResultTab('angles')}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer whitespace-nowrap transition-all ${
+                className={`px-3 py-1.5 min-h-[34px] rounded-md text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors border ${
                   resultTab === 'angles'
-                    ? 'bg-[#F472B6] text-white shadow-xs'
-                    : 'text-slate-700 dark:text-slate-300 hover:bg-white/75 dark:hover:bg-slate-700/70'
+                    ? 'bg-white dark:bg-[#162126] text-[#1B2B31] dark:text-[#EAF2F4] border-[#D5E6E7] dark:border-[#253740]'
+                    : 'border-transparent text-[#587078] dark:text-[#98AEB6] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4]'
                 }`}
               >
                 Ide Lanjutan ({advice.highAudienceUploadAdvice?.highDemandContentAngles?.length || 0})
@@ -635,20 +661,32 @@ export function CaptionUploadAssistantPanel({
               <button
                 type="button"
                 onClick={() => void handleScheduleMainCaptionContent()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#8B5CF6] hover:bg-violet-600 text-white text-xs font-semibold shadow-sm cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#0F7682] hover:bg-[#0B606B] dark:bg-[#25A4B2] dark:hover:bg-[#3BB6C4] text-white text-xs font-medium cursor-pointer whitespace-nowrap transition-colors"
               >
                 {scheduledMainSuccess ? (
                   <>
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>Masuk ke Jadwal Upload!</span>
+                    <span>Tanggal Upload Fix Tercatat!</span>
+                  </>
+                ) : existingMainSchedules.length > 0 ? (
+                  <>
+                    <CalendarClock className="w-3.5 h-3.5" />
+                    <span>
+                      {isFixedScheduleDate(existingMainSchedules[0].scheduledDate)
+                        ? `Terjadwal Fix (${existingMainSchedules[0].scheduledDate}) · Perbarui`
+                        : `Tersedia di Jadwal (${formatPlannerDateLabel(
+                            existingMainSchedules[0].scheduledDate,
+                            'Belum bertanggal',
+                          )}) · Tetapkan Tanggal Fix`}
+                    </span>
                   </>
                 ) : (
                   <>
                     <CalendarPlus className="w-3.5 h-3.5" />
                     <span>
-                      {selectedDayOption?.promptLabel
-                        ? `Jadwalkan (${selectedDayOption.promptLabel})`
-                        : 'Masukkan ke Jadwal Upload'}
+                      {selectedDateLabel
+                        ? `Tetapkan Tanggal Upload (${selectedDateLabel})`
+                        : 'Tetapkan Tanggal Upload Fix'}
                     </span>
                   </>
                 )}
@@ -670,15 +708,15 @@ export function CaptionUploadAssistantPanel({
                 return (
                   <div
                     key={idx}
-                    className={`rounded-[22px] p-4 space-y-2.5 flex flex-col justify-between ${theme.box}`}
+                    className={`rounded-xl p-4 space-y-3 flex flex-col justify-between ${theme.box}`}
                   >
-                    <div className="space-y-2">
+                    <div className="space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
                         <div className="min-w-0">
-                          <p className={`text-[10px] font-bold uppercase tracking-wider truncate ${theme.accent}`}>
+                          <p className={`text-[10px] font-semibold uppercase tracking-wider truncate ${theme.accent}`}>
                             {cap.hookType}
                           </p>
-                          <h5 className={`text-sm font-extrabold truncate ${theme.header}`}>
+                          <h5 className={`text-sm font-semibold truncate ${theme.header}`}>
                             {cap.platform}
                           </h5>
                         </div>
@@ -686,7 +724,7 @@ export function CaptionUploadAssistantPanel({
                         <button
                           type="button"
                           onClick={() => void handleCopyCaption(idx, cap.fullCaption)}
-                          className="glass-input inline-flex items-center gap-1 px-3 py-1.5 rounded-full hover:bg-white dark:hover:bg-slate-700/70 text-xs font-semibold text-slate-800 dark:text-slate-200 cursor-pointer shrink-0"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#D5E6E7] dark:border-[#253740] bg-white dark:bg-[#162126] hover:bg-[#E2EFF0] dark:hover:bg-[#253740] text-xs font-medium text-[#1B2B31] dark:text-[#EAF2F4] cursor-pointer shrink-0 transition-colors"
                         >
                           {copiedIdx === idx ? (
                             <>
@@ -702,34 +740,34 @@ export function CaptionUploadAssistantPanel({
                         </button>
                       </div>
 
-                      <div className="glass-input px-3 py-2 rounded-xl text-xs">
-                        <p className="font-bold text-slate-900 dark:text-slate-100 leading-snug">
+                      <div className="bg-white dark:bg-[#162126] border border-[#D5E6E7] dark:border-[#253740] px-3 py-2 rounded-lg text-xs">
+                        <p className="font-medium text-[#1B2B31] dark:text-[#EAF2F4] leading-snug">
                           "{cap.openingHook}"
                         </p>
                       </div>
 
                       <div>
                         <div className="flex items-center justify-between mb-1">
-                          <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                          <label className="text-[11px] font-medium text-[#587078] dark:text-[#98AEB6]">
                             Caption (Bisa Diedit)
                           </label>
-                          <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 font-mono-num">
+                          <span className="text-[11px] font-medium text-[#587078] dark:text-[#98AEB6] font-mono-num">
                             {editedValue.length} kar
                           </span>
                         </div>
                         <textarea
-                          rows={3}
+                          rows={4}
                           value={editedValue}
                           onChange={(e) =>
                             setEditableCaptions((prev) => ({ ...prev, [idx]: e.target.value }))
                           }
-                          className="glass-input w-full px-3 py-2 text-xs leading-relaxed rounded-xl text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-300"
+                          className="w-full px-3 py-2.5 text-[13px] leading-relaxed rounded-lg border border-[#D5E6E7] dark:border-[#253740] bg-white dark:bg-[#162126] text-[#1B2B31] dark:text-[#EAF2F4] focus:outline-none focus:ring-2 focus:ring-[#0F7682]/35 focus:border-[#0F7682]"
                         />
                       </div>
                     </div>
 
-                    <p className="text-[11px] text-slate-700 dark:text-slate-300 pt-1 border-t border-white/50 dark:border-white/10 truncate">
-                      <span className="font-semibold text-slate-900 dark:text-slate-100">CTA:</span> {cap.ctaPrompt}
+                    <p className="text-[11px] text-[#587078] dark:text-[#98AEB6] pt-2 border-t border-[#D5E6E7] dark:border-[#253740] truncate">
+                      <span className="font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">CTA:</span> {cap.ctaPrompt}
                     </p>
                   </div>
                 );
@@ -744,18 +782,18 @@ export function CaptionUploadAssistantPanel({
                 {(advice.highAudienceUploadAdvice?.bestAudienceWindows || []).map((win, idx) => (
                   <div
                     key={idx}
-                    className="glass-cyan p-4 rounded-2xl space-y-1.5 text-xs"
+                    className="rounded-xl border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] p-4 space-y-1.5 text-xs"
                   >
-                    <p className="font-extrabold text-slate-900 dark:text-slate-100 text-sm">{win.platform}</p>
-                    <p className="text-cyan-950 dark:text-cyan-200 font-bold flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5 shrink-0 text-cyan-700 dark:text-cyan-300" />
+                    <p className="font-semibold text-[#1B2B31] dark:text-[#EAF2F4] text-sm">{win.platform}</p>
+                    <p className="text-[#0F7682] dark:text-[#25A4B2] font-semibold flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5 shrink-0" />
                       <span>{win.peakHoursWib}</span>
                     </p>
-                    <p className="text-slate-700 dark:text-slate-300">
-                      <span className="font-semibold text-slate-900 dark:text-slate-100">Hari Ramai:</span> {win.peakDays}
+                    <p className="text-[#1B2B31] dark:text-[#EAF2F4]">
+                      <span className="font-medium text-[#587078] dark:text-[#98AEB6]">Hari Ramai:</span> {win.peakDays}
                     </p>
-                    <p className="text-slate-600 dark:text-slate-400 leading-relaxed">{win.audienceBehavior}</p>
-                    <p className="text-[11px] font-medium text-indigo-900 dark:text-indigo-300 pt-0.5">
+                    <p className="text-[#587078] dark:text-[#98AEB6] leading-relaxed">{win.audienceBehavior}</p>
+                    <p className="text-[11px] font-medium text-[#1B2B31] dark:text-[#EAF2F4] pt-1 border-t border-[#D5E6E7] dark:border-[#253740]">
                       Tips: {win.expectedReachTip}
                     </p>
                   </div>
@@ -763,14 +801,14 @@ export function CaptionUploadAssistantPanel({
               </div>
 
               {advice.highAudienceUploadAdvice?.uploadChecklist?.length > 0 && (
-                <div className="glass-input p-4 rounded-2xl">
-                  <p className="text-xs font-bold text-slate-900 dark:text-slate-100 mb-2">
+                <div className="rounded-xl border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] p-4">
+                  <p className="text-xs font-semibold text-[#1B2B31] dark:text-[#EAF2F4] mb-2">
                     Checklist Cepat Sebelum Upload:
                   </p>
-                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-700 dark:text-slate-300">
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#587078] dark:text-[#98AEB6]">
                     {advice.highAudienceUploadAdvice.uploadChecklist.map((chk, idx) => (
                       <li key={idx} className="flex items-start gap-2">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[#0F7682] dark:text-[#25A4B2] shrink-0 mt-0.5" />
                         <span>{chk}</span>
                       </li>
                     ))}
@@ -783,48 +821,60 @@ export function CaptionUploadAssistantPanel({
           {/* TAB 3: IDE LANJUTAN */}
           {resultTab === 'angles' && (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              {(advice.highAudienceUploadAdvice?.highDemandContentAngles || []).map((ang, idx) => (
-                <div
-                  key={idx}
-                  className="glass-pink p-4 rounded-2xl flex flex-col justify-between gap-3"
-                >
-                  <div className="space-y-1.5 text-xs">
-                    <div className="flex items-center gap-1.5 text-[11px] font-bold text-pink-800 dark:text-pink-300">
-                      <Flame className="w-3.5 h-3.5 text-orange-500 shrink-0" />
-                      <span>{ang.format}</span>
-                    </div>
-                    <p className="text-sm font-bold text-slate-900 dark:text-slate-100 leading-snug">
-                      {ang.titleIdea}
-                    </p>
-                    <p className="text-slate-800 dark:text-slate-200 leading-relaxed">
-                      <span className="font-semibold">Hook:</span> "{ang.hookAngle}"
-                    </p>
-                    <p className="text-slate-600 dark:text-slate-400 leading-relaxed">{ang.whyHighAudience}</p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => void handleQuickScheduleAngle(ang, idx)}
-                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold cursor-pointer"
+              {(advice.highAudienceUploadAdvice?.highDemandContentAngles || []).map((ang, idx) => {
+                const existing = getTitleQuickStatus(
+                  ang.titleIdea,
+                  plannerItems,
+                  scripts,
+                  audios,
+                  ideas,
+                );
+                return (
+                  <div
+                    key={idx}
+                    className="rounded-xl border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] p-4 flex flex-col justify-between gap-3"
                   >
-                    {scheduledAngleIdx === idx ? (
-                      <>
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>Masuk ke Jadwal!</span>
-                      </>
-                    ) : (
-                      <>
-                        <CalendarPlus className="w-3.5 h-3.5" />
-                        <span>
-                          {selectedDayOption?.promptLabel
-                            ? `Jadwalkan (${selectedDayOption.promptLabel})`
-                            : 'Jadwalkan Konten Ini'}
+                    <div className="space-y-1.5 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px] font-medium text-[#0F7682] dark:text-[#25A4B2]">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Flame className="w-3.5 h-3.5 shrink-0" />
+                          <span>{ang.format}</span>
                         </span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              ))}
+                        {existing && <ContentStatusLabel label={existing.shortLabel} tone={existing.tone} />}
+                      </div>
+                      <p className="text-sm font-semibold text-[#1B2B31] dark:text-[#EAF2F4] leading-snug">
+                        {ang.titleIdea}
+                      </p>
+                      <p className="text-[#1B2B31] dark:text-[#EAF2F4] leading-relaxed">
+                        <span className="font-medium text-[#587078] dark:text-[#98AEB6]">Hook:</span> "{ang.hookAngle}"
+                      </p>
+                      <p className="text-[#587078] dark:text-[#98AEB6] leading-relaxed">{ang.whyHighAudience}</p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => void handleQuickScheduleAngle(ang, idx)}
+                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#0F7682] hover:bg-[#0B606B] dark:bg-[#25A4B2] dark:hover:bg-[#3BB6C4] text-white text-xs font-medium cursor-pointer transition-colors"
+                    >
+                      {scheduledAngleIdx === idx ? (
+                        <>
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>Masuk ke Jadwal!</span>
+                        </>
+                      ) : (
+                        <>
+                          <CalendarPlus className="w-3.5 h-3.5" />
+                          <span>
+                            {selectedDateLabel
+                              ? `Jadwalkan (${selectedDateLabel})`
+                              : 'Jadwalkan Konten Ini'}
+                          </span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>

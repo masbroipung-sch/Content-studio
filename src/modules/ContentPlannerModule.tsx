@@ -1,13 +1,17 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
+  Award,
   BellRing,
   Bot,
   CalendarClock,
   CalendarPlus,
   Check,
   CheckCircle2,
+  ClipboardList,
   Clock,
+  Compass,
+  FileText,
   GraduationCap,
   Layers,
   Lightbulb,
@@ -15,34 +19,55 @@ import {
   MessageCircleHeart,
   Plus,
   RefreshCw,
+  Search,
   SlidersHorizontal,
   Trash2,
   Wand2,
   X,
 } from 'lucide-react';
+import { ContentStatusLabel } from '../components/ContentStatusLabel';
+import { CpnsLibraryPanel } from '../components/CpnsLibraryPanel';
+import { CuriosityLibraryPanel } from '../components/CuriosityLibraryPanel';
 import { EnglishLibraryPanel } from '../components/EnglishLibraryPanel';
 import { GlassSelect } from '../components/GlassSelect';
+import { MonthDatePopupPicker } from '../components/MonthDatePopupPicker';
+import {
+  INTEGRATED_PUBLISHING_TABS,
+  IntegratedPublishingPanel,
+  type IntegratedPublishingTabKey,
+} from '../components/publishing/IntegratedPublishingPanel';
+import { ScheduleScriptDetailModal } from '../components/publishing/ScheduleScriptDetailModal';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { callProtectedApi } from '../lib/apiClient';
 import {
   buildIdeaAutoScheduleSuggestions,
   buildLocalAssistantAdvice,
+  computeWeekLabelFromDate,
+  CONTENT_STATUS_TONES,
+  findLinkedScriptForPlannerItem,
+  formatPlannerDateLabel,
   getFormattedClockWib,
   getIdeaScheduleInfo,
   getIndonesianDayName,
+  getPlannerProductionSummary,
   getPlannerStatusMeta,
+  isFixedScheduleDate,
+  UNSCHEDULED_DATE_SENTINEL,
+  UNSCHEDULED_MONTH_KEY,
 } from '../lib/uploadAssistantHelpers';
 import {
   IDEA_FORMATS,
   PLANNER_STATUSES,
   type IdeaAutoScheduleSuggestion,
   type PlatformUploadSchedule,
+  type PlannerItem,
   type PlannerStatus,
   type UploadAssistantAdvice,
 } from '../types';
 
 type MainPlannerTab = 'schedule' | 'auto-ideas' | 'assistant';
-type PlannerCategory = 'umum' | 'english';
+type PlannerCategory = 'umum' | 'cpns' | 'curiosity' | 'english';
+type HubViewKey = IntegratedPublishingTabKey | 'planner';
 
 export function ContentPlannerModule() {
   const {
@@ -50,6 +75,7 @@ export function ContentPlannerModule() {
     ideas,
     plannerItems,
     scripts,
+    audios,
     savePlannerItem,
     updatePlannerItem,
     deletePlannerItem,
@@ -57,18 +83,24 @@ export function ContentPlannerModule() {
     updateIdea,
     updateSettings,
     setSelectedPlanForCaption,
+    setSelectedScriptToEdit,
     setActiveModule,
     englishLibraryEnabled,
+    curiosityLibraryEnabled,
+    cpnsLibraryEnabled,
   } = useWorkspace();
 
   const [contentCategory, setContentCategory] = useState<PlannerCategory>('umum');
+  const [hubView, setHubView] = useState<HubViewKey>('overview');
   const [mainTab, setMainTab] = useState<MainPlannerTab>('schedule');
   const [viewMode, setViewMode] = useState<'bulanan' | 'mingguan'>('bulanan');
   const [selectedMonth, setSelectedMonth] = useState(new Date().toISOString().slice(0, 7));
   const [showAllMonths, setShowAllMonths] = useState(false);
   const [selectedWeek, setSelectedWeek] = useState('Semua');
   const [selectedStatusFilter, setSelectedStatusFilter] = useState<'Semua' | PlannerStatus>('Semua');
+  const [searchQuery, setSearchQuery] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
+  const [selectedPlanDetail, setSelectedPlanDetail] = useState<PlannerItem | null>(null);
   const [showTargetEditor, setShowTargetEditor] = useState(false);
   const [scheduleError, setScheduleError] = useState('');
 
@@ -76,7 +108,13 @@ export function ContentPlannerModule() {
     if (!englishLibraryEnabled && contentCategory === 'english') {
       setContentCategory('umum');
     }
-  }, [englishLibraryEnabled, contentCategory]);
+    if (!curiosityLibraryEnabled && contentCategory === 'curiosity') {
+      setContentCategory('umum');
+    }
+    if (!cpnsLibraryEnabled && contentCategory === 'cpns') {
+      setContentCategory('umum');
+    }
+  }, [englishLibraryEnabled, curiosityLibraryEnabled, cpnsLibraryEnabled, contentCategory]);
 
   const plannerStatusOptions = useMemo(
     () =>
@@ -143,28 +181,60 @@ export function ContentPlannerModule() {
   const activeAdvice = aiAdvice || localAdvice;
 
   const getItemMonthKey = (item: { monthKey?: string; scheduledDate?: string }) =>
-    item.monthKey || item.scheduledDate?.slice(0, 7) || '';
+    isFixedScheduleDate(item.scheduledDate)
+      ? item.monthKey || item.scheduledDate?.slice(0, 7) || ''
+      : '';
 
   const selectedMonthItems = plannerItems.filter(
-    (item) => getItemMonthKey(item) === selectedMonth,
+    (item) =>
+      !isFixedScheduleDate(item.scheduledDate) ||
+      getItemMonthKey(item) === selectedMonth,
   );
   const monthItems = showAllMonths ? plannerItems : selectedMonthItems;
-  const otherMonthsCount = showAllMonths ? 0 : Math.max(0, plannerItems.length - selectedMonthItems.length);
+  const otherMonthsCount = showAllMonths
+    ? 0
+    : plannerItems.filter(
+        (item) =>
+          isFixedScheduleDate(item.scheduledDate) &&
+          getItemMonthKey(item) !== selectedMonth,
+      ).length;
   const otherMonthKeys = useMemo(
     () =>
       Array.from(
         new Set(
           plannerItems
+            .filter((item) => isFixedScheduleDate(item.scheduledDate))
             .map((item) => getItemMonthKey(item))
             .filter((mk) => mk && mk !== selectedMonth),
         ),
       ).sort(),
     [plannerItems, selectedMonth],
   );
-  const filteredItems =
-    viewMode === 'mingguan' && selectedWeek !== 'Semua'
-      ? monthItems.filter((item) => item.weekLabel === selectedWeek)
-      : monthItems;
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const isSearchingSchedule = normalizedSearch.length > 0;
+
+  const matchesScheduleSearch = (item: PlannerItem) => {
+    if (!normalizedSearch) return true;
+    const linkedScript = findLinkedScriptForPlannerItem(item, scripts);
+    const haystack = [
+      item.title,
+      item.format,
+      item.notes,
+      item.scheduledDate,
+      item.weekLabel,
+      item.status,
+      linkedScript?.title || '',
+    ]
+      .join(' ')
+      .toLowerCase();
+    return haystack.includes(normalizedSearch);
+  };
+
+  const filteredItems = isSearchingSchedule
+    ? plannerItems.filter(matchesScheduleSearch)
+    : viewMode === 'mingguan' && selectedWeek !== 'Semua'
+    ? monthItems.filter((item) => item.weekLabel === selectedWeek)
+    : monthItems;
   const displayedItems =
     selectedStatusFilter === 'Semua'
       ? filteredItems
@@ -271,22 +341,24 @@ export function ContentPlannerModule() {
     setAutoScheduleFeedback('');
     setScheduleError('');
     try {
-      await savePlannerItem({
-        ideaId: sugg.idea.id,
-        analysisId: sugg.idea.analysisId,
-        title: sugg.idea.title,
-        format: sugg.idea.format,
-        scheduledDate: sugg.suggestedDate,
-        deadlineDate: sugg.suggestedDeadlineDate,
-        weekLabel: sugg.weekLabel,
-        monthKey: sugg.monthKey,
-        status: 'Terjadwal',
-        notes: `[${sugg.recommendedPlatform} · ${sugg.suggestedTimeWib}] Jadwal otomatis asisten: ${sugg.reason}`,
-      });
+      await savePlannerItem(
+        {
+          ideaId: sugg.idea.id,
+          analysisId: sugg.idea.analysisId,
+          title: sugg.idea.title,
+          format: sugg.idea.format,
+          scheduledDate: UNSCHEDULED_DATE_SENTINEL,
+          deadlineDate: UNSCHEDULED_DATE_SENTINEL,
+          weekLabel: 'Belum Ditanggali',
+          monthKey: UNSCHEDULED_MONTH_KEY,
+          status: 'Terjadwal',
+          notes: `[Jadwal Otomatis] Ide tersedia di jadwal · Belum ada tanggal (atur manual atau lewat Caption). Rekomendasi: ${sugg.recommendedPlatform} · ${sugg.suggestedTimeWib}`,
+        },
+        { source: 'auto' },
+      );
       await updateIdea(sugg.idea.id, { status: 'planned' });
-      setSelectedMonth(sugg.monthKey);
       setAutoScheduleFeedback(
-        `"${sugg.idea.title}" otomatis terjadwal untuk ${sugg.recommendedPlatform} pada ${sugg.suggestedDate}.`,
+        `"${sugg.idea.title}" tersedia di Jadwal Saya (belum ada tanggal — atur manual atau tentukan tanggal upload lewat menu Caption).`,
       );
     } catch (err) {
       setScheduleError(err instanceof Error ? err.message : 'Gagal menjadwalkan ide secara otomatis.');
@@ -301,35 +373,28 @@ export function ContentPlannerModule() {
     setAutoScheduleFeedback('');
     setScheduleError('');
     let scheduledCount = 0;
-    let firstMonth = selectedMonth;
-    const touchedMonths = new Set<string>();
     try {
       for (const sugg of ideaSuggestions) {
-        if (scheduledCount === 0) firstMonth = sugg.monthKey;
-        touchedMonths.add(sugg.monthKey);
-        await savePlannerItem({
-          ideaId: sugg.idea.id,
-          analysisId: sugg.idea.analysisId,
-          title: sugg.idea.title,
-          format: sugg.idea.format,
-          scheduledDate: sugg.suggestedDate,
-          deadlineDate: sugg.suggestedDeadlineDate,
-          weekLabel: sugg.weekLabel,
-          monthKey: sugg.monthKey,
-          status: 'Terjadwal',
-          notes: `[${sugg.recommendedPlatform} · ${sugg.suggestedTimeWib}] Jadwal otomatis asisten: ${sugg.reason}`,
-        });
+        await savePlannerItem(
+          {
+            ideaId: sugg.idea.id,
+            analysisId: sugg.idea.analysisId,
+            title: sugg.idea.title,
+            format: sugg.idea.format,
+            scheduledDate: UNSCHEDULED_DATE_SENTINEL,
+            deadlineDate: UNSCHEDULED_DATE_SENTINEL,
+            weekLabel: 'Belum Ditanggali',
+            monthKey: UNSCHEDULED_MONTH_KEY,
+            status: 'Terjadwal',
+            notes: `[Jadwal Otomatis] Ide tersedia di jadwal · Belum ada tanggal (atur manual atau lewat Caption). Rekomendasi: ${sugg.recommendedPlatform} · ${sugg.suggestedTimeWib}`,
+          },
+          { source: 'auto' },
+        );
         await updateIdea(sugg.idea.id, { status: 'planned' });
         scheduledCount++;
       }
-      if (touchedMonths.size > 1) {
-        setShowAllMonths(true);
-      } else {
-        setShowAllMonths(false);
-        setSelectedMonth(firstMonth);
-      }
       setAutoScheduleFeedback(
-        `${scheduledCount} ide tersimpan berhasil dijadwalkan otomatis tanpa bentrok tanggal!`,
+        `${scheduledCount} ide tersedia di Jadwal Saya (belum bertanggal — atur tanggal manual atau lewat menu Caption).`,
       );
     } catch (err) {
       setScheduleError(
@@ -397,44 +462,90 @@ export function ContentPlannerModule() {
 
   return (
     <div className="space-y-6">
-      {/* Category Isolation Switcher: Konten Umum vs English Made Easy (hanya tampil jika aktif di Pengaturan) */}
-      {englishLibraryEnabled && (
+      {/* Category Isolation Switcher: Umum vs CPNS & ASN vs Curiosity & Fun Facts vs English Made Easy */}
+      {(englishLibraryEnabled || curiosityLibraryEnabled || cpnsLibraryEnabled) && (
         <div className="glass-panel rounded-3xl p-2.5 flex flex-wrap items-center justify-between gap-3">
           <div className="inline-flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={() => setContentCategory('umum')}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
+              className={`inline-flex items-center gap-2 px-4 py-2 min-h-[36px] rounded-2xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
                 contentCategory === 'umum'
-                  ? 'bg-[#8B5CF6] text-white shadow-sm'
+                  ? 'bg-[#0F7682] text-white shadow-sm'
                   : 'text-slate-700 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-800/70'
               }`}
             >
               <Layers className="w-3.5 h-3.5" />
               <span>Kategori Umum &amp; Jadwal</span>
             </button>
-            <button
-              type="button"
-              onClick={() => setContentCategory('english')}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
-                contentCategory === 'english'
-                  ? 'bg-[#0284C7] text-white shadow-sm'
-                  : 'text-slate-700 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-800/70'
-              }`}
-            >
-              <GraduationCap className="w-3.5 h-3.5" />
-              <span>English Made Easy (Library)</span>
-            </button>
+            {cpnsLibraryEnabled && (
+              <button
+                type="button"
+                onClick={() => setContentCategory('cpns')}
+                className={`inline-flex items-center gap-2 px-4 py-2 min-h-[36px] rounded-2xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                  contentCategory === 'cpns'
+                    ? 'bg-[#0F7682] text-white shadow-sm'
+                    : 'text-slate-700 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-800/70'
+                }`}
+              >
+                <Award className="w-3.5 h-3.5" />
+                <span>CPNS &amp; ASN</span>
+              </button>
+            )}
+            {curiosityLibraryEnabled && (
+              <button
+                type="button"
+                onClick={() => setContentCategory('curiosity')}
+                className={`inline-flex items-center gap-2 px-4 py-2 min-h-[36px] rounded-2xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                  contentCategory === 'curiosity'
+                    ? 'bg-[#0F7682] text-white shadow-sm'
+                    : 'text-slate-700 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-800/70'
+                }`}
+              >
+                <Compass className="w-3.5 h-3.5" />
+                <span>Curiosity &amp; Fun Facts</span>
+              </button>
+            )}
+            {englishLibraryEnabled && (
+              <button
+                type="button"
+                onClick={() => setContentCategory('english')}
+                className={`inline-flex items-center gap-2 px-4 py-2 min-h-[36px] rounded-2xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                  contentCategory === 'english'
+                    ? 'bg-[#0F7682] text-white shadow-sm'
+                    : 'text-slate-700 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-800/70'
+                }`}
+              >
+                <GraduationCap className="w-3.5 h-3.5" />
+                <span>English Made Easy (Library)</span>
+              </button>
+            )}
           </div>
-          <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 px-2">
-            {contentCategory === 'english'
+          <span className="text-xs font-medium text-slate-500 dark:text-slate-400 px-2">
+            {contentCategory === 'cpns'
+              ? 'Strategi CPNS 6 Pilar · Mix 30/20/20/15/10/5 · 4 Format Video'
+              : contentCategory === 'curiosity'
+              ? 'Ideasi & library 5 pilar Curiosity · Semua Format Konten'
+              : contentCategory === 'english'
               ? 'Library English terpisah · 4 Pilar Anak SD (8–12 th)'
               : 'Perencanaan konten & jadwal upload'}
           </span>
         </div>
       )}
 
-      {englishLibraryEnabled && contentCategory === 'english' ? (
+      {cpnsLibraryEnabled && contentCategory === 'cpns' ? (
+        <CpnsLibraryPanel
+          onScheduledTopic={(_topic, scheduledDate) => {
+            setSelectedMonth(scheduledDate.slice(0, 7));
+          }}
+        />
+      ) : curiosityLibraryEnabled && contentCategory === 'curiosity' ? (
+        <CuriosityLibraryPanel
+          onScheduledTopic={(_topic, scheduledDate) => {
+            setSelectedMonth(scheduledDate.slice(0, 7));
+          }}
+        />
+      ) : englishLibraryEnabled && contentCategory === 'english' ? (
         <EnglishLibraryPanel
           onScheduledTopic={(_topic, scheduledDate) => {
             setSelectedMonth(scheduledDate.slice(0, 7));
@@ -442,9 +553,56 @@ export function ContentPlannerModule() {
         />
       ) : (
         <>
-      {/* Compact Progress Header */}
-      <div className="glass-violet rounded-3xl p-5 sm:p-6 space-y-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          {/* Unified Navigation for Jadwal & Upload */}
+          <div className="bg-white dark:bg-[#162126] border border-[#D5E6E7] dark:border-[#253740] rounded-2xl p-1.5 flex items-center justify-between gap-2 overflow-x-auto">
+            <div className="flex items-center gap-1 min-w-max">
+              {INTEGRATED_PUBLISHING_TABS.map((tab) => {
+                const Icon = tab.icon;
+                const isActive = hubView === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setHubView(tab.key)}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`inline-flex items-center gap-2 px-3.5 py-2 min-h-[36px] rounded-xl text-xs font-semibold transition-colors duration-150 cursor-pointer whitespace-nowrap ${
+                      isActive
+                        ? 'bg-[#0F7682] text-white shadow-xs'
+                        : 'text-[#5A6475] dark:text-[#98AEB6] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4] hover:bg-[#EDF6F6] dark:hover:bg-[#1B282E]'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5 shrink-0" />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() => setHubView('planner')}
+                aria-current={hubView === 'planner' ? 'page' : undefined}
+                className={`inline-flex items-center gap-2 px-3.5 py-2 min-h-[36px] rounded-xl text-xs font-semibold transition-colors duration-150 cursor-pointer whitespace-nowrap ${
+                  hubView === 'planner'
+                    ? 'bg-[#0F7682] text-white shadow-xs'
+                    : 'text-[#5A6475] dark:text-[#98AEB6] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4] hover:bg-[#EDF6F6] dark:hover:bg-[#1B282E]'
+                }`}
+              >
+                <ClipboardList className="w-3.5 h-3.5 shrink-0" />
+                <span>Jadwal &amp; Ide</span>
+              </button>
+            </div>
+          </div>
+
+          {hubView !== 'planner' ? (
+            <IntegratedPublishingPanel
+              activeView={hubView}
+              onChangeView={setHubView}
+              onOpenPlannerAddModal={() => setShowAddModal(true)}
+            />
+          ) : (
+            <div className="space-y-6">
+          {/* Compact Progress Header */}
+          <div className="glass-violet rounded-3xl p-5 sm:p-6 space-y-4">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className="relative w-20 h-20 shrink-0 flex items-center justify-center">
               <svg className="w-20 h-20 -rotate-90" viewBox="0 0 80 80">
@@ -461,20 +619,20 @@ export function ContentPlannerModule() {
                   cy="40"
                   r={radius}
                   fill="none"
-                  stroke="#8B5CF6"
+                  stroke="#2563EB"
                   strokeWidth="8"
                   strokeLinecap="round"
                   strokeDasharray={circumference}
                   strokeDashoffset={strokeOffset}
                 />
               </svg>
-              <span className="absolute text-sm font-extrabold text-violet-950 dark:text-violet-100 font-mono-num">
+              <span className="absolute text-sm font-extrabold text-blue-950 dark:text-sky-100 font-mono-num">
                 {pct}%
               </span>
             </div>
 
             <div>
-              <p className="text-xs font-bold text-violet-900 dark:text-violet-300">
+              <p className="text-xs font-bold text-blue-900 dark:text-sky-300">
                 {showAllMonths
                   ? 'Ringkasan Semua Bulan'
                   : `Target ${viewMode === 'bulanan' ? 'Bulan Ini' : 'Minggu Ini'}`}
@@ -482,7 +640,7 @@ export function ContentPlannerModule() {
               <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100 font-mono-num">
                 {activeCompleted} / {targetGoal} Video Selesai
               </h2>
-              <p className="text-xs text-violet-950/80 dark:text-violet-200/80 mt-0.5">
+              <p className="text-xs text-blue-950/80 dark:text-sky-200/80 mt-0.5">
                 {filteredItems.length} jadwal ditampilkan
                 {!showAllMonths && otherMonthsCount > 0
                   ? ` · ${otherMonthsCount} jadwal lain di bulan berbeda`
@@ -497,14 +655,14 @@ export function ContentPlannerModule() {
               onClick={() => setShowTargetEditor((prev) => !prev)}
               className="glass-input inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl hover:bg-white dark:hover:bg-slate-700/70 text-xs font-semibold text-slate-800 dark:text-slate-200 cursor-pointer whitespace-nowrap"
             >
-              <SlidersHorizontal className="w-3.5 h-3.5 text-violet-700 dark:text-violet-300" />
+              <SlidersHorizontal className="w-3.5 h-3.5 text-blue-700 dark:text-sky-300" />
               <span>Atur Target</span>
             </button>
 
             <button
               type="button"
               onClick={() => setShowAddModal(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#8B5CF6] hover:bg-violet-600 text-white text-xs font-semibold shadow-lg shadow-violet-500/20 cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0F7682] hover:bg-[#0B606B] text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
               <span>Tambah Jadwal</span>
@@ -513,9 +671,9 @@ export function ContentPlannerModule() {
         </div>
 
         {showTargetEditor && (
-          <div className="pt-4 border-t border-violet-200/70 dark:border-violet-400/20 flex flex-wrap items-end gap-3">
+          <div className="pt-4 border-t border-blue-200/70 dark:border-sky-400/20 flex flex-wrap items-end gap-3">
             <div>
-              <label className="block text-[11px] font-bold text-violet-950 dark:text-violet-200 mb-1">
+              <label className="block text-[11px] font-bold text-blue-950 dark:text-sky-200 mb-1">
                 Target Bulanan
               </label>
               <input
@@ -528,7 +686,7 @@ export function ContentPlannerModule() {
               />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-violet-950 dark:text-violet-200 mb-1">
+              <label className="block text-[11px] font-bold text-blue-950 dark:text-sky-200 mb-1">
                 Target Mingguan
               </label>
               <input
@@ -543,7 +701,7 @@ export function ContentPlannerModule() {
             <button
               type="button"
               onClick={handleSaveTargets}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#F47458] hover:bg-[#E55B3C] text-white text-xs font-semibold shadow-sm cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0F7682] hover:bg-[#0B606B] text-white text-xs font-semibold shadow-sm cursor-pointer"
             >
               {targetSavedToast ? (
                 <>
@@ -566,7 +724,7 @@ export function ContentPlannerModule() {
             onClick={() => setMainTab('schedule')}
             className={`px-4 py-2 rounded-full text-xs font-semibold cursor-pointer whitespace-nowrap transition-all ${
               mainTab === 'schedule'
-                ? 'bg-[#A78BFA] text-white shadow-sm'
+                ? 'bg-[#0F7682] text-white shadow-sm'
                 : 'text-slate-700 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-800/70'
             }`}
           >
@@ -588,7 +746,7 @@ export function ContentPlannerModule() {
             onClick={() => setMainTab('assistant')}
             className={`px-4 py-2 rounded-full text-xs font-semibold cursor-pointer whitespace-nowrap transition-all ${
               mainTab === 'assistant'
-                ? 'bg-[#F472B6] text-white shadow-sm'
+                ? 'bg-[#0F7682] text-white shadow-sm'
                 : 'text-slate-700 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-800/70'
             }`}
           >
@@ -625,70 +783,99 @@ export function ContentPlannerModule() {
             </div>
           )}
 
-          {/* Filter Bar */}
-          <div className="glass-panel flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl">
-            <div className="flex items-center gap-1 p-1 bg-white/60 dark:bg-slate-800/70 rounded-xl">
-              <button
-                type="button"
-                onClick={() => setViewMode('bulanan')}
-                className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg cursor-pointer transition-all ${
-                  viewMode === 'bulanan' ? 'bg-[#A78BFA] text-white shadow-xs' : 'text-slate-700 dark:text-slate-300'
-                }`}
-              >
-                Per Bulan
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('mingguan')}
-                className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg cursor-pointer transition-all ${
-                  viewMode === 'mingguan' ? 'bg-[#A78BFA] text-white shadow-xs' : 'text-slate-700 dark:text-slate-300'
-                }`}
-              >
-                Per Minggu
-              </button>
+          {/* Filter & Search Bar */}
+          <div className="glass-panel flex flex-col gap-3 p-3.5 rounded-2xl">
+            <div className="relative w-full">
+              <Search className="w-4 h-4 text-[#0F7682] dark:text-[#25A4B2] pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Cari judul konten, format, catatan, tanggal, atau status di semua jadwal..."
+                aria-label="Cari konten terjadwal"
+                className="glass-input w-full pl-10 pr-9 py-2.5 text-xs sm:text-sm rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#0F7682]/35 dark:focus:ring-[#25A4B2]/35"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700/60 cursor-pointer"
+                  aria-label="Hapus pencarian"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => setShowAllMonths((prev) => !prev)}
-                className={`px-3.5 py-1.5 text-xs font-semibold rounded-xl cursor-pointer transition-all whitespace-nowrap ${
-                  showAllMonths
-                    ? 'bg-[#8B5CF6] text-white shadow-xs'
-                    : 'glass-input text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700/70'
-                }`}
-              >
-                Semua Bulan ({plannerItems.length})
-              </button>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-1 p-1 bg-white/60 dark:bg-slate-800/70 rounded-xl">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('bulanan')}
+                  className={`px-3.5 py-1.5 min-h-[34px] text-xs font-semibold rounded-lg cursor-pointer transition-all whitespace-nowrap ${
+                    viewMode === 'bulanan' ? 'bg-[#0F7682] text-white shadow-xs' : 'text-slate-700 dark:text-slate-300'
+                  }`}
+                >
+                  Per Bulan
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('mingguan')}
+                  className={`px-3.5 py-1.5 min-h-[34px] text-xs font-semibold rounded-lg cursor-pointer transition-all whitespace-nowrap ${
+                    viewMode === 'mingguan' ? 'bg-[#0F7682] text-white shadow-xs' : 'text-slate-700 dark:text-slate-300'
+                  }`}
+                >
+                  Per Minggu
+                </button>
+              </div>
 
-              <input
-                type="month"
-                value={selectedMonth}
-                onChange={(e) => {
-                  setSelectedMonth(e.target.value);
-                  setShowAllMonths(false);
-                }}
-                className={`glass-input px-3 py-1.5 text-xs font-semibold rounded-xl text-slate-800 dark:text-slate-200 ${
-                  showAllMonths ? 'opacity-65' : ''
-                }`}
-              />
+              <div className="flex flex-wrap items-center gap-2.5">
+                {isSearchingSchedule && (
+                  <span className="text-[11px] font-semibold text-[#0B5C66] dark:text-[#7CD8E1] bg-[#E6F4F5] dark:bg-[#25A4B2]/15 border border-[#B4DCE0] dark:border-[#25A4B2]/35 px-2.5 py-1 rounded-lg whitespace-nowrap">
+                    Mencari di semua bulan ({filteredItems.length})
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowAllMonths((prev) => !prev)}
+                  className={`px-3.5 py-1.5 text-xs font-semibold rounded-xl cursor-pointer transition-all whitespace-nowrap ${
+                    showAllMonths
+                      ? 'bg-[#0F7682] text-white shadow-xs'
+                      : 'glass-input text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700/70'
+                  }`}
+                >
+                  Semua Bulan ({plannerItems.length})
+                </button>
 
-              {viewMode === 'mingguan' && (
-                <GlassSelect
-                  value={selectedWeek}
-                  onChange={setSelectedWeek}
-                  options={[
-                    { value: 'Semua', label: 'Semua Minggu' },
-                    { value: 'Minggu 1', label: 'Minggu 1' },
-                    { value: 'Minggu 2', label: 'Minggu 2' },
-                    { value: 'Minggu 3', label: 'Minggu 3' },
-                    { value: 'Minggu 4', label: 'Minggu 4' },
-                  ]}
-                  ariaLabel="Pilih minggu"
-                  menuMinWidth={160}
-                  className="px-3.5 py-1.5 text-xs font-semibold rounded-2xl"
+                <input
+                  type="month"
+                  value={selectedMonth}
+                  onChange={(e) => {
+                    setSelectedMonth(e.target.value);
+                    setShowAllMonths(false);
+                  }}
+                  className={`glass-input px-3 py-1.5 text-xs font-semibold rounded-xl text-slate-800 dark:text-slate-200 ${
+                    showAllMonths || isSearchingSchedule ? 'opacity-65' : ''
+                  }`}
                 />
-              )}
+
+                {viewMode === 'mingguan' && (
+                  <GlassSelect
+                    value={selectedWeek}
+                    onChange={setSelectedWeek}
+                    options={[
+                      { value: 'Semua', label: 'Semua Minggu' },
+                      { value: 'Minggu 1', label: 'Minggu 1' },
+                      { value: 'Minggu 2', label: 'Minggu 2' },
+                      { value: 'Minggu 3', label: 'Minggu 3' },
+                      { value: 'Minggu 4', label: 'Minggu 4' },
+                    ]}
+                    ariaLabel="Pilih minggu"
+                    menuMinWidth={160}
+                    className="px-3.5 py-1.5 text-xs font-semibold rounded-2xl"
+                  />
+                )}
+              </div>
             </div>
           </div>
 
@@ -699,8 +886,8 @@ export function ContentPlannerModule() {
             </div>
           )}
 
-          {!showAllMonths && otherMonthsCount > 0 && filteredItems.length > 0 && (
-            <div className="glass-amber rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs text-amber-950 dark:text-amber-200">
+          {!isSearchingSchedule && !showAllMonths && otherMonthsCount > 0 && filteredItems.length > 0 && (
+            <div className="glass-sky rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs text-[#0B5C66] dark:text-[#9BE2E8]">
               <span>
                 Menampilkan jadwal bulan <strong className="font-mono-num">{selectedMonth}</strong>. Masih ada{' '}
                 <strong className="font-mono-num">{otherMonthsCount}</strong> jadwal lain di bulan{' '}
@@ -709,7 +896,7 @@ export function ContentPlannerModule() {
               <button
                 type="button"
                 onClick={() => setShowAllMonths(true)}
-                className="px-3 py-1 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold cursor-pointer whitespace-nowrap"
+                className="px-3 py-1 rounded-xl bg-[#0F7682] hover:bg-[#0B606B] text-white font-bold cursor-pointer whitespace-nowrap"
               >
                 Tampilkan Semua Bulan ({plannerItems.length})
               </button>
@@ -762,64 +949,98 @@ export function ContentPlannerModule() {
 
           {filteredItems.length === 0 ? (
             <div className="glass-violet rounded-3xl p-12 text-center">
-              <CalendarClock className="w-10 h-10 text-violet-600 dark:text-violet-300 mx-auto mb-3" />
-              <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 mb-1">
-                Belum ada jadwal di bulan ini
-              </h3>
-              <p className="text-xs text-slate-700 dark:text-slate-300 mb-4 max-w-md mx-auto">
-                {otherMonthsCount > 0
-                  ? `Ada ${otherMonthsCount} jadwal tersimpan di bulan lain (${otherMonthKeys.join(', ')}). Klik tombol di bawah untuk melihat semua jadwal.`
-                  : 'Anda bisa menambahkan jadwal manual atau menjadwalkan ide yang sudah disimpan secara otomatis.'}
-              </p>
-              <div className="flex flex-wrap items-center justify-center gap-2.5">
-                {otherMonthsCount > 0 && (
+              {isSearchingSchedule ? (
+                <>
+                  <Search className="w-10 h-10 text-[#0F7682] dark:text-[#25A4B2] mx-auto mb-3" />
+                  <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 mb-1">
+                    Jadwal tidak ditemukan
+                  </h3>
+                  <p className="text-xs text-slate-700 dark:text-slate-300 mb-4 max-w-md mx-auto">
+                    Tidak ada konten terjadwal yang cocok dengan &ldquo;{searchQuery.trim()}&rdquo;. Coba kata kunci lain atau hapus pencarian.
+                  </p>
                   <button
                     type="button"
-                    onClick={() => setShowAllMonths(true)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold shadow-sm cursor-pointer"
+                    onClick={() => setSearchQuery('')}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0F7682] hover:bg-[#0B606B] text-white text-xs font-semibold shadow-sm cursor-pointer"
                   >
-                    <span>Tampilkan Semua Bulan ({plannerItems.length})</span>
+                    <X className="w-3.5 h-3.5" />
+                    <span>Reset Pencarian</span>
                   </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setShowAddModal(true)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#8B5CF6] hover:bg-violet-600 text-white text-xs font-semibold shadow-sm cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Tambah Jadwal</span>
-                </button>
-                {ideaSuggestions.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setMainTab('auto-ideas')}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-600 text-white text-xs font-semibold cursor-pointer"
-                  >
-                    <Wand2 className="w-3.5 h-3.5" />
-                    <span>Pilih Ide Tersimpan ({ideaSuggestions.length})</span>
-                  </button>
-                )}
-              </div>
+                </>
+              ) : (
+                <>
+                  <CalendarClock className="w-10 h-10 text-blue-600 dark:text-sky-300 mx-auto mb-3" />
+                  <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 mb-1">
+                    Belum ada jadwal di bulan ini
+                  </h3>
+                  <p className="text-xs text-slate-700 dark:text-slate-300 mb-4 max-w-md mx-auto">
+                    {otherMonthsCount > 0
+                      ? `Ada ${otherMonthsCount} jadwal tersimpan di bulan lain (${otherMonthKeys.join(', ')}). Klik tombol di bawah untuk melihat semua jadwal.`
+                      : 'Anda bisa menambahkan jadwal manual atau menjadwalkan ide yang sudah disimpan secara otomatis.'}
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center gap-2.5">
+                    {otherMonthsCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllMonths(true)}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0F7682] hover:bg-[#0B606B] text-white text-xs font-bold shadow-sm cursor-pointer"
+                      >
+                        <span>Tampilkan Semua Bulan ({plannerItems.length})</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setShowAddModal(true)}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0F7682] hover:bg-[#0B606B] text-white text-xs font-semibold shadow-sm cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Tambah Jadwal</span>
+                    </button>
+                    {ideaSuggestions.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setMainTab('auto-ideas')}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-600 text-white text-xs font-semibold cursor-pointer"
+                      >
+                        <Wand2 className="w-3.5 h-3.5" />
+                        <span>Pilih Ide Tersimpan ({ideaSuggestions.length})</span>
+                      </button>
+                    )}
+                  </div>
+                </>
+              )}
             </div>
           ) : displayedItems.length === 0 ? (
             <div className="glass-panel rounded-3xl p-10 text-center space-y-3">
               <p className="text-sm font-bold text-slate-800 dark:text-slate-200">
-                Tidak ada jadwal dengan status "{getPlannerStatusMeta(selectedStatusFilter as PlannerStatus).label}".
+                Tidak ada jadwal dengan status "{getPlannerStatusMeta(selectedStatusFilter as PlannerStatus).label}"
+                {isSearchingSchedule ? ` untuk pencarian "${searchQuery.trim()}"` : ''}.
               </p>
-              <button
-                type="button"
-                onClick={() => setSelectedStatusFilter('Semua')}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-slate-900 dark:bg-slate-200 text-white dark:text-slate-900 text-xs font-semibold cursor-pointer"
-              >
-                Tampilkan Semua Status
-              </button>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSelectedStatusFilter('Semua')}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-slate-900 dark:bg-slate-200 text-white dark:text-slate-900 text-xs font-semibold cursor-pointer"
+                >
+                  Tampilkan Semua Status
+                </button>
+                {isSearchingSchedule && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#B4DCE0] dark:border-[#25A4B2]/35 bg-[#E6F4F5] dark:bg-[#25A4B2]/12 text-[#0B5C66] dark:text-[#7CD8E1] text-xs font-semibold cursor-pointer"
+                  >
+                    Reset Pencarian
+                  </button>
+                )}
+              </div>
             </div>
           ) : (
             <div className="glass-panel rounded-3xl overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-violet-200/60 dark:border-white/10 bg-violet-100/50 dark:bg-violet-500/15 text-xs font-bold text-violet-950 dark:text-violet-200">
+                    <tr className="border-b border-blue-200/60 dark:border-white/10 bg-blue-100/55 dark:bg-blue-500/15 text-xs font-bold text-blue-950 dark:text-sky-200">
                       <th className="py-3.5 px-5">Judul Konten</th>
                       <th className="py-3.5 px-4">Tanggal Tayang</th>
                       <th className="py-3.5 px-4">Status</th>
@@ -828,17 +1049,56 @@ export function ContentPlannerModule() {
                   </thead>
                   <tbody className="divide-y divide-white/60 dark:divide-white/10 text-sm">
                     {displayedItems.map((item) => {
+                      const prodSummary = getPlannerProductionSummary(item, scripts, audios);
+                      const linkedScript = findLinkedScriptForPlannerItem(item, scripts);
                       return (
                         <tr key={item.id} className="hover:bg-white/60 dark:hover:bg-white/5 transition-colors">
                           <td className="py-3.5 px-5">
-                            <p className="font-semibold text-slate-900 dark:text-slate-100">{item.title}</p>
-                            <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 line-clamp-1">
-                              {item.format}
-                              {item.notes ? ` · ${item.notes}` : ''}
-                            </p>
+                            <button
+                              type="button"
+                              onClick={() => setSelectedPlanDetail(item)}
+                              className="text-left group cursor-pointer w-full"
+                              title="Klik untuk melihat detail jadwal & membuka naskah"
+                            >
+                              <p className="font-semibold text-slate-900 dark:text-slate-100 group-hover:text-[#0F7682] dark:group-hover:text-[#25A4B2] transition-colors">
+                                {item.title}
+                              </p>
+                              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mt-0.5">
+                                <ContentStatusLabel label={prodSummary.label} tone={prodSummary.tone} />
+                                <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-1">
+                                  {item.format}
+                                  {item.notes ? ` · ${item.notes}` : ''}
+                                </p>
+                              </div>
+                            </button>
                           </td>
-                          <td className="py-3.5 px-4 text-xs text-violet-900 dark:text-violet-300 font-semibold font-mono-num whitespace-nowrap">
-                            {item.scheduledDate} · {item.weekLabel}
+                          <td className="py-3.5 px-4 text-xs whitespace-nowrap">
+                            {isFixedScheduleDate(item.scheduledDate) ? (
+                              <span className="text-blue-900 dark:text-sky-300 font-semibold font-mono-num">
+                                {item.scheduledDate} · {item.weekLabel}
+                              </span>
+                            ) : (
+                              <div className="flex flex-col gap-1 min-w-[155px]">
+                                <span className="text-[#0F7682] dark:text-[#57C2CE] font-semibold">
+                                  {formatPlannerDateLabel(item.scheduledDate, 'Belum ada tanggal')}
+                                </span>
+                                <MonthDatePopupPicker
+                                  value=""
+                                  onChange={(pickedDate) => {
+                                    if (!isFixedScheduleDate(pickedDate)) return;
+                                    void updatePlannerItem(item.id, {
+                                      scheduledDate: pickedDate,
+                                      deadlineDate: pickedDate,
+                                      weekLabel: computeWeekLabelFromDate(pickedDate),
+                                      monthKey: pickedDate.slice(0, 7),
+                                    });
+                                  }}
+                                  placeholder="Atur Tanggal Manual"
+                                  ariaLabel={`Atur tanggal untuk ${item.title}`}
+                                  className="px-2.5 py-1 text-[11px]"
+                                />
+                              </div>
+                            )}
                           </td>
                           <td className="py-3.5 px-4 whitespace-nowrap">
                             <GlassSelect
@@ -857,13 +1117,26 @@ export function ContentPlannerModule() {
                           </td>
                           <td className="py-3.5 px-5 text-right whitespace-nowrap">
                             <div className="inline-flex items-center justify-end gap-1.5">
+                              {linkedScript && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedScriptToEdit(linkedScript);
+                                    setActiveModule('naskah');
+                                  }}
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#B4DCE0] dark:border-[#25A4B2]/35 bg-[#E6F4F5] dark:bg-[#25A4B2]/12 text-[#0B5C66] dark:text-[#7CD8E1] hover:bg-[#D5ECEE] dark:hover:bg-[#25A4B2]/20 text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors"
+                                >
+                                  <FileText className="w-3.5 h-3.5" />
+                                  <span>Buka Naskah</span>
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 onClick={() => {
                                   setSelectedPlanForCaption(item);
                                   setActiveModule('caption');
                                 }}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#38BDF8] to-[#0284C7] hover:brightness-105 text-white text-xs font-semibold shadow-xs cursor-pointer whitespace-nowrap"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0F7682] hover:bg-[#0B606B] dark:bg-[#25A4B2] dark:hover:bg-[#3BB6C4] text-white dark:text-[#14171D] text-xs font-medium cursor-pointer whitespace-nowrap transition-colors"
                               >
                                 <MessageCircleHeart className="w-3.5 h-3.5" />
                                 <span>Buat Caption</span>
@@ -905,10 +1178,10 @@ export function ContentPlannerModule() {
               </div>
               <div>
                 <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                  Ide Video Belum Dipakai (Siap Jadwal Otomatis)
+                  Ide Video Belum Dipakai (Siap Masuk Jadwal)
                 </h3>
                 <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-                  Hanya menampilkan ide yang belum terjadwal. Setelah dijadwalkan, ide otomatis terlabel jadwalnya.
+                  Jadwal otomatis memasukkan ide ke Jadwal Saya tanpa tanggal sampai Anda mengaturnya manual atau menentukan tanggal upload lewat menu Caption.
                 </p>
               </div>
             </div>
@@ -937,7 +1210,7 @@ export function ContentPlannerModule() {
                 <button
                   type="button"
                   onClick={() => setActiveModule('bank-ide')}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#F472B6] hover:bg-pink-500 text-white text-xs font-semibold shadow-sm cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0F7682] hover:bg-[#0B606B] text-white text-xs font-semibold shadow-sm cursor-pointer"
                 >
                   <Lightbulb className="w-3.5 h-3.5" />
                   <span>Cari Ide di Bank Ide</span>
@@ -977,17 +1250,18 @@ export function ContentPlannerModule() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               {ideaSuggestions.map((sugg) => {
                 const isBusy = autoSchedulingId === sugg.idea.id || autoSchedulingAll;
+                const ideaInfo = getIdeaScheduleInfo(sugg.idea, plannerItems, scripts, audios);
                 return (
                   <div
                     key={sugg.idea.id}
                     className="glass-emerald rounded-2xl p-4 flex flex-col justify-between gap-3"
                   >
                     <div className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-2 text-xs font-bold">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
                         <span className="text-emerald-800 dark:text-emerald-300">
-                          {sugg.recommendedPlatform} · {sugg.suggestedDate}
+                          {sugg.recommendedPlatform} · {sugg.suggestedTimeWib} · Belum bertanggal
                         </span>
-                        <span className="text-slate-600 dark:text-slate-400">{sugg.suggestedTimeWib}</span>
+                        <ContentStatusLabel label={ideaInfo.shortLabel} tone={ideaInfo.statusTone} />
                       </div>
                       <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100 leading-snug">
                         {sugg.idea.title}
@@ -1048,7 +1322,7 @@ export function ContentPlannerModule() {
         <div className="glass-panel rounded-3xl p-6 space-y-5">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div className="flex items-start gap-3.5">
-                  <div className="w-10 h-10 rounded-2xl bg-[#A78BFA] text-white shadow-md shadow-violet-500/20 flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-2xl bg-[#0F7682] text-white flex items-center justify-center shrink-0">
                     <Bot className="w-5 h-5" />
                   </div>
                   <div>
@@ -1067,13 +1341,13 @@ export function ContentPlannerModule() {
                     value={assistantFocusTopic}
                     onChange={(e) => setAssistantFocusTopic(e.target.value)}
                     placeholder="Topik minggu ini (opsional)"
-                    className="glass-input w-full sm:w-52 px-3.5 py-2 text-xs rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-400"
+                    className="glass-input w-full sm:w-52 px-3.5 py-2 text-xs rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#0F7682]/35"
                   />
                   <button
                     type="button"
                     onClick={() => void handleAskAssistantAi()}
                     disabled={loadingAdvice}
-                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#8B5CF6] hover:bg-violet-600 disabled:opacity-60 text-white text-xs font-semibold shadow-sm cursor-pointer whitespace-nowrap"
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#0F7682] hover:bg-[#0B606B] disabled:opacity-60 text-white text-xs font-semibold shadow-sm cursor-pointer whitespace-nowrap"
                   >
                     {loadingAdvice ? (
                       <>
@@ -1082,7 +1356,7 @@ export function ContentPlannerModule() {
                       </>
                     ) : (
                       <>
-                        <Wand2 className="w-3.5 h-3.5 text-amber-200" />
+                        <Wand2 className="w-3.5 h-3.5 text-cyan-100" />
                         <span>Minta Saran AI</span>
                       </>
                     )}
@@ -1091,8 +1365,8 @@ export function ContentPlannerModule() {
               </div>
 
               {loadingAdvice && adviceRetryStatus && (
-                <div className="glass-amber p-3 rounded-xl text-xs text-amber-950 dark:text-amber-200 flex items-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin shrink-0 text-amber-700 dark:text-amber-300" />
+                <div className="glass-sky p-3 rounded-xl text-xs text-[#0B5C66] dark:text-[#9BE2E8] flex items-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin shrink-0 text-[#0F7682] dark:text-[#57C2CE]" />
                   <span>{adviceRetryStatus}</span>
                 </div>
               )}
@@ -1123,7 +1397,7 @@ export function ContentPlannerModule() {
                       ? 'glass-rose text-rose-950 dark:text-rose-200'
                       : rem.urgency === 'aman'
                       ? 'glass-emerald text-emerald-950 dark:text-emerald-200'
-                      : 'glass-amber text-amber-950 dark:text-amber-200';
+                      : 'glass-sky text-[#0B5C66] dark:text-[#9BE2E8]';
                   return (
                     <div
                       key={idx}
@@ -1148,22 +1422,22 @@ export function ContentPlannerModule() {
                     sched.platform === 'TikTok'
                       ? {
                           card: 'glass-pink glass-card-sheen',
-                          title: 'text-pink-950 dark:text-pink-100',
-                          accent: 'text-pink-700 dark:text-pink-300',
-                          btn: 'bg-[#F472B6] hover:bg-pink-500 text-white',
+                          title: 'text-slate-900 dark:text-pink-100',
+                          accent: 'text-sky-700 dark:text-sky-300',
+                          btn: 'bg-[#0F7682] hover:bg-[#0B606B] text-white',
                         }
                       : sched.platform === 'Instagram Reels'
                       ? {
                           card: 'glass-violet glass-card-sheen',
-                          title: 'text-violet-950 dark:text-violet-100',
-                          accent: 'text-violet-700 dark:text-violet-300',
-                          btn: 'bg-[#A78BFA] hover:bg-violet-500 text-white',
+                          title: 'text-blue-950 dark:text-sky-100',
+                          accent: 'text-blue-700 dark:text-sky-300',
+                          btn: 'bg-[#0F7682] hover:bg-[#0F7682] text-white',
                         }
                       : {
-                          card: 'glass-amber glass-card-sheen',
-                          title: 'text-amber-950 dark:text-amber-100',
-                          accent: 'text-amber-800 dark:text-amber-300',
-                          btn: 'bg-[#FCD34D] hover:bg-amber-400 text-slate-900',
+                          card: 'glass-sky glass-card-sheen',
+                          title: 'text-[#0B5C66] dark:text-[#D7F0F2]',
+                          accent: 'text-[#0F7682] dark:text-[#57C2CE]',
+                          btn: 'bg-[#0F7682] hover:bg-[#0B606B] text-white',
                         };
 
                   return (
@@ -1216,11 +1490,13 @@ export function ContentPlannerModule() {
                 })}
               </div>
             </div>
-      )}
+          )}
+            </div>
+          )}
 
       {/* Add Planner Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 dark:bg-slate-950/70 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0E1619]/45">
           <form
             onSubmit={handleCreateItem}
             className="glass-shell w-full max-w-lg rounded-3xl p-6 space-y-4"
@@ -1237,7 +1513,7 @@ export function ContentPlannerModule() {
             </div>
 
             <div className="glass-pink rounded-2xl p-3">
-              <label className="block text-xs font-bold text-pink-950 dark:text-pink-200 mb-1">
+              <label className="block text-xs font-bold text-slate-900 dark:text-sky-200 mb-1">
                 Ambil dari Ide Belum Dijadwalkan (Opsional)
               </label>
               <GlassSelect
@@ -1247,14 +1523,18 @@ export function ContentPlannerModule() {
                   { value: '', label: '-- Atau ketik judul sendiri --' },
                   ...ideas
                     .filter((i) => {
-                      const info = getIdeaScheduleInfo(i, plannerItems, scripts);
+                      const info = getIdeaScheduleInfo(i, plannerItems, scripts, audios);
                       return !info.linkedPlan || i.id === formIdeaId;
                     })
                     .map((i) => {
-                      const info = getIdeaScheduleInfo(i, plannerItems, scripts);
+                      const info = getIdeaScheduleInfo(i, plannerItems, scripts, audios);
+                      const toneStyle = CONTENT_STATUS_TONES[info.statusTone];
                       return {
                         value: i.id,
-                        label: `${i.title} · ${info.scheduleLabel}`,
+                        label: i.title,
+                        badgeText: info.shortLabel,
+                        badgeClass: toneStyle.badgeClass,
+                        dotClass: toneStyle.dotClass,
                       };
                     }),
                 ]}
@@ -1263,8 +1543,8 @@ export function ContentPlannerModule() {
               />
             </div>
 
-            <div className="glass-amber rounded-2xl p-3">
-              <label className="block text-xs font-bold text-amber-950 dark:text-amber-200 mb-1">
+            <div className="glass-sky rounded-2xl p-3">
+              <label className="block text-xs font-bold text-[#0B5C66] dark:text-[#7CD8E1] mb-1">
                 Judul Video
               </label>
               <input
@@ -1279,7 +1559,7 @@ export function ContentPlannerModule() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="sm:col-span-2 glass-violet rounded-2xl p-3">
-                <label className="block text-xs font-bold text-violet-950 dark:text-violet-200 mb-1">
+                <label className="block text-xs font-bold text-blue-950 dark:text-sky-200 mb-1">
                   Platform Upload
                 </label>
                 <GlassSelect
@@ -1316,27 +1596,25 @@ export function ContentPlannerModule() {
                 />
               </div>
               <div className="glass-violet rounded-2xl p-3">
-                <label className="block text-xs font-bold text-violet-950 dark:text-violet-200 mb-1">
+                <label className="block text-xs font-bold text-blue-950 dark:text-sky-200 mb-1">
                   Tanggal Tayang
                 </label>
-                <input
-                  type="date"
-                  required
+                <MonthDatePopupPicker
                   value={formDate}
-                  onChange={(e) => setFormDate(e.target.value)}
-                  className="glass-input w-full px-3 py-2 text-sm rounded-xl text-slate-900 dark:text-slate-100"
+                  onChange={setFormDate}
+                  ariaLabel="Tanggal Tayang"
+                  className="py-2 text-xs"
                 />
               </div>
               <div className="glass-sky rounded-2xl p-3">
                 <label className="block text-xs font-bold text-sky-950 dark:text-sky-200 mb-1">
                   Batas Selesai
                 </label>
-                <input
-                  type="date"
-                  required
+                <MonthDatePopupPicker
                   value={formDeadline}
-                  onChange={(e) => setFormDeadline(e.target.value)}
-                  className="glass-input w-full px-3 py-2 text-sm rounded-xl text-slate-900 dark:text-slate-100"
+                  onChange={setFormDeadline}
+                  ariaLabel="Batas Selesai"
+                  className="py-2 text-xs"
                 />
               </div>
             </div>
@@ -1368,7 +1646,7 @@ export function ContentPlannerModule() {
               </button>
               <button
                 type="submit"
-                className="px-5 py-2 rounded-xl bg-[#8B5CF6] hover:bg-violet-600 text-white text-xs font-semibold shadow-sm cursor-pointer"
+                className="px-5 py-2 rounded-xl bg-[#0F7682] hover:bg-[#0B606B] text-white text-xs font-semibold shadow-sm cursor-pointer"
               >
                 Simpan Jadwal
               </button>
@@ -1376,6 +1654,41 @@ export function ContentPlannerModule() {
           </form>
         </div>
       )}
+
+      {selectedPlanDetail && (() => {
+        const linkedScript = findLinkedScriptForPlannerItem(selectedPlanDetail, scripts);
+        const prodSummary = getPlannerProductionSummary(selectedPlanDetail, scripts, audios);
+        const statusMeta = getPlannerStatusMeta(selectedPlanDetail.status);
+        return (
+          <ScheduleScriptDetailModal
+            title={selectedPlanDetail.title}
+            subtitle={selectedPlanDetail.format}
+            statusLabel={statusMeta.label}
+            scheduledDate={selectedPlanDetail.scheduledDate}
+            weekLabel={selectedPlanDetail.weekLabel}
+            notes={selectedPlanDetail.notes}
+            linkedScript={linkedScript}
+            hasAudio={prodSummary.hasAudio}
+            canMarkPublished={selectedPlanDetail.status !== 'Selesai Dipublikasikan'}
+            onClose={() => setSelectedPlanDetail(null)}
+            onOpenScript={(script) => {
+              setSelectedScriptToEdit(script);
+              setActiveModule('naskah');
+            }}
+            onCreateCaption={() => {
+              const target = selectedPlanDetail;
+              setSelectedPlanDetail(null);
+              setSelectedPlanForCaption(target);
+              setActiveModule('caption');
+            }}
+            onMarkPublished={() => {
+              const target = selectedPlanDetail;
+              void updatePlannerItem(target.id, { status: 'Selesai Dipublikasikan' });
+              setSelectedPlanDetail(null);
+            }}
+          />
+        );
+      })()}
         </>
       )}
     </div>

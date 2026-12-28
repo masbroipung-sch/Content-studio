@@ -1,94 +1,209 @@
 import React from 'react';
 
-export function LampIllustration() {
-  return (
-    <svg viewBox="0 0 120 120" className="w-24 h-24 drop-shadow-md" aria-hidden="true">
-      <ellipse cx="62" cy="104" rx="26" ry="7" fill="rgba(180,83,9,0.22)" />
-      <rect x="40" y="94" width="44" height="10" rx="5" fill="#E11D48" />
-      <path d="M62 94 L50 60 L72 36" stroke="#BE123C" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-      <circle cx="50" cy="60" r="6" fill="#FDA4AF" />
-      <path d="M68 24 L92 40 L78 58 L54 42 Z" fill="#F43F5E" />
-      <ellipse cx="85" cy="49" rx="11" ry="6" transform="rotate(-52 85 49)" fill="#FEF08A" />
-      <circle cx="72" cy="36" r="5" fill="#9F1239" />
-    </svg>
-  );
-}
+/**
+ * Minimal Editorial Geometric Line Illustrations
+ * Single unified system: 1.4px outline stroke, rounded caps/joins,
+ * neutral slate linework with subtle single-hue accent (#0F7682 / dark #25A4B2).
+ * Zero drop shadows, zero cartoon clutter.
+ */
 
-export function PresentationIllustration() {
-  return (
-    <svg viewBox="0 0 120 120" className="w-24 h-24 drop-shadow-md" aria-hidden="true">
-      <polygon points="22,86 62,68 102,88 62,106" fill="#1E293B" />
-      <line x1="62" y1="68" x2="62" y2="88" stroke="#94A3B8" strokeWidth="4" strokeLinecap="round" />
-      <line x1="62" y1="74" x2="48" y2="90" stroke="#CBD5E1" strokeWidth="3.5" strokeLinecap="round" />
-      <line x1="62" y1="74" x2="76" y2="90" stroke="#CBD5E1" strokeWidth="3.5" strokeLinecap="round" />
-      <rect x="30" y="24" width="64" height="44" rx="8" fill="#FFFFFF" />
-      <circle cx="48" cy="46" r="11" fill="none" stroke="#EC4899" strokeWidth="5" />
-      <path d="M48 35 A11 11 0 0 1 59 46" fill="none" stroke="#6366F1" strokeWidth="5" strokeLinecap="round" />
-      <rect x="66" y="38" width="20" height="4.5" rx="2" fill="#8B5CF6" />
-      <rect x="66" y="46" width="14" height="4.5" rx="2" fill="#F472B6" />
-      <rect x="66" y="54" width="18" height="4.5" rx="2" fill="#38BDF8" />
-    </svg>
-  );
-}
+const STROKE_BASE = 'stroke-[#587078] dark:stroke-[#98AEB6]';
+const STROKE_ACCENT = 'stroke-[#0F7682] dark:stroke-[#3CC0CE]';
+const FILL_ACCENT_SOFT = 'fill-[#E3F3F4] dark:fill-[#25A4B2]/18';
+const FILL_SURFACE = 'fill-white dark:fill-[#18242A]';
 
-export function BrainWireframeIllustration() {
+export function DashboardEditorialMotif({ className = 'w-28 h-20' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 120 120" className="w-24 h-24 drop-shadow-md" aria-hidden="true">
-      <polygon points="60,16 98,36 98,80 60,100 22,80 22,36" fill="none" stroke="rgba(255,255,255,0.45)" strokeWidth="1.5" />
-      <line x1="60" y1="16" x2="60" y2="100" stroke="rgba(255,255,255,0.28)" strokeWidth="1.2" />
-      <line x1="22" y1="36" x2="98" y2="80" stroke="rgba(255,255,255,0.28)" strokeWidth="1.2" />
-      <line x1="98" y1="36" x2="22" y2="80" stroke="rgba(255,255,255,0.28)" strokeWidth="1.2" />
+    <svg
+      viewBox="0 0 140 96"
+      className={className}
+      fill="none"
+      aria-hidden="true"
+    >
+      {/* Subtle architectural grid lines */}
+      <line x1="12" y1="82" x2="128" y2="82" className={STROKE_BASE} strokeOpacity="0.35" strokeWidth="1" />
+      <line x1="12" y1="54" x2="128" y2="54" className={STROKE_BASE} strokeOpacity="0.2" strokeWidth="1" strokeDasharray="3 3" />
+      <line x1="12" y1="26" x2="128" y2="26" className={STROKE_BASE} strokeOpacity="0.15" strokeWidth="1" strokeDasharray="3 3" />
+
+      {/* Geometric editorial cards / blocks */}
+      <rect x="20" y="42" width="22" height="40" rx="3" className={`${FILL_SURFACE} ${STROKE_BASE}`} strokeWidth="1.3" />
+      <rect x="50" y="28" width="22" height="54" rx="3" className={`${FILL_ACCENT_SOFT} ${STROKE_ACCENT}`} strokeWidth="1.3" />
+      <rect x="80" y="50" width="22" height="32" rx="3" className={`${FILL_SURFACE} ${STROKE_BASE}`} strokeWidth="1.3" />
+
+      {/* Minimal ascending rhythm line */}
       <path
-        d="M44 44 C36 44 33 54 38 60 C34 67 40 76 48 75 C52 79 66 79 71 74 C80 75 86 66 82 59 C87 52 82 42 73 43 C69 37 51 37 44 44 Z"
-        fill="#FB7185"
+        d="M31 36 L61 20 L91 40 L118 16"
+        className={STROKE_ACCENT}
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
-      <path d="M59 42 C59 52 59 64 59 76" stroke="#E11D48" strokeWidth="2.5" strokeLinecap="round" />
-      <path d="M46 52 Q52 56 46 62" stroke="#FFE4E6" strokeWidth="2" fill="none" strokeLinecap="round" />
-      <path d="M72 52 Q66 56 72 62" stroke="#FFE4E6" strokeWidth="2" fill="none" strokeLinecap="round" />
+      <circle cx="31" cy="36" r="2.6" className={`${FILL_SURFACE} ${STROKE_ACCENT}`} strokeWidth="1.4" />
+      <circle cx="61" cy="20" r="2.6" className={`${FILL_SURFACE} ${STROKE_ACCENT}`} strokeWidth="1.4" />
+      <circle cx="91" cy="40" r="2.6" className={`${FILL_SURFACE} ${STROKE_ACCENT}`} strokeWidth="1.4" />
+      <circle cx="118" cy="16" r="3.2" className="fill-[#0F7682] dark:fill-[#3CC0CE]" />
     </svg>
   );
 }
 
-export function ScriptFolderIllustration() {
+export function LampIllustration({ className = 'w-16 h-16' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 120 120" className="w-24 h-24 drop-shadow-md" aria-hidden="true">
-      <rect x="24" y="34" width="72" height="58" rx="12" fill="#FDE047" />
-      <path d="M24 44 C24 37 30 32 37 32 L54 32 L61 40 L84 40 C91 40 96 45 96 52 L96 82 C96 89 90 94 83 94 L37 94 C30 94 24 89 24 82 Z" fill="#FBBF24" />
-      <rect x="34" y="24" width="52" height="48" rx="8" fill="#FFFFFF" />
-      <rect x="42" y="34" width="36" height="5" rx="2.5" fill="#60A5FA" />
-      <rect x="42" y="44" width="28" height="4.5" rx="2.25" fill="#CBD5E1" />
-      <rect x="42" y="53" width="32" height="4.5" rx="2.25" fill="#CBD5E1" />
-      <rect x="36" y="68" width="48" height="14" rx="5" fill="#1D4ED8" opacity="0.22" />
+    <svg viewBox="0 0 80 80" className={className} fill="none" aria-hidden="true">
+      <circle cx="40" cy="32" r="20" className={`${FILL_ACCENT_SOFT}`} />
+      <path
+        d="M28 32c0-6.627 5.373-12 12-12s12 5.373 12 12c0 4.55-2.535 8.51-6.272 10.548-.445.243-.728.71-.728 1.216V48H35v-4.236c0-.506-.283-.973-.728-1.216C30.535 40.51 28 36.55 28 32Z"
+        className={`${FILL_SURFACE} ${STROKE_ACCENT}`}
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <line x1="35" y1="53" x2="45" y2="53" className={STROKE_BASE} strokeWidth="1.4" strokeLinecap="round" />
+      <line x1="37" y1="58" x2="43" y2="58" className={STROKE_BASE} strokeWidth="1.4" strokeLinecap="round" />
+      <line x1="40" y1="10" x2="40" y2="14" className={STROKE_ACCENT} strokeWidth="1.3" strokeLinecap="round" />
+      <line x1="18" y1="32" x2="22" y2="32" className={STROKE_BASE} strokeWidth="1.3" strokeLinecap="round" />
+      <line x1="58" y1="32" x2="62" y2="32" className={STROKE_BASE} strokeWidth="1.3" strokeLinecap="round" />
     </svg>
   );
 }
 
-export function VoiceMicIllustration() {
+export function PresentationIllustration({ className = 'w-16 h-16' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 120 120" className="w-24 h-24 drop-shadow-md" aria-hidden="true">
-      <circle cx="60" cy="56" r="34" fill="rgba(255,255,255,0.16)" />
-      <rect x="47" y="24" width="26" height="44" rx="13" fill="#FFFFFF" />
-      <rect x="52" y="32" width="16" height="4" rx="2" fill="#A78BFA" />
-      <rect x="52" y="40" width="16" height="4" rx="2" fill="#C4B5FD" />
-      <rect x="52" y="48" width="16" height="4" rx="2" fill="#A78BFA" />
-      <path d="M38 56 C38 71 48 80 60 80 C72 80 82 71 82 56" fill="none" stroke="#FDE68A" strokeWidth="5" strokeLinecap="round" />
-      <line x1="60" y1="80" x2="60" y2="95" stroke="#FDE68A" strokeWidth="5" strokeLinecap="round" />
-      <line x1="46" y1="95" x2="74" y2="95" stroke="#FDE68A" strokeWidth="5" strokeLinecap="round" />
+    <svg viewBox="0 0 80 80" className={className} fill="none" aria-hidden="true">
+      <rect x="14" y="18" width="52" height="36" rx="4" className={`${FILL_SURFACE} ${STROKE_BASE}`} strokeWidth="1.4" />
+      <circle cx="30" cy="36" r="8" className={`${FILL_ACCENT_SOFT} ${STROKE_ACCENT}`} strokeWidth="1.4" />
+      <path d="M30 28 A8 8 0 0 1 38 36" className={STROKE_ACCENT} strokeWidth="2.2" strokeLinecap="round" />
+      <line x1="45" y1="31" x2="58" y2="31" className={STROKE_BASE} strokeWidth="1.4" strokeLinecap="round" />
+      <line x1="45" y1="37" x2="54" y2="37" className={STROKE_BASE} strokeWidth="1.4" strokeLinecap="round" />
+      <line x1="45" y1="43" x2="57" y2="43" className={STROKE_BASE} strokeWidth="1.4" strokeLinecap="round" />
+      <line x1="40" y1="54" x2="40" y2="63" className={STROKE_BASE} strokeWidth="1.4" strokeLinecap="round" />
+      <line x1="28" y1="63" x2="52" y2="63" className={STROKE_BASE} strokeWidth="1.4" strokeLinecap="round" />
     </svg>
   );
 }
 
-export function RocketIllustration() {
+export function BrainWireframeIllustration({ className = 'w-16 h-16' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 120 120" className="w-24 h-24 drop-shadow-md" aria-hidden="true">
-      <ellipse cx="60" cy="102" rx="18" ry="5" fill="rgba(180,83,9,0.2)" />
-      <path d="M44 76 L32 88 L46 86 Z" fill="#BE123C" />
-      <path d="M76 76 L88 88 L74 86 Z" fill="#BE123C" />
-      <path d="M60 18 C75 34 78 58 72 82 L48 82 C42 58 45 34 60 18 Z" fill="#F43F5E" />
-      <path d="M60 18 C66 25 69 32 71 38 L49 38 C51 32 54 25 60 18 Z" fill="#1E293B" />
-      <circle cx="60" cy="54" r="9" fill="#FFFFFF" />
-      <circle cx="60" cy="54" r="5" fill="#38BDF8" />
-      <path d="M53 82 L60 98 L67 82 Z" fill="#F97316" />
+    <svg viewBox="0 0 80 80" className={className} fill="none" aria-hidden="true">
+      <polygon
+        points="40,14 63,27 63,53 40,66 17,53 17,27"
+        className={`${FILL_ACCENT_SOFT} ${STROKE_BASE}`}
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
+      <line x1="40" y1="14" x2="40" y2="66" className={STROKE_BASE} strokeWidth="1" strokeOpacity="0.4" />
+      <line x1="17" y1="27" x2="63" y2="53" className={STROKE_BASE} strokeWidth="1" strokeOpacity="0.4" />
+      <line x1="63" y1="27" x2="17" y2="53" className={STROKE_BASE} strokeWidth="1" strokeOpacity="0.4" />
+      <circle cx="40" cy="40" r="8" className={`${FILL_SURFACE} ${STROKE_ACCENT}`} strokeWidth="1.4" />
+      <circle cx="40" cy="14" r="2.2" className="fill-[#0F7682] dark:fill-[#3CC0CE]" />
+      <circle cx="63" cy="53" r="2.2" className="fill-[#0F7682] dark:fill-[#3CC0CE]" />
+      <circle cx="17" cy="53" r="2.2" className="fill-[#0F7682] dark:fill-[#3CC0CE]" />
     </svg>
+  );
+}
+
+export function ScriptFolderIllustration({ className = 'w-16 h-16' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 80 80" className={className} fill="none" aria-hidden="true">
+      <rect x="20" y="14" width="40" height="52" rx="4" className={`${FILL_SURFACE} ${STROKE_BASE}`} strokeWidth="1.4" />
+      <rect x="27" y="23" width="18" height="4" rx="1.5" className={FILL_ACCENT_SOFT} />
+      <line x1="27" y1="34" x2="53" y2="34" className={STROKE_ACCENT} strokeWidth="1.4" strokeLinecap="round" />
+      <line x1="27" y1="42" x2="49" y2="42" className={STROKE_BASE} strokeWidth="1.3" strokeLinecap="round" />
+      <line x1="27" y1="49" x2="53" y2="49" className={STROKE_BASE} strokeWidth="1.3" strokeLinecap="round" />
+      <line x1="27" y1="56" x2="42" y2="56" className={STROKE_BASE} strokeWidth="1.3" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function VoiceMicIllustration({ className = 'w-16 h-16' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 80 80" className={className} fill="none" aria-hidden="true">
+      <circle cx="40" cy="40" r="24" className={FILL_ACCENT_SOFT} />
+      <rect x="33" y="19" width="14" height="24" rx="7" className={`${FILL_SURFACE} ${STROKE_ACCENT}`} strokeWidth="1.4" />
+      <path d="M26 37c0 7.732 6.268 14 14 14s14-6.268 14-14" className={STROKE_BASE} strokeWidth="1.4" strokeLinecap="round" />
+      <line x1="40" y1="51" x2="40" y2="60" className={STROKE_BASE} strokeWidth="1.4" strokeLinecap="round" />
+      <line x1="33" y1="60" x2="47" y2="60" className={STROKE_BASE} strokeWidth="1.4" strokeLinecap="round" />
+      <line x1="18" y1="35" x2="18" y2="41" className={STROKE_ACCENT} strokeWidth="1.4" strokeLinecap="round" />
+      <line x1="62" y1="33" x2="62" y2="43" className={STROKE_ACCENT} strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function RocketIllustration({ className = 'w-16 h-16' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 80 80" className={className} fill="none" aria-hidden="true">
+      <rect x="18" y="20" width="44" height="40" rx="4" className={`${FILL_SURFACE} ${STROKE_BASE}`} strokeWidth="1.4" />
+      <line x1="18" y1="32" x2="62" y2="32" className={STROKE_BASE} strokeWidth="1.3" />
+      <line x1="30" y1="15" x2="30" y2="23" className={STROKE_BASE} strokeWidth="1.4" strokeLinecap="round" />
+      <line x1="50" y1="15" x2="50" y2="23" className={STROKE_BASE} strokeWidth="1.4" strokeLinecap="round" />
+      <rect x="25" y="39" width="8" height="8" rx="1.5" className={`${FILL_ACCENT_SOFT} ${STROKE_ACCENT}`} strokeWidth="1.3" />
+      <rect x="36" y="39" width="8" height="8" rx="1.5" className={STROKE_BASE} strokeOpacity="0.4" strokeWidth="1.1" />
+      <rect x="47" y="39" width="8" height="8" rx="1.5" className={STROKE_BASE} strokeOpacity="0.4" strokeWidth="1.1" />
+      <line x1="25" y1="53" x2="43" y2="53" className={STROKE_ACCENT} strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/**
+ * Editorial Geometric Thumbnail for Content Archive & Topic/Idea Cards
+ */
+export type EditorialThumbnailKind = 'riset' | 'ide' | 'jadwal' | 'naskah' | 'audio';
+
+export function EditorialThumbnail({
+  kind,
+  size = 'md',
+}: {
+  kind: EditorialThumbnailKind;
+  size?: 'sm' | 'md';
+}) {
+  const dims = size === 'sm' ? 'w-10 h-10 rounded-lg' : 'w-12 h-12 rounded-lg';
+
+  return (
+    <div
+      className={`${dims} shrink-0 bg-white/75 dark:bg-[#1B282E]/80 border border-white/80 dark:border-white/10 flex items-center justify-center`}
+      aria-hidden="true"
+    >
+      {kind === 'riset' && (
+        <svg viewBox="0 0 32 32" className="w-6 h-6" fill="none">
+          <circle cx="14" cy="14" r="7" className={`${FILL_ACCENT_SOFT} ${STROKE_ACCENT}`} strokeWidth="1.4" />
+          <line x1="19.5" y1="19.5" x2="25" y2="25" className={STROKE_BASE} strokeWidth="1.5" strokeLinecap="round" />
+          <line x1="11" y1="14" x2="17" y2="14" className={STROKE_ACCENT} strokeWidth="1.3" strokeLinecap="round" />
+        </svg>
+      )}
+      {kind === 'ide' && (
+        <svg viewBox="0 0 32 32" className="w-6 h-6" fill="none">
+          <rect x="6" y="7" width="20" height="18" rx="2.5" className={`${FILL_SURFACE} ${STROKE_BASE}`} strokeWidth="1.3" />
+          <circle cx="12" cy="14" r="3" className={`${FILL_ACCENT_SOFT} ${STROKE_ACCENT}`} strokeWidth="1.3" />
+          <line x1="18" y1="13" x2="22" y2="13" className={STROKE_BASE} strokeWidth="1.3" strokeLinecap="round" />
+          <line x1="10" y1="20" x2="22" y2="20" className={STROKE_ACCENT} strokeWidth="1.3" strokeLinecap="round" />
+        </svg>
+      )}
+      {kind === 'jadwal' && (
+        <svg viewBox="0 0 32 32" className="w-6 h-6" fill="none">
+          <rect x="6" y="8" width="20" height="18" rx="2.5" className={`${FILL_SURFACE} ${STROKE_BASE}`} strokeWidth="1.3" />
+          <line x1="6" y1="13.5" x2="26" y2="13.5" className={STROKE_BASE} strokeWidth="1.2" />
+          <line x1="11" y1="5.5" x2="11" y2="9.5" className={STROKE_BASE} strokeWidth="1.4" strokeLinecap="round" />
+          <line x1="21" y1="5.5" x2="21" y2="9.5" className={STROKE_BASE} strokeWidth="1.4" strokeLinecap="round" />
+          <rect x="10.5" y="17" width="4.5" height="4.5" rx="1" className="fill-[#0F7682] dark:fill-[#3CC0CE]" />
+          <rect x="17" y="17" width="4.5" height="4.5" rx="1" className={`${FILL_ACCENT_SOFT} ${STROKE_BASE}`} strokeWidth="0.8" />
+        </svg>
+      )}
+      {kind === 'naskah' && (
+        <svg viewBox="0 0 32 32" className="w-6 h-6" fill="none">
+          <rect x="8" y="6" width="16" height="20" rx="2" className={`${FILL_SURFACE} ${STROKE_BASE}`} strokeWidth="1.3" />
+          <line x1="12" y1="11.5" x2="20" y2="11.5" className={STROKE_ACCENT} strokeWidth="1.4" strokeLinecap="round" />
+          <line x1="12" y1="16" x2="20" y2="16" className={STROKE_BASE} strokeWidth="1.2" strokeLinecap="round" />
+          <line x1="12" y1="20.5" x2="17" y2="20.5" className={STROKE_BASE} strokeWidth="1.2" strokeLinecap="round" />
+        </svg>
+      )}
+      {kind === 'audio' && (
+        <svg viewBox="0 0 32 32" className="w-6 h-6" fill="none">
+          <line x1="7" y1="14" x2="7" y2="18" className={STROKE_BASE} strokeWidth="1.6" strokeLinecap="round" />
+          <line x1="11.5" y1="10" x2="11.5" y2="22" className={STROKE_ACCENT} strokeWidth="1.6" strokeLinecap="round" />
+          <line x1="16" y1="7" x2="16" y2="25" className={STROKE_ACCENT} strokeWidth="1.6" strokeLinecap="round" />
+          <line x1="20.5" y1="11" x2="20.5" y2="21" className={STROKE_ACCENT} strokeWidth="1.6" strokeLinecap="round" />
+          <line x1="25" y1="14" x2="25" y2="18" className={STROKE_BASE} strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
+      )}
+    </div>
   );
 }

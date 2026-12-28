@@ -13,47 +13,14 @@ export const ENGLISH_LIBRARY_IDENTITY = {
     'Serial edukasi bahasa Inggris yang praktis, sederhana, komunikatif, dan menyenangkan untuk anak Indonesia. Bukan ceramah buku pelajaran — utamakan contoh nyata, kalimat sehari-hari, percakapan, dan penerapan langsung.',
 };
 
-export const ENGLISH_CONTEXT_PRESETS = [
-  {
-    id: 'daily-home',
-    label: 'Di Rumah Bersama Keluarga',
-    description: 'Situasi sehari-hari di rumah bersama orang tua, kakak, atau adik.',
-  },
-  {
-    id: 'school-canteen',
-    label: 'Di Sekolah & Kantin',
-    description: 'Interaksi anak di kelas, istirahat, meminjam alat tulis, dan jajan di kantin.',
-  },
-  {
-    id: 'play-friends',
-    label: 'Main Bersama Teman',
-    description: 'Mengajak bermain, menyapa, bergantian giliran, dan menyemangati teman.',
-  },
-  {
-    id: 'store-order',
-    label: 'Belanja & Pesan Makanan',
-    description: 'Situasi praktis di toko, minimarket, atau saat memesan makanan/minuman.',
-  },
-  {
-    id: 'school-grammar',
-    label: 'Pendamping Pelajaran SD (Kelas 3–6)',
-    description: 'Penjelasan grammar dasar sekolah memakai contoh kalimat konkret & mudah dipahami.',
-  },
-  {
-    id: 'casual-media',
-    label: 'Ekspresi Santai Film & Internet',
-    description: 'Ungkapan informal ramah anak yang aman dipakai beserta batas konteksnya.',
-  },
-] as const;
-
 export interface EnglishResearchSelection {
   pillarId: EnglishPillar['id'];
   pillarLabel: string;
   subSectionTitle: string;
   topicTitle: string;
-  contextId: string;
-  contextLabel: string;
-  contextDescription: string;
+  contextId?: string;
+  contextLabel?: string;
+  contextDescription?: string;
   audience: string;
   level: string;
 }
@@ -228,8 +195,8 @@ export const ENGLISH_PILLARS: EnglishPillar[] = [
     title: 'Grammar Made Easy',
     focus: 'Grammar dasar yang dipelajari siswa SD, disampaikan menggunakan contoh konkret dan kalimat sederhana.',
     priorityNote: 'Pendamping Sekolah',
-    accentClass: 'glass-amber',
-    badgeClass: 'bg-amber-500 text-slate-950',
+    accentClass: 'glass-sky',
+    badgeClass: 'bg-[#0F7682] text-white',
     subSections: [
       {
         id: 'p3-a',

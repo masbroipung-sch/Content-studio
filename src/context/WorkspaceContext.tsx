@@ -28,8 +28,27 @@ import {
   reconnectFirestore,
 } from '../lib/firebase';
 import { deleteAudioBlobLocal } from '../lib/audioCache';
+import { clearYouTubeAccessToken } from '../lib/youtubeClient';
 import type { DeleteConfirmPayload } from '../components/ConfirmDeleteModal';
+import type { DuplicateScheduleRequest } from '../components/DuplicateScheduleModal';
+import { listPublicationJobs, listPublishingPosts } from '../lib/publishingStore';
+import {
+  UNSCHEDULED_DATE_SENTINEL,
+  UNSCHEDULED_MONTH_KEY,
+  computeWeekLabelFromDate,
+  findDuplicatePlannerItems,
+  findLinkedPlannerItemsForScript,
+  groupDuplicatePlannerItems,
+  isAutoScheduleNote,
+  isFixedScheduleDate,
+  normalizeScheduleTitle,
+  pickHigherPlannerStatus,
+  resolveDuplicateScheduleGroup,
+} from '../lib/uploadAssistantHelpers';
+import { PUBLISHING_PLATFORMS } from '../types/publishing';
 import type { EnglishTopicHandoff } from '../data/englishContentLibrary';
+import type { CuriosityTopicHandoff } from '../data/curiosityContentLibrary';
+import type { CpnsTopicHandoff } from '../data/cpnsContentLibrary';
 import {
   IDEA_FORMATS,
   PLANNER_STATUSES,
@@ -47,6 +66,7 @@ import {
 } from '../types';
 
 export type AppThemeMode = 'light' | 'dark';
+export type SocialConnectTarget = 'youtube' | 'instagram' | 'tiktok';
 
 function makeDocId(prefix: string): string {
   const rand = Math.random().toString(36).slice(2, 8);
@@ -192,6 +212,10 @@ interface WorkspaceContextValue {
   toggleTheme: () => void;
   englishLibraryEnabled: boolean;
   setEnglishLibraryEnabled: (enabled: boolean) => void;
+  curiosityLibraryEnabled: boolean;
+  setCuriosityLibraryEnabled: (enabled: boolean) => void;
+  cpnsLibraryEnabled: boolean;
+  setCpnsLibraryEnabled: (enabled: boolean) => void;
 
   // Data collections
   analyses: CurriculumAnalysis[];
@@ -208,15 +232,22 @@ interface WorkspaceContextValue {
   setSelectedIdeaForScript: (item: ContentIdea | null) => void;
   selectedEnglishTopicForScript: EnglishTopicHandoff | null;
   setSelectedEnglishTopicForScript: (item: EnglishTopicHandoff | null) => void;
+  selectedCuriosityTopicForScript: CuriosityTopicHandoff | null;
+  setSelectedCuriosityTopicForScript: (item: CuriosityTopicHandoff | null) => void;
+  selectedCpnsTopicForScript: CpnsTopicHandoff | null;
+  setSelectedCpnsTopicForScript: (item: CpnsTopicHandoff | null) => void;
   selectedScriptForVoice: ScriptProject | null;
   setSelectedScriptForVoice: (item: ScriptProject | null) => void;
   selectedScriptToEdit: ScriptProject | null;
   setSelectedScriptToEdit: (item: ScriptProject | null) => void;
   selectedPlanForCaption: PlannerItem | null;
   setSelectedPlanForCaption: (item: PlannerItem | null) => void;
+  pendingSocialConnect: SocialConnectTarget | null;
+  setPendingSocialConnect: (target: SocialConnectTarget | null) => void;
   deleteConfirmRequest: DeleteConfirmPayload | null;
   clearDeleteConfirm: () => void;
   requestDeleteConfirm: (payload: DeleteConfirmPayload) => void;
+  duplicateScheduleRequest: DuplicateScheduleRequest | null;
 
   // Auth actions
   loginWithGoogle: () => Promise<void>;
@@ -240,6 +271,11 @@ interface WorkspaceContextValue {
 
   savePlannerItem: (
     payload: Omit<PlannerItem, 'id' | 'ownerId' | 'createdAt' | 'updatedAt'>,
+    options?: {
+      skipDuplicateCheck?: boolean;
+      source?: 'manual' | 'auto' | 'caption' | 'upload';
+      plannerId?: string;
+    },
   ) => Promise<PlannerItem>;
   updatePlannerItem: (
     plannerId: string,
@@ -380,6 +416,108 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     [user?.uid],
   );
 
+  const [curiosityLibraryEnabled, setCuriosityLibraryEnabledState] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    try {
+      const stored = window.localStorage.getItem('educontent_curiosity_library_enabled');
+      return stored === null ? true : stored === 'true';
+    } catch {
+      return true;
+    }
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const key = user?.uid
+      ? `educontent_curiosity_library_enabled_${user.uid}`
+      : 'educontent_curiosity_library_enabled';
+    try {
+      const stored = window.localStorage.getItem(key);
+      if (stored !== null) {
+        setCuriosityLibraryEnabledState(stored === 'true');
+      } else {
+        const globalStored = window.localStorage.getItem('educontent_curiosity_library_enabled');
+        setCuriosityLibraryEnabledState(globalStored === null ? true : globalStored === 'true');
+      }
+    } catch {
+      setCuriosityLibraryEnabledState(true);
+    }
+  }, [user?.uid]);
+
+  const setCuriosityLibraryEnabled = useCallback(
+    (enabled: boolean) => {
+      setCuriosityLibraryEnabledState(enabled);
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem(
+            'educontent_curiosity_library_enabled',
+            enabled ? 'true' : 'false',
+          );
+          if (user?.uid) {
+            window.localStorage.setItem(
+              `educontent_curiosity_library_enabled_${user.uid}`,
+              enabled ? 'true' : 'false',
+            );
+          }
+        } catch {
+          // Ignore storage error
+        }
+      }
+    },
+    [user?.uid],
+  );
+
+  const [cpnsLibraryEnabled, setCpnsLibraryEnabledState] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    try {
+      const stored = window.localStorage.getItem('educontent_cpns_library_enabled');
+      return stored === null ? true : stored === 'true';
+    } catch {
+      return true;
+    }
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const key = user?.uid
+      ? `educontent_cpns_library_enabled_${user.uid}`
+      : 'educontent_cpns_library_enabled';
+    try {
+      const stored = window.localStorage.getItem(key);
+      if (stored !== null) {
+        setCpnsLibraryEnabledState(stored === 'true');
+      } else {
+        const globalStored = window.localStorage.getItem('educontent_cpns_library_enabled');
+        setCpnsLibraryEnabledState(globalStored === null ? true : globalStored === 'true');
+      }
+    } catch {
+      setCpnsLibraryEnabledState(true);
+    }
+  }, [user?.uid]);
+
+  const setCpnsLibraryEnabled = useCallback(
+    (enabled: boolean) => {
+      setCpnsLibraryEnabledState(enabled);
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem(
+            'educontent_cpns_library_enabled',
+            enabled ? 'true' : 'false',
+          );
+          if (user?.uid) {
+            window.localStorage.setItem(
+              `educontent_cpns_library_enabled_${user.uid}`,
+              enabled ? 'true' : 'false',
+            );
+          }
+        } catch {
+          // Ignore storage error
+        }
+      }
+    },
+    [user?.uid],
+  );
+
   useEffect(() => {
     if (typeof document === 'undefined') return;
     document.documentElement.classList.toggle('dark', theme === 'dark');
@@ -397,14 +535,26 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     useState<ContentIdea | null>(null);
   const [selectedEnglishTopicForScript, setSelectedEnglishTopicForScript] =
     useState<EnglishTopicHandoff | null>(null);
+  const [selectedCuriosityTopicForScript, setSelectedCuriosityTopicForScript] =
+    useState<CuriosityTopicHandoff | null>(null);
+  const [selectedCpnsTopicForScript, setSelectedCpnsTopicForScript] =
+    useState<CpnsTopicHandoff | null>(null);
   const [selectedScriptForVoice, setSelectedScriptForVoice] =
     useState<ScriptProject | null>(null);
   const [selectedScriptToEdit, setSelectedScriptToEdit] =
     useState<ScriptProject | null>(null);
   const [selectedPlanForCaption, setSelectedPlanForCaption] =
     useState<PlannerItem | null>(null);
+  const [pendingSocialConnect, setPendingSocialConnect] =
+    useState<SocialConnectTarget | null>(null);
   const [deleteConfirmRequest, setDeleteConfirmRequest] =
     useState<DeleteConfirmPayload | null>(null);
+  const [duplicateScheduleRequest, setDuplicateScheduleRequest] =
+    useState<DuplicateScheduleRequest | null>(null);
+  const plannerItemsRef = useRef<PlannerItem[]>(plannerItems);
+  useEffect(() => {
+    plannerItemsRef.current = plannerItems;
+  }, [plannerItems]);
 
   const requestDeleteConfirm = useCallback((payload: DeleteConfirmPayload) => {
     setDeleteConfirmRequest(payload);
@@ -500,13 +650,141 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       }
     };
 
-    const [aList, iList, pList, sList, auList] = await Promise.all([
+    let [aList, iList, pList, sList, auList] = await Promise.all([
       loadCol<CurriculumAnalysis>('analyses'),
       loadCol<ContentIdea>('ideas'),
       loadCol<PlannerItem>('plannerItems'),
       loadCol<ScriptProject>('scripts'),
       loadCol<AudioAsset>('audios'),
     ]);
+
+    // Enforce Rule 3: Never allow 2 schedules on 1 idea/title; consolidate & prioritize Caption/Upload dates
+    const dupGroups = groupDuplicatePlannerItems(pList);
+    if (dupGroups.length > 0) {
+      let pubPosts: Awaited<ReturnType<typeof listPublishingPosts>> = [];
+      let pubJobs: Awaited<ReturnType<typeof listPublicationJobs>> = [];
+      try {
+        [pubPosts, pubJobs] = await Promise.all([
+          listPublishingPosts(uid),
+          listPublicationJobs(uid),
+        ]);
+      } catch {
+        // Proceed with planner-only authority if publishing workspace is empty/unavailable
+      }
+
+      const uploadDateByPlannerId = new Map<string, string>();
+      const uploadDateByIdeaId = new Map<string, string>();
+      const uploadDateByTitle = new Map<string, string>();
+      const referencedPlannerIds = new Set<string>();
+
+      for (const sc of sList) {
+        if (sc.plannerId) referencedPlannerIds.add(sc.plannerId);
+      }
+      for (const au of auList) {
+        if (au.plannerId) referencedPlannerIds.add(au.plannerId);
+      }
+
+      for (const post of pubPosts) {
+        if (post.linkedPlannerId) referencedPlannerIds.add(post.linkedPlannerId);
+        const postJobs = pubJobs.filter((j) => j.postId === post.id && j.status !== 'cancelled');
+        const jobDates = postJobs
+          .map((j) => j.scheduledDateWib)
+          .filter((d) => isFixedScheduleDate(d))
+          .sort();
+        const cfgDates = PUBLISHING_PLATFORMS.map((plt) =>
+          post.platformConfigs?.[plt]?.enabled ? post.platformConfigs[plt]?.scheduledDateWib || '' : '',
+        )
+          .filter((d) => isFixedScheduleDate(d))
+          .sort();
+        const uploadDate = jobDates[0] || cfgDates[0] || '';
+        if (uploadDate) {
+          if (post.linkedPlannerId && !uploadDateByPlannerId.has(post.linkedPlannerId)) {
+            uploadDateByPlannerId.set(post.linkedPlannerId, uploadDate);
+          }
+          if (post.linkedIdeaId && !uploadDateByIdeaId.has(post.linkedIdeaId)) {
+            uploadDateByIdeaId.set(post.linkedIdeaId, uploadDate);
+          }
+          const normTitle = normalizeScheduleTitle(post.title);
+          if (normTitle && !uploadDateByTitle.has(normTitle)) {
+            uploadDateByTitle.set(normTitle, uploadDate);
+          }
+        }
+      }
+
+      const removedIds = new Set<string>();
+      const updatedSurvivorMap = new Map<string, PlannerItem>();
+      const rewireMap = new Map<string, string>();
+
+      for (const group of dupGroups) {
+        const res = resolveDuplicateScheduleGroup(group, {
+          uploadDateByPlannerId,
+          uploadDateByIdeaId,
+          uploadDateByTitle,
+          referencedPlannerIds,
+        });
+
+        try {
+          await updateDoc(doc(db, `users/${uid}/plannerItems/${res.survivor.id}`), {
+            ideaId: res.resolvedIdeaId,
+            analysisId: res.resolvedAnalysisId,
+            scheduledDate: res.resolvedDate,
+            deadlineDate: res.resolvedDeadline,
+            weekLabel: res.resolvedWeekLabel,
+            monthKey: res.resolvedMonthKey,
+            status: res.resolvedStatus,
+            notes: res.resolvedNotes,
+            updatedAt: serverTimestamp(),
+          });
+        } catch {
+          // Ignore single doc update failure during cleanup
+        }
+
+        updatedSurvivorMap.set(res.survivor.id, {
+          ...res.survivor,
+          ideaId: res.resolvedIdeaId,
+          analysisId: res.resolvedAnalysisId,
+          scheduledDate: res.resolvedDate,
+          deadlineDate: res.resolvedDeadline,
+          weekLabel: res.resolvedWeekLabel,
+          monthKey: res.resolvedMonthKey,
+          status: res.resolvedStatus,
+          notes: res.resolvedNotes,
+          updatedAt: new Date().toISOString(),
+        });
+
+        for (const dup of res.duplicatesToRemove) {
+          removedIds.add(dup.id);
+          rewireMap.set(dup.id, res.survivor.id);
+          try {
+            await deleteDoc(doc(db, `users/${uid}/plannerItems/${dup.id}`));
+          } catch {
+            // Ignore cleanup failure
+          }
+        }
+      }
+
+      if (rewireMap.size > 0) {
+        sList = await Promise.all(
+          sList.map(async (sc) => {
+            const nextPid = sc.plannerId ? rewireMap.get(sc.plannerId) : undefined;
+            if (!nextPid) return sc;
+            try {
+              await updateDoc(doc(db, `users/${uid}/scripts/${sc.id}`), {
+                plannerId: nextPid,
+                updatedAt: serverTimestamp(),
+              });
+            } catch {
+              // ignore
+            }
+            return { ...sc, plannerId: nextPid };
+          }),
+        );
+      }
+
+      pList = pList
+        .filter((item) => !removedIds.has(item.id))
+        .map((item) => updatedSurvivorMap.get(item.id) || item);
+    }
 
     setAnalyses(aList);
     setIdeas(iList);
@@ -556,6 +834,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
           setAuthReady(true);
         }
       } else {
+        clearYouTubeAccessToken();
         setWorkspace(null);
         setAnalyses([]);
         setIdeas([]);
@@ -593,6 +872,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
+    clearYouTubeAccessToken();
     await signOut(auth);
     setActiveModule('dashboard');
   }, []);
@@ -718,8 +998,10 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     ) => {
       if (!user) return;
       const path = `users/${user.uid}/ideas/${ideaId}`;
+      const previousIdea = ideas.find((item) => item.id === ideaId);
       const cleanPatch: Record<string, unknown> = { updatedAt: serverTimestamp() };
-      if (patch.title !== undefined) cleanPatch.title = clampStr(patch.title, 200);
+      const nextTitle = patch.title !== undefined ? clampStr(patch.title, 200) : undefined;
+      if (nextTitle !== undefined) cleanPatch.title = nextTitle;
       if (patch.mainTopic !== undefined) cleanPatch.mainTopic = clampStr(patch.mainTopic, 200);
       if (patch.targetAudience !== undefined) cleanPatch.targetAudience = clampStr(patch.targetAudience, 200);
       if (patch.hook !== undefined) cleanPatch.hook = clampStr(patch.hook, 1000);
@@ -741,17 +1023,66 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
               ? {
                   ...item,
                   ...patch,
+                  ...(nextTitle !== undefined ? { title: nextTitle } : {}),
                   ...(normalizedFormat !== undefined ? { format: normalizedFormat } : {}),
                   updatedAt: new Date().toISOString(),
                 }
               : item,
           ),
         );
+
+        // If the idea has no script yet, keep linked schedule title aligned when editing the idea title.
+        // Once a script exists, saveScript owns the schedule title so script renames remain authoritative.
+        const hasLinkedScript = scripts.some((s) => s.ideaId === ideaId);
+        if (nextTitle && nextTitle.trim().length > 0 && !hasLinkedScript) {
+          const prevIdeaTitleNorm = normalizeScheduleTitle(previousIdea?.title);
+          const matchedPlans = plannerItemsRef.current.filter(
+            (p) =>
+              p.ideaId === ideaId ||
+              (!p.ideaId &&
+                prevIdeaTitleNorm.length > 0 &&
+                normalizeScheduleTitle(p.title) === prevIdeaTitleNorm),
+          );
+          const updatedPlanEntries = new Map<string, Partial<PlannerItem>>();
+          for (const plan of matchedPlans) {
+            const needsTitleUpdate = plan.title.trim() !== nextTitle.trim();
+            const needsIdeaLink = !plan.ideaId;
+            if (!needsTitleUpdate && !needsIdeaLink) continue;
+            const planPatch: Record<string, unknown> = { updatedAt: serverTimestamp() };
+            const localPatch: Partial<PlannerItem> = { updatedAt: new Date().toISOString() };
+            if (needsTitleUpdate) {
+              planPatch.title = nextTitle;
+              localPatch.title = nextTitle;
+            }
+            if (needsIdeaLink) {
+              planPatch.ideaId = ideaId;
+              localPatch.ideaId = ideaId;
+            }
+            try {
+              await updateDoc(doc(db, `users/${user.uid}/plannerItems/${plan.id}`), planPatch);
+              updatedPlanEntries.set(plan.id, localPatch);
+            } catch {
+              // Ignore if linked planner item no longer exists
+            }
+          }
+          if (updatedPlanEntries.size > 0) {
+            plannerItemsRef.current = plannerItemsRef.current.map((item) => {
+              const pPatch = updatedPlanEntries.get(item.id);
+              return pPatch ? { ...item, ...pPatch } : item;
+            });
+            setPlannerItems((prev) =>
+              prev.map((item) => {
+                const pPatch = updatedPlanEntries.get(item.id);
+                return pPatch ? { ...item, ...pPatch } : item;
+              }),
+            );
+          }
+        }
       } catch (err) {
         handleFirestoreError(err, OperationType.UPDATE, path);
       }
     },
-    [user],
+    [user, ideas, scripts],
   );
 
   const deleteIdea = useCallback(
@@ -780,13 +1111,31 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const savePlannerItem = useCallback(
     async (
       payload: Omit<PlannerItem, 'id' | 'ownerId' | 'createdAt' | 'updatedAt'>,
+      options?: {
+        skipDuplicateCheck?: boolean;
+        source?: 'manual' | 'auto' | 'caption' | 'upload';
+        plannerId?: string;
+      },
     ): Promise<PlannerItem> => {
       if (!user) throw new Error('Pengguna belum masuk.');
-      const id = makeDocId('pln');
-      const path = `users/${user.uid}/plannerItems`;
-      const todayIso = new Date().toISOString().slice(0, 10);
-      const safeScheduledDate = clampStr(payload.scheduledDate, 20) || todayIso;
-      const safeDeadlineDate = clampStr(payload.deadlineDate, 20) || safeScheduledDate;
+      const source = options?.source || 'manual';
+      const hasFixedPayloadDate = isFixedScheduleDate(payload.scheduledDate);
+      const safeScheduledDate =
+        source === 'auto' && !hasFixedPayloadDate
+          ? UNSCHEDULED_DATE_SENTINEL
+          : hasFixedPayloadDate
+          ? clampStr(payload.scheduledDate, 20)
+          : UNSCHEDULED_DATE_SENTINEL;
+      const safeDeadlineDate = isFixedScheduleDate(payload.deadlineDate)
+        ? clampStr(payload.deadlineDate, 20)
+        : safeScheduledDate;
+      const safeWeekLabel = isFixedScheduleDate(safeScheduledDate)
+        ? clampStr(payload.weekLabel, 40) || computeWeekLabelFromDate(safeScheduledDate)
+        : 'Belum Ditanggali';
+      const safeMonthKey = isFixedScheduleDate(safeScheduledDate)
+        ? clampStr(payload.monthKey, 10) || safeScheduledDate.slice(0, 7)
+        : UNSCHEDULED_MONTH_KEY;
+
       const docData = {
         ownerId: user.uid,
         ideaId: clampStr(payload.ideaId, 128),
@@ -795,49 +1144,204 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         format: clampStr(payload.format, 80) || 'Video edukasi singkat',
         scheduledDate: safeScheduledDate,
         deadlineDate: safeDeadlineDate,
-        weekLabel: clampStr(payload.weekLabel, 40) || 'Minggu 1',
-        monthKey: clampStr(payload.monthKey, 10) || safeScheduledDate.slice(0, 7) || todayIso.slice(0, 7),
+        weekLabel: safeWeekLabel,
+        monthKey: safeMonthKey,
         status: normalizePlannerStatus(payload.status),
         notes: clampStr(payload.notes, 1500),
       };
 
-      try {
-        await setDoc(doc(db, path, id), {
-          ...docData,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-      } catch (err) {
-        handleFirestoreError(err, OperationType.CREATE, `${path}/${id}`);
-      }
-
-      if (docData.ideaId) {
-        const nextIdeaStatus = plannerStatusToIdeaStatus(docData.status);
+      const createNewDoc = async (): Promise<PlannerItem> => {
+        const id = makeDocId('pln');
+        const path = `users/${user.uid}/plannerItems`;
         try {
-          await updateDoc(doc(db, `users/${user.uid}/ideas/${docData.ideaId}`), {
-            status: nextIdeaStatus,
+          await setDoc(doc(db, path, id), {
+            ...docData,
+            createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           });
-          setIdeas((prev) =>
-            prev.map((item) =>
-              item.id === docData.ideaId
-                ? { ...item, status: nextIdeaStatus, updatedAt: new Date().toISOString() }
-                : item,
-            ),
-          );
-        } catch {
-          // Ignore if linked idea was already deleted
+        } catch (err) {
+          handleFirestoreError(err, OperationType.CREATE, `${path}/${id}`);
         }
+
+        if (docData.ideaId) {
+          const nextIdeaStatus = plannerStatusToIdeaStatus(docData.status);
+          try {
+            await updateDoc(doc(db, `users/${user.uid}/ideas/${docData.ideaId}`), {
+              status: nextIdeaStatus,
+              updatedAt: serverTimestamp(),
+            });
+            setIdeas((prev) =>
+              prev.map((item) =>
+                item.id === docData.ideaId
+                  ? { ...item, status: nextIdeaStatus, updatedAt: new Date().toISOString() }
+                  : item,
+              ),
+            );
+          } catch {
+            // Ignore if linked idea was already deleted
+          }
+        }
+
+        const created: PlannerItem = {
+          id,
+          ...docData,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+        plannerItemsRef.current = [created, ...plannerItemsRef.current];
+        setPlannerItems((prev) => [created, ...prev]);
+        return created;
+      };
+
+      const consolidateExistingMatches = async (
+        matches: PlannerItem[],
+        targetId: string,
+        chosenDate: string,
+      ): Promise<PlannerItem> => {
+        const survivor = matches.find((m) => m.id === targetId) || matches[0];
+        const extras = matches.filter((m) => m.id !== survivor.id);
+        const resolvedDate = isFixedScheduleDate(chosenDate)
+          ? clampStr(chosenDate, 20)
+          : isFixedScheduleDate(survivor.scheduledDate)
+          ? survivor.scheduledDate
+          : UNSCHEDULED_DATE_SENTINEL;
+        const resolvedDeadline = isFixedScheduleDate(resolvedDate)
+          ? resolvedDate
+          : UNSCHEDULED_DATE_SENTINEL;
+        const resolvedWeekLabel = computeWeekLabelFromDate(resolvedDate);
+        const resolvedMonthKey = isFixedScheduleDate(resolvedDate)
+          ? resolvedDate.slice(0, 7)
+          : UNSCHEDULED_MONTH_KEY;
+        const resolvedStatus = pickHigherPlannerStatus([
+          ...matches.map((m) => m.status),
+          docData.status,
+        ]);
+        const resolvedIdeaId =
+          survivor.ideaId || docData.ideaId || matches.map((m) => m.ideaId).find(Boolean) || '';
+        const resolvedAnalysisId =
+          survivor.analysisId ||
+          docData.analysisId ||
+          matches.map((m) => m.analysisId).find(Boolean) ||
+          '';
+
+        const mergedNotes = (() => {
+          const allNotes = [docData.notes, ...matches.map((m) => m.notes)]
+            .map((n) => (n || '').trim())
+            .filter(
+              (n) =>
+                n.length > 0 && !(isFixedScheduleDate(resolvedDate) && isAutoScheduleNote(n)),
+            );
+          return Array.from(new Set(allNotes)).join('\n').slice(0, 1500);
+        })();
+
+        const patch = {
+          scheduledDate: resolvedDate,
+          deadlineDate: resolvedDeadline,
+          weekLabel: resolvedWeekLabel,
+          monthKey: resolvedMonthKey,
+          status: resolvedStatus,
+          ideaId: resolvedIdeaId,
+          analysisId: resolvedAnalysisId,
+          notes: mergedNotes,
+        };
+
+        await updateDoc(doc(db, `users/${user.uid}/plannerItems/${survivor.id}`), {
+          ...patch,
+          updatedAt: serverTimestamp(),
+        });
+
+        for (const extra of extras) {
+          try {
+            await deleteDoc(doc(db, `users/${user.uid}/plannerItems/${extra.id}`));
+          } catch {
+            // ignore duplicate delete error
+          }
+        }
+
+        const extraIds = new Set(extras.map((e) => e.id));
+        const updated: PlannerItem = {
+          ...survivor,
+          ...patch,
+          updatedAt: new Date().toISOString(),
+        };
+        plannerItemsRef.current = plannerItemsRef.current
+          .filter((item) => !extraIds.has(item.id))
+          .map((item) => (item.id === survivor.id ? updated : item));
+        setPlannerItems((prev) =>
+          prev
+            .filter((item) => !extraIds.has(item.id))
+            .map((item) => (item.id === survivor.id ? updated : item)),
+        );
+        return updated;
+      };
+
+      // Find any existing schedules matching ideaId, plannerId, or normalized title
+      const rawMatches = findDuplicatePlannerItems(plannerItemsRef.current, {
+        ideaId: docData.ideaId,
+        title: docData.title,
+      });
+      const plannerIdMatch = options?.plannerId
+        ? plannerItemsRef.current.find((p) => p.id === options.plannerId)
+        : undefined;
+      const matches = plannerIdMatch
+        ? [plannerIdMatch, ...rawMatches.filter((m) => m.id !== plannerIdMatch.id)]
+        : rawMatches;
+
+      if (matches.length > 0) {
+        // Rule 1 & 3: Auto-schedule never creates a duplicate or overwrites an existing date
+        if (source === 'auto') {
+          return matches[0];
+        }
+
+        // Rule 2 & 3: Caption & Upload dates immediately fix/update the single schedule & purge duplicates
+        if (source === 'caption' || source === 'upload' || options?.skipDuplicateCheck) {
+          return await consolidateExistingMatches(
+            matches,
+            plannerIdMatch?.id || matches[0].id,
+            docData.scheduledDate,
+          );
+        }
+
+        // Manual save: open confirmation modal (no "Jadwalkan 2x" option)
+        return await new Promise<PlannerItem>((resolve, reject) => {
+          setDuplicateScheduleRequest({
+            existingMatches: matches,
+            proposed: {
+              ideaId: docData.ideaId,
+              analysisId: docData.analysisId,
+              title: docData.title,
+              format: docData.format,
+              scheduledDate: docData.scheduledDate,
+              deadlineDate: docData.deadlineDate,
+              weekLabel: docData.weekLabel,
+              monthKey: docData.monthKey,
+              status: docData.status,
+              notes: docData.notes,
+            },
+            onResolve: async (decision) => {
+              try {
+                if (decision.action === 'cancel') {
+                  setDuplicateScheduleRequest(null);
+                  resolve(matches[0]);
+                  return;
+                }
+                const updated = await consolidateExistingMatches(
+                  matches,
+                  decision.targetId,
+                  decision.scheduledDate,
+                );
+                setDuplicateScheduleRequest(null);
+                resolve(updated);
+              } catch (err) {
+                setDuplicateScheduleRequest(null);
+                reject(err);
+              }
+            },
+          });
+        });
       }
 
-      const created: PlannerItem = {
-        id,
-        ...docData,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      };
-      setPlannerItems((prev) => [created, ...prev]);
-      return created;
+      return await createNewDoc();
     },
     [user],
   );
@@ -866,10 +1370,14 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
 
       try {
         await updateDoc(doc(db, path), cleanPatch);
+        const updatedAtIso = new Date().toISOString();
+        plannerItemsRef.current = plannerItemsRef.current.map((item) =>
+          item.id === plannerId ? { ...item, ...patch, updatedAt: updatedAtIso } : item,
+        );
         setPlannerItems((prev) =>
           prev.map((item) =>
             item.id === plannerId
-              ? { ...item, ...patch, updatedAt: new Date().toISOString() }
+              ? { ...item, ...patch, updatedAt: updatedAtIso }
               : item,
           ),
         );
@@ -907,6 +1415,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       try {
         await deleteDoc(doc(db, path));
         const remaining = plannerItems.filter((item) => item.id !== plannerId);
+        plannerItemsRef.current = remaining;
         setPlannerItems(remaining);
 
         const normalizedPlanTitle = (existingItem?.title || '').trim().toLowerCase();
@@ -982,9 +1491,11 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         latestVersionNumber: Math.min(Math.max(Number(payload.latestVersionNumber) || 1, 1), 1000),
       };
 
+      const previousScript = existingId ? scripts.find((s) => s.id === existingId) : undefined;
+      const linkedIdea = docData.ideaId ? ideas.find((i) => i.id === docData.ideaId) : undefined;
+
       const syncIdeaAndPlanner = async () => {
         if (docData.ideaId) {
-          const linkedIdea = ideas.find((i) => i.id === docData.ideaId);
           if (linkedIdea && linkedIdea.status !== 'completed' && linkedIdea.status !== 'in_production') {
             try {
               await updateDoc(doc(db, `users/${user.uid}/ideas/${docData.ideaId}`), {
@@ -1004,31 +1515,62 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
           }
         }
 
-        const linkedPlan = plannerItems.find(
-          (p) =>
-            (docData.plannerId && p.id === docData.plannerId) ||
-            (docData.ideaId && p.ideaId === docData.ideaId),
-        );
-        if (
-          linkedPlan &&
-          docData.narrationText.trim().length > 0 &&
-          (linkedPlan.status === 'Backlog' || linkedPlan.status === 'Terjadwal')
-        ) {
+        const matchedPlans = findLinkedPlannerItemsForScript(plannerItemsRef.current, {
+          plannerId: docData.plannerId,
+          previousPlannerId: previousScript?.plannerId,
+          ideaId: docData.ideaId,
+          previousScriptTitle: previousScript?.title,
+          linkedIdeaTitle: linkedIdea?.title,
+        });
+
+        const updatedPlanEntries = new Map<string, Partial<PlannerItem>>();
+        for (const linkedPlan of matchedPlans) {
+          const needsTitleUpdate = linkedPlan.title.trim() !== docData.title.trim();
+          const needsStatusUpdate =
+            docData.narrationText.trim().length > 0 &&
+            (linkedPlan.status === 'Backlog' || linkedPlan.status === 'Terjadwal');
+          const needsIdeaLink = !linkedPlan.ideaId && Boolean(docData.ideaId);
+
+          if (!needsTitleUpdate && !needsStatusUpdate && !needsIdeaLink) continue;
+
+          const planPatch: Record<string, unknown> = {
+            updatedAt: serverTimestamp(),
+          };
+          const localPatch: Partial<PlannerItem> = {
+            updatedAt: new Date().toISOString(),
+          };
+          if (needsTitleUpdate) {
+            planPatch.title = docData.title;
+            localPatch.title = docData.title;
+          }
+          if (needsStatusUpdate) {
+            planPatch.status = 'Penulisan Naskah';
+            localPatch.status = 'Penulisan Naskah';
+          }
+          if (needsIdeaLink) {
+            planPatch.ideaId = docData.ideaId;
+            localPatch.ideaId = docData.ideaId;
+          }
+
           try {
-            await updateDoc(doc(db, `users/${user.uid}/plannerItems/${linkedPlan.id}`), {
-              status: 'Penulisan Naskah',
-              updatedAt: serverTimestamp(),
-            });
-            setPlannerItems((prev) =>
-              prev.map((item) =>
-                item.id === linkedPlan.id
-                  ? { ...item, status: 'Penulisan Naskah', updatedAt: new Date().toISOString() }
-                  : item,
-              ),
-            );
+            await updateDoc(doc(db, `users/${user.uid}/plannerItems/${linkedPlan.id}`), planPatch);
+            updatedPlanEntries.set(linkedPlan.id, localPatch);
           } catch {
             // Ignore if linked planner item no longer exists
           }
+        }
+
+        if (updatedPlanEntries.size > 0) {
+          plannerItemsRef.current = plannerItemsRef.current.map((item) => {
+            const pPatch = updatedPlanEntries.get(item.id);
+            return pPatch ? { ...item, ...pPatch } : item;
+          });
+          setPlannerItems((prev) =>
+            prev.map((item) => {
+              const pPatch = updatedPlanEntries.get(item.id);
+              return pPatch ? { ...item, ...pPatch } : item;
+            }),
+          );
         }
       };
 
@@ -1074,7 +1616,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       await syncIdeaAndPlanner();
       return created;
     },
-    [user, ideas, plannerItems],
+    [user, ideas, scripts],
   );
 
   const saveScriptVersion = useCallback(
@@ -1319,6 +1861,10 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     toggleTheme,
     englishLibraryEnabled,
     setEnglishLibraryEnabled,
+    curiosityLibraryEnabled,
+    setCuriosityLibraryEnabled,
+    cpnsLibraryEnabled,
+    setCpnsLibraryEnabled,
     analyses,
     ideas,
     plannerItems,
@@ -1331,15 +1877,22 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     setSelectedIdeaForScript,
     selectedEnglishTopicForScript,
     setSelectedEnglishTopicForScript,
+    selectedCuriosityTopicForScript,
+    setSelectedCuriosityTopicForScript,
+    selectedCpnsTopicForScript,
+    setSelectedCpnsTopicForScript,
     selectedScriptForVoice,
     setSelectedScriptForVoice,
     selectedScriptToEdit,
     setSelectedScriptToEdit,
     selectedPlanForCaption,
     setSelectedPlanForCaption,
+    pendingSocialConnect,
+    setPendingSocialConnect,
     deleteConfirmRequest,
     clearDeleteConfirm,
     requestDeleteConfirm,
+    duplicateScheduleRequest,
     loginWithGoogle,
     logout,
     refreshWorkspaceData,

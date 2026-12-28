@@ -18,6 +18,17 @@ export const storage = getStorage(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
+export const YOUTUBE_SCOPES = [
+  'https://www.googleapis.com/auth/youtube.readonly',
+  'https://www.googleapis.com/auth/yt-analytics.readonly',
+] as const;
+
+export const youtubeProvider = new GoogleAuthProvider();
+for (const scope of YOUTUBE_SCOPES) {
+  youtubeProvider.addScope(scope);
+}
+youtubeProvider.setCustomParameters({ prompt: 'consent' });
+
 export enum OperationType {
   CREATE = 'create',
   UPDATE = 'update',

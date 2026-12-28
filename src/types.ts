@@ -41,7 +41,10 @@ export type ModuleKey =
   | 'analisis'
   | 'bank-ide'
   | 'caption'
+  | 'publishing'
   | 'planner'
+  | 'performa'
+  | 'growth-strategist'
   | 'naskah'
   | 'voice'
   | 'library'
@@ -197,12 +200,33 @@ export interface GeneratedAnalysisDraft {
   videoOpportunities: string[];
 }
 
+export interface HookOption {
+  style: string;
+  text: string;
+}
+
+export const CONTENT_STYLES: string[] = [
+  'Kuis & Tebak Cepat',
+  'Tutorial / Whiteboard',
+  'Eksperimen / Demo Nyata',
+  'Roleplay / Dialog 2 Karakter',
+  'Mitos vs Fakta / Komparasi',
+  'Listicle / Top 3–5 Poin',
+  'Bedah Kasus / Q&A',
+  'Infografis Teks + Musik',
+  'Lagu / Chant Hafalan',
+  'Narasi Cerita Visual',
+];
+
 export interface GeneratedIdeaDraft {
   title: string;
   shortTitleOptions?: string[];
   mainTopic: string;
   targetAudience: string;
   hook: string;
+  hookType?: string;
+  hookOptions?: HookOption[];
+  contentStyle?: string;
   angle: string;
   summary: string;
   keyMessage: string;
@@ -283,6 +307,115 @@ export interface IdeaAutoScheduleSuggestion {
   weekLabel: string;
   monthKey: string;
   reason: string;
+}
+
+export type GrowthPeriodFilter = '7d' | '30d' | '90d' | 'all';
+
+export interface CrossPlatformOpportunityItem {
+  fromPlatform: string;
+  toPlatform: string;
+  angle: string;
+  reason: string;
+}
+
+export interface ContentDoctorAuditItem {
+  contentTitle: string;
+  platform: string;
+  diagnosticIssue: string;
+  hookFix: string;
+  narrativeAndDurationFix: string;
+  ctaAndVisualFix: string;
+  priority: 'Tinggi' | 'Sedang' | 'Rendah';
+}
+
+export interface GrowthPriorityItem {
+  priorityRank: number;
+  focusArea: string;
+  whyItMatters: string;
+  expectedSignal: string;
+}
+
+export interface GrowthPlan7DayItem {
+  dayRange: string;
+  action: string;
+  deliverable: string;
+  successMetric: string;
+}
+
+export interface GrowthPlan30DayItem {
+  weekLabel: string;
+  focus: string;
+  actionPlan: string;
+  targetKpi: string;
+}
+
+export interface NextContentPredictionItem {
+  mainTopic: string;
+  recommendedPlatform: 'YouTube Shorts' | 'Instagram Reels' | 'TikTok';
+  format: string;
+  estimatedDuration: string;
+  titleOptions: string[];
+  hookOptions: string[];
+  contentOutline: string;
+  visualDirection: string;
+  whyPredictedToPerform: string;
+  basisEvidence: string;
+}
+
+export interface GrowthStrategistReport {
+  generatedAt: string;
+  period: GrowthPeriodFilter;
+  performanceAnalyst: {
+    executiveSummary: string;
+    periodComparison: string;
+    bestPerformersSummary: string;
+    lowestPerformersSummary: string;
+    winningPatterns: string[];
+    engagementAndReachTakeaway: string;
+  };
+  trafficFinder: {
+    viewsOpportunitySummary: string;
+    highReachThemes: string[];
+    shareSavePatterns: string;
+    trafficDropFactors: string[];
+    crossPlatformOpportunities: CrossPlatformOpportunityItem[];
+  };
+  contentDoctor: {
+    overallHookDiagnosis: string;
+    narrativeAndPacingDiagnosis: string;
+    ctaAndVisualDiagnosis: string;
+    contentAudits: ContentDoctorAuditItem[];
+  };
+  growthAdvisor: {
+    strategicDirection: string;
+    postingCadenceAndTiming: string;
+    formatVariations: string[];
+    improvementPriorities: GrowthPriorityItem[];
+    plan7Days: GrowthPlan7DayItem[];
+    plan30Days: GrowthPlan30DayItem[];
+  };
+  nextContentPredictor: {
+    rationaleSummary: string;
+    predictions: NextContentPredictionItem[];
+  };
+}
+
+export interface GrowthChatStructuredAnswer {
+  dataFindings: string[];
+  interpretation: string;
+  possibleFactors: string[];
+  concreteRecommendations: string[];
+  actionPriorities: string[];
+  successIndicators: string[];
+  correlationNote: string;
+}
+
+export interface GrowthChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+  createdAt: string;
+  structured?: GrowthChatStructuredAnswer;
 }
 
 

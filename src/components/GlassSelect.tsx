@@ -97,8 +97,9 @@ export function GlassSelect({
     if (!open) return;
 
     const handlePointerDown = (e: MouseEvent) => {
-      const target = e.target as Node;
+      const target = e.target;
       if (
+        !(target instanceof Node) ||
         triggerRef.current?.contains(target) ||
         menuRef.current?.contains(target)
       ) {
@@ -115,7 +116,7 @@ export function GlassSelect({
     };
 
     const handleScrollOrResize = (e: Event) => {
-      if (e.target && menuRef.current?.contains(e.target as Node)) {
+      if (e.target instanceof Node && menuRef.current?.contains(e.target)) {
         return;
       }
       updatePosition();
@@ -152,8 +153,8 @@ export function GlassSelect({
         className={`${
           isBadgeVariant
             ? `${selectedOption?.badgeClass || ''} transition-colors duration-150`
-            : 'glass-input hover:bg-white/80 dark:hover:bg-slate-800/80 transition-colors duration-150'
-        } flex items-center justify-between gap-2 text-left cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-sky-300/65 ${className}`}
+            : 'glass-input hover:bg-[#F5FAFA] dark:hover:bg-[#22323A] transition-colors duration-150'
+        } flex items-center justify-between gap-2 text-left cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-[#0F7682]/30 dark:focus:ring-[#25A4B2]/35 ${className}`}
       >
         <span className="flex items-center gap-1.5 min-w-0 flex-1">
           {isDarkBadge ? (
@@ -170,27 +171,27 @@ export function GlassSelect({
             className={`${
               isBadgeVariant
                 ? isDarkBadge
-                  ? 'truncate text-white font-bold'
-                  : 'truncate text-current font-bold'
+                  ? 'truncate text-white font-semibold'
+                  : 'truncate text-current font-semibold'
                 : selectedOption
-                ? 'whitespace-normal break-words leading-snug text-slate-900 dark:text-slate-100'
-                : 'truncate text-slate-500 dark:text-slate-400'
+                ? 'whitespace-normal break-words leading-snug text-[#1B2B31] dark:text-[#EAF2F4]'
+                : 'truncate text-[#587078] dark:text-[#98AEB6]'
             }`}
           >
             {selectedOption ? selectedOption.label : placeholder}
           </span>
         </span>
         <ChevronDown
-          className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${
+          className={`w-3.5 h-3.5 shrink-0 transition-transform duration-150 ${
             open
               ? isDarkBadge
                 ? 'rotate-180 text-white'
-                : 'rotate-180 text-sky-600 dark:text-sky-400'
+                : 'rotate-180 text-[#0F7682] dark:text-[#25A4B2]'
               : isDarkBadge
               ? 'text-white/90'
               : isBadgeVariant
               ? 'text-current opacity-75'
-              : 'text-slate-500 dark:text-slate-400'
+              : 'text-[#587078] dark:text-[#98AEB6]'
           }`}
         />
       </button>
@@ -212,7 +213,7 @@ export function GlassSelect({
               width: 'max-content',
               maxWidth: 'calc(100vw - 24px)',
             }}
-            className="glass-menu animate-panel-enter rounded-[20px] p-1.5 z-[120] max-h-64 overflow-y-auto overflow-x-auto"
+            className="glass-menu animate-panel-enter rounded-xl p-1 z-[120] max-h-64 overflow-y-auto overflow-x-auto"
           >
             <div className="space-y-0.5 min-w-max">
               {normalized.map((opt) => {
@@ -229,20 +230,18 @@ export function GlassSelect({
                       onChange(opt.value);
                       setOpen(false);
                     }}
-                    className={`group w-full flex items-center justify-between gap-3 px-3 py-2 rounded-[14px] text-left text-xs whitespace-nowrap focus-visible:outline-none ${
+                    className={`group w-full flex items-center justify-between gap-3 px-3 py-2 min-h-[38px] rounded-lg text-left text-xs whitespace-nowrap focus-visible:outline-none ${
                       opt.disabled
-                        ? 'border border-transparent opacity-50 cursor-not-allowed text-slate-400 dark:text-slate-500 font-medium'
+                        ? 'border border-transparent opacity-50 cursor-not-allowed text-[#587078] dark:text-[#98AEB6] font-medium'
                         : isSelected
-                        ? 'glass-option-active text-sky-950 dark:text-sky-100 font-bold cursor-pointer'
-                        : 'glass-option text-slate-800 dark:text-slate-200 font-medium cursor-pointer hover:text-sky-950 dark:hover:text-white'
+                        ? 'glass-option-active text-[#1B2B31] dark:text-[#EAF2F4] font-medium cursor-pointer'
+                        : 'glass-option text-[#1B2B31] dark:text-[#EAF2F4] font-normal cursor-pointer'
                     }`}
                   >
                     <span className="flex items-center gap-2 shrink-0">
                       {opt.dotClass && (
                         <span
-                          className={`w-2 h-2 rounded-full shrink-0 transition-transform duration-150 ${
-                            opt.disabled ? '' : 'group-hover:scale-125'
-                          } ${opt.dotClass}`}
+                          className={`w-2 h-2 rounded-full shrink-0 ${opt.dotClass}`}
                           aria-hidden="true"
                         />
                       )}
@@ -254,19 +253,17 @@ export function GlassSelect({
                       <span className="flex items-center gap-1.5 shrink-0">
                         {opt.badgeText && (
                           <span
-                            className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap transition-all duration-150 ${
-                              opt.disabled ? '' : 'group-hover:brightness-105'
-                            } ${
+                            className={`px-1.5 py-0.5 rounded text-[10px] font-medium whitespace-nowrap ${
                               opt.badgeClass ||
                               (opt.disabled
-                                ? 'bg-slate-200/80 dark:bg-slate-700/80 text-slate-600 dark:text-slate-300'
-                                : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300')
+                                ? 'bg-[#F0F2F5] dark:bg-[#22323A] text-[#587078] dark:text-[#98AEB6]'
+                                : 'bg-[#F1F8F5] dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300')
                             }`}
                           >
                             {opt.badgeText}
                           </span>
                         )}
-                        {isSelected && <Check className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" />}
+                        {isSelected && <Check className="w-3.5 h-3.5 text-[#0F7682] dark:text-[#25A4B2] shrink-0" />}
                       </span>
                     )}
                   </button>
@@ -351,8 +348,9 @@ export function GlassCombobox({
     if (!open) return;
 
     const handlePointerDown = (e: MouseEvent) => {
-      const target = e.target as Node;
+      const target = e.target;
       if (
+        !(target instanceof Node) ||
         containerRef.current?.contains(target) ||
         menuRef.current?.contains(target)
       ) {
@@ -368,7 +366,7 @@ export function GlassCombobox({
     };
 
     const handleScrollOrResize = (e: Event) => {
-      if (e.target && menuRef.current?.contains(e.target as Node)) {
+      if (e.target instanceof Node && menuRef.current?.contains(e.target)) {
         return;
       }
       updatePosition();
@@ -398,17 +396,17 @@ export function GlassCombobox({
           aria-label={ariaLabel}
           aria-expanded={open}
           aria-controls={listboxId}
-          className={`glass-input w-full pl-3.5 pr-9 py-2 text-sm rounded-2xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-300/65 ${className}`}
+          className={`glass-input w-full pl-3.5 pr-9 py-2 text-sm rounded-lg text-[#1B2B31] dark:text-[#EAF2F4] placeholder:text-[#587078] dark:placeholder:text-[#98AEB6] focus:outline-none focus:ring-2 focus:ring-[#0F7682]/30 dark:focus:ring-[#25A4B2]/35 ${className}`}
         />
         <button
           type="button"
           onClick={() => setOpen((prev) => !prev)}
           aria-label={ariaLabel ? `Daftar pilihan ${ariaLabel}` : 'Daftar pilihan'}
-          className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 cursor-pointer"
+          className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-[#587078] dark:text-[#98AEB6] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4] cursor-pointer"
         >
           <ChevronDown
             className={`w-3.5 h-3.5 transition-transform duration-150 ${
-              open ? 'rotate-180 text-sky-600 dark:text-sky-400' : ''
+              open ? 'rotate-180 text-[#0F7682] dark:text-[#25A4B2]' : ''
             }`}
           />
         </button>
@@ -431,7 +429,7 @@ export function GlassCombobox({
               width: 'max-content',
               maxWidth: 'calc(100vw - 24px)',
             }}
-            className="glass-menu animate-panel-enter rounded-[20px] p-1.5 z-[120] max-h-60 overflow-y-auto overflow-x-auto"
+            className="glass-menu animate-panel-enter rounded-xl p-1 z-[120] max-h-60 overflow-y-auto overflow-x-auto"
           >
             <div className="space-y-0.5 min-w-max">
               {options.map((opt) => {
@@ -447,14 +445,14 @@ export function GlassCombobox({
                       onChange(opt);
                       setOpen(false);
                     }}
-                    className={`w-full flex items-center justify-between gap-3 px-3 py-2 rounded-[14px] text-left text-xs whitespace-nowrap cursor-pointer focus-visible:outline-none ${
+                    className={`w-full flex items-center justify-between gap-3 px-3 py-2 min-h-[38px] rounded-lg text-left text-xs whitespace-nowrap cursor-pointer focus-visible:outline-none ${
                       isSelected
-                        ? 'glass-option-active text-sky-950 dark:text-sky-100 font-bold'
-                        : 'glass-option text-slate-800 dark:text-slate-200 font-medium hover:text-sky-950 dark:hover:text-white'
+                        ? 'glass-option-active text-[#1B2B31] dark:text-[#EAF2F4] font-medium'
+                        : 'glass-option text-[#1B2B31] dark:text-[#EAF2F4] font-normal'
                     }`}
                   >
                     <span className="whitespace-nowrap leading-snug">{opt}</span>
-                    {isSelected && <Check className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" />}
+                    {isSelected && <Check className="w-3.5 h-3.5 text-[#0F7682] dark:text-[#25A4B2] shrink-0" />}
                   </button>
                 );
               })}

@@ -1,13 +1,91 @@
 import 'dotenv/config';
 import express, { type NextFunction, type Request, type Response } from 'express';
+import cookieParser from 'cookie-parser';
+import crypto from 'node:crypto';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { GoogleGenAI, Type } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import { getApp, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { createServer as createViteServer } from 'vite';
+import {
+  consumeTikTokOAuthState,
+  createTikTokOAuthState,
+  deleteTikTokSession,
+  exchangeTikTokCode,
+  fetchTikTokDashboardForSession,
+  formatTikTokOAuthError,
+  getTikTokRedirectUri,
+  getTikTokRequestedScope,
+  getTikTokSession,
+  isAllowedRequestOrigin,
+  isTikTokConfigured,
+  renderOAuthCallbackHtml,
+  saveTikTokSession,
+  TIKTOK_AUTHORIZE_URL,
+  TIKTOK_SESSION_COOKIE_NAME,
+  TIKTOK_STATE_COOKIE_NAME,
+} from './server/tiktokOAuth.ts';
+import {
+  consumeInstagramOAuthState,
+  createInstagramOAuthState,
+  deleteInstagramSession,
+  exchangeInstagramCode,
+  FACEBOOK_AUTHORIZE_URL,
+  fetchInstagramDashboardForSession,
+  getFacebookInstagramRequestedScope,
+  getInstagramRedirectUri,
+  getInstagramSession,
+  hasInstagramPendingState,
+  INSTAGRAM_AUTHORIZE_URL,
+  INSTAGRAM_SCOPE,
+  INSTAGRAM_SESSION_COOKIE_NAME,
+  INSTAGRAM_STATE_COOKIE_NAME,
+  type InstagramAuthMode,
+  isInstagramConfigured,
+  renderInstagramCallbackHtml,
+  saveInstagramSession,
+} from './server/instagramOAuth.ts';
+import {
+  consumeYouTubeOAuthState,
+  createYouTubeOAuthState,
+  deleteYouTubeSession,
+  exchangeYouTubeCode,
+  fetchYouTubeDashboardForSession,
+  getYouTubeRedirectUri,
+  getYouTubeSession,
+  hasYouTubePendingState,
+  isYouTubeOAuthConfigured,
+  renderYouTubeCallbackHtml,
+  saveYouTubeSession,
+  YOUTUBE_AUTHORIZE_URL,
+  YOUTUBE_SCOPE,
+  YOUTUBE_SESSION_COOKIE_NAME,
+  YOUTUBE_STATE_COOKIE_NAME,
+} from './server/youtubeOAuth.ts';
+import { PERSISTENT_COOKIE_MAX_AGE_MS } from './server/oauthSessionStore.ts';
+import {
+  buildPublishingCapabilities,
+  checkDirectUploadEligibility,
+  isValidPublishingPlatform,
+} from './server/publishingCapabilities.ts';
 
+import {
+  generateGrowthStrategistAnalysis,
+  generateGrowthStrategistChatAnswer,
+} from './server/growthStrategistAi.ts';
+import {
+  generateCuriosityIdeation,
+  type CuriosityIdeationMode,
+  type CuriosityPillarId,
+} from './server/curiosityIdeationAi.ts';
+import {
+  generateCpnsIdeation,
+  type CpnsIdeationMode,
+  type CpnsPillarId,
+  type CpnsVideoFormatId,
+} from './server/cpnsIdeationAi.ts';
 import {
   defaultLogGeminiEvent,
   executeWithGeminiResilience,
@@ -72,9 +150,23 @@ const ALLOWED_TEXT_MODELS = new Set([
 const ALLOWED_TTS_MODELS = new Set(['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts']);
 const ALLOWED_VOICES = new Set(['Kore', 'Puck', 'Charon', 'Fenrir', 'Zephyr']);
 
-// Mencegah permintaan ganda bersamaan dari klik berulang pada operasi yang sama per pengguna
-const inFlightRequests = new Set<string>();
+// Mencegah permintaan ganda bersamaan dari klik berulang pada operasi yang sama per pengguna (dengan TTL pengaman)
+const IN_FLIGHT_LOCK_TTL_MS = 120 * 1000;
+const inFlightRequests = new Map<string, number>();
 let searchGroundingCooldownUntil = 0;
+
+function acquireInFlightLock(lockKey: string): boolean {
+  const existingAt = inFlightRequests.get(lockKey);
+  if (existingAt && Date.now() - existingAt < IN_FLIGHT_LOCK_TTL_MS) {
+    return false;
+  }
+  inFlightRequests.set(lockKey, Date.now());
+  return true;
+}
+
+function releaseInFlightLock(lockKey: string): void {
+  inFlightRequests.delete(lockKey);
+}
 
 interface AuthenticatedRequest extends Request {
   authUser?: {
@@ -136,6 +228,13 @@ function getSafeTtsModel(requested?: unknown): string {
   return 'gemini-3.8-flash-tts';
 }
 
+function getFastThinkingConfig(modelName: string) {
+  if (modelName === 'gemini-4-hydrogen') {
+    return { thinkingLevel: ThinkingLevel.LOW };
+  }
+  return undefined;
+}
+
 function safeParseAiJson<T extends Record<string, unknown>>(rawText: string | undefined, fallback: T): T {
   const cleaned = (rawText ?? '')
     .trim()
@@ -163,9 +262,24 @@ function mapGeminiError(
     };
   }
 
+  if (err instanceof Error && err.name === 'AbortError') {
+    return {
+      status: 499,
+      message: 'Permintaan dibatalkan.',
+      retryable: false,
+    };
+  }
+
   const status = extractHttpStatus(err);
   const safeMsg = sanitizeErrorMessage(err);
 
+  if (status === 504) {
+    return {
+      status: 504,
+      message: 'Server AI membutuhkan waktu terlalu lama untuk merespons. Silakan coba kembali.',
+      retryable: true,
+    };
+  }
   if (status === 503) {
     return {
       status: 503,
@@ -218,12 +332,24 @@ function mapGeminiError(
   };
 }
 
-function createAiResponder(req: Request, res: Response) {
+function createAiResponder(req: Request, res: Response, lockKey?: string) {
+  req.setTimeout?.(0);
+  res.setTimeout?.(0);
   const wantsNdjson = Boolean(req.headers.accept?.includes('application/x-ndjson'));
+  const abortController = new AbortController();
   let streamStarted = false;
+  let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
+  let lastProgressMessage = 'Menghubungkan ke AI...';
+
+  const stopHeartbeat = () => {
+    if (heartbeatTimer) {
+      clearInterval(heartbeatTimer);
+      heartbeatTimer = null;
+    }
+  };
 
   const ensureStreamHeaders = () => {
-    if (wantsNdjson && !streamStarted && !res.headersSent) {
+    if (wantsNdjson && !streamStarted && !res.headersSent && !res.writableEnded) {
       streamStarted = true;
       res.status(200);
       res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
@@ -233,22 +359,73 @@ function createAiResponder(req: Request, res: Response) {
     }
   };
 
+  const writeNdjsonLine = (payload: unknown) => {
+    if (res.writableEnded || res.destroyed) return;
+    ensureStreamHeaders();
+    if (!res.writableEnded && !res.destroyed) {
+      res.write(`${JSON.stringify(payload)}\n`);
+    }
+  };
+
+  res.on('close', () => {
+    stopHeartbeat();
+    if (!res.writableEnded) {
+      const abortErr = new Error('Koneksi klien terputus sebelum selesai.');
+      abortErr.name = 'AbortError';
+      abortController.abort(abortErr);
+    }
+    if (lockKey) {
+      releaseInFlightLock(lockKey);
+    }
+  });
+
   return {
-    sendProgress(event: GeminiProgressEvent) {
+    signal: abortController.signal,
+    startHeartbeat(initialMessage: string) {
+      lastProgressMessage = initialMessage;
       if (!wantsNdjson) return;
-      ensureStreamHeaders();
-      res.write(`${JSON.stringify(event)}\n`);
+      writeNdjsonLine({
+        type: 'status',
+        message: initialMessage,
+        attempt: 1,
+        maxRetries: 2,
+        model: 'auto',
+      });
+      stopHeartbeat();
+      heartbeatTimer = setInterval(() => {
+        if (res.writableEnded || res.destroyed || abortController.signal.aborted) {
+          stopHeartbeat();
+          return;
+        }
+        writeNdjsonLine({
+          type: 'status',
+          message: lastProgressMessage,
+          attempt: 1,
+          maxRetries: 2,
+          model: 'auto',
+        });
+      }, 6000);
+    },
+    sendProgress(event: GeminiProgressEvent) {
+      if (event.message) {
+        lastProgressMessage = event.message;
+      }
+      if (!wantsNdjson) return;
+      writeNdjsonLine(event);
     },
     sendResult(data: unknown) {
+      stopHeartbeat();
+      if (res.writableEnded || res.destroyed) return;
       if (wantsNdjson) {
-        ensureStreamHeaders();
-        res.write(`${JSON.stringify({ type: 'result', data })}\n`);
+        writeNdjsonLine({ type: 'result', data });
         res.end();
         return;
       }
       res.json(data);
     },
     sendError(status: number, message: string, retryable = true) {
+      stopHeartbeat();
+      if (res.writableEnded || res.destroyed) return;
       if (wantsNdjson && streamStarted) {
         res.write(`${JSON.stringify({ type: 'error', status, error: message, retryable })}\n`);
         res.end();
@@ -338,22 +515,482 @@ async function startServer() {
   const app = express();
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '20mb' }));
+  app.use(cookieParser());
+
+  const TIKTOK_SESSION_COOKIE_BASE = {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'none' as const,
+    path: '/',
+  };
+
+  const TIKTOK_STATE_COOKIE_BASE = {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'none' as const,
+    path: '/auth/callback',
+  };
 
   app.get('/api/health', (_req: Request, res: Response) => {
     res.json({ ok: true, service: 'EDUCONTENT STUDIO' });
+  });
+
+  // --- TikTok OAuth 2.0 (Login Kit v2 + optional Display API v2) ---
+  app.get('/api/tiktok/status', (req: Request, res: Response) => {
+    const sid = req.cookies?.[TIKTOK_SESSION_COOKIE_NAME] as string | undefined;
+    const session = getTikTokSession(sid);
+    if (session && sid) {
+      res.cookie(TIKTOK_SESSION_COOKIE_NAME, sid, {
+        ...TIKTOK_SESSION_COOKIE_BASE,
+        maxAge: PERSISTENT_COOKIE_MAX_AGE_MS,
+      });
+    }
+    res.json({
+      configured: isTikTokConfigured(),
+      connected: Boolean(session),
+      grantedScopes: session?.grantedScopes || [],
+      hasDisplayApiScopes: Boolean(
+        session?.grantedScopes.includes('user.info.stats') ||
+          session?.grantedScopes.includes('video.list'),
+      ),
+    });
+  });
+
+  app.get('/api/tiktok/auth/url', (req: Request, res: Response) => {
+    const clientKey = process.env['TIKTOK_CLIENT_KEY']?.trim();
+    if (!clientKey || !process.env['TIKTOK_CLIENT_SECRET']?.trim()) {
+      res.status(400).json({
+        error:
+          'TIKTOK_CLIENT_KEY dan TIKTOK_CLIENT_SECRET belum diisi di Settings > Secrets.',
+      });
+      return;
+    }
+
+    const includeDisplayApi = req.query['includeDisplayApi'] === '1';
+    const requestedScope = getTikTokRequestedScope(includeDisplayApi);
+    const { state, nonce } = createTikTokOAuthState();
+    res.cookie(TIKTOK_STATE_COOKIE_NAME, nonce, {
+      ...TIKTOK_STATE_COOKIE_BASE,
+      maxAge: 10 * 60 * 1000,
+    });
+
+    const params = new URLSearchParams({
+      client_key: clientKey,
+      redirect_uri: getTikTokRedirectUri(),
+      response_type: 'code',
+      scope: requestedScope,
+      state,
+    });
+    res.json({ url: `${TIKTOK_AUTHORIZE_URL}?${params.toString()}` });
+  });
+
+  // Register BOTH /auth/callback and /auth/callback/ so trailing slash differences never 404.
+  // Dispatches cleanly between Instagram and TikTok based on single-use pending state.
+  app.get(['/auth/callback', '/auth/callback/'], async (req: Request, res: Response) => {
+    const error = typeof req.query['error'] === 'string' ? req.query['error'] : undefined;
+    const errorDescription =
+      typeof req.query['error_description'] === 'string'
+        ? req.query['error_description']
+        : undefined;
+    const code = typeof req.query['code'] === 'string' ? req.query['code'] : undefined;
+    const state = typeof req.query['state'] === 'string' ? req.query['state'] : undefined;
+
+    const isYouTubeCallback = hasYouTubePendingState(state);
+
+    if (isYouTubeCallback) {
+      const ytStateNonce = req.cookies?.[YOUTUBE_STATE_COOKIE_NAME] as string | undefined;
+      res.clearCookie(YOUTUBE_STATE_COOKIE_NAME, TIKTOK_STATE_COOKIE_BASE);
+
+      const consumedYt = consumeYouTubeOAuthState(state, ytStateNonce);
+      if (error || !code || !consumedYt.valid || !consumedYt.codeVerifier) {
+        res
+          .status(400)
+          .type('html')
+          .send(
+            renderYouTubeCallbackHtml(
+              false,
+              errorDescription || error || 'Validasi keamanan OAuth YouTube gagal atau kedaluwarsa.',
+            ),
+          );
+        return;
+      }
+
+      try {
+        const exchanged = await exchangeYouTubeCode(code, consumedYt.codeVerifier);
+        const sessionId = crypto.randomBytes(32).toString('hex');
+        saveYouTubeSession(
+          sessionId,
+          exchanged.accessToken,
+          exchanged.refreshToken,
+          exchanged.expiresInSec,
+        );
+        res.cookie(YOUTUBE_SESSION_COOKIE_NAME, sessionId, {
+          ...TIKTOK_SESSION_COOKIE_BASE,
+          maxAge: PERSISTENT_COOKIE_MAX_AGE_MS,
+        });
+        res.type('html').send(renderYouTubeCallbackHtml(true));
+      } catch (err) {
+        console.error('YouTube OAuth callback error:', err);
+        res
+          .status(500)
+          .type('html')
+          .send(
+            renderYouTubeCallbackHtml(
+              false,
+              err instanceof Error ? err.message : 'Gagal menukar token YouTube.',
+            ),
+          );
+      }
+      return;
+    }
+
+    const isInstagramCallback = hasInstagramPendingState(state);
+
+    if (isInstagramCallback) {
+      const igStateNonce = req.cookies?.[INSTAGRAM_STATE_COOKIE_NAME] as string | undefined;
+      res.clearCookie(INSTAGRAM_STATE_COOKIE_NAME, TIKTOK_STATE_COOKIE_BASE);
+
+      const consumed = consumeInstagramOAuthState(state, igStateNonce);
+      if (error || !code || !consumed.valid) {
+        res
+          .status(400)
+          .type('html')
+          .send(
+            renderInstagramCallbackHtml(
+              false,
+              errorDescription || error || 'Validasi keamanan OAuth Instagram gagal atau kedaluwarsa.',
+            ),
+          );
+        return;
+      }
+
+      try {
+        const exchanged = await exchangeInstagramCode(code, consumed.mode);
+        const sessionId = crypto.randomBytes(32).toString('hex');
+        saveInstagramSession(
+          sessionId,
+          exchanged.accessToken,
+          exchanged.userId,
+          exchanged.expiresInSec,
+          exchanged.mode,
+        );
+        res.cookie(INSTAGRAM_SESSION_COOKIE_NAME, sessionId, {
+          ...TIKTOK_SESSION_COOKIE_BASE,
+          maxAge: PERSISTENT_COOKIE_MAX_AGE_MS,
+        });
+        res.type('html').send(renderInstagramCallbackHtml(true));
+      } catch (err) {
+        console.error('Instagram OAuth callback error:', err);
+        res
+          .status(500)
+          .type('html')
+          .send(
+            renderInstagramCallbackHtml(
+              false,
+              err instanceof Error ? err.message : 'Gagal menukar token Instagram.',
+            ),
+          );
+      }
+      return;
+    }
+
+    const stateNonce = req.cookies?.[TIKTOK_STATE_COOKIE_NAME] as string | undefined;
+
+    res.clearCookie(TIKTOK_STATE_COOKIE_NAME, TIKTOK_STATE_COOKIE_BASE);
+
+    const stateValid = consumeTikTokOAuthState(state, stateNonce);
+    if (error || !code || !stateValid) {
+      res
+        .status(400)
+        .type('html')
+        .send(
+          renderOAuthCallbackHtml(
+            false,
+            formatTikTokOAuthError(error, errorDescription),
+          ),
+        );
+      return;
+    }
+
+    try {
+      const exchanged = await exchangeTikTokCode(code);
+      const sessionId = crypto.randomBytes(32).toString('hex');
+      saveTikTokSession(
+        sessionId,
+        exchanged.accessToken,
+        exchanged.openId,
+        exchanged.expiresInSec,
+        exchanged.grantedScopes,
+        exchanged.refreshToken,
+        exchanged.refreshExpiresInSec,
+      );
+      res.cookie(TIKTOK_SESSION_COOKIE_NAME, sessionId, {
+        ...TIKTOK_SESSION_COOKIE_BASE,
+        maxAge: PERSISTENT_COOKIE_MAX_AGE_MS,
+      });
+      res.type('html').send(renderOAuthCallbackHtml(true));
+    } catch (err) {
+      console.error('TikTok OAuth callback error:', err);
+      // Avoid 502/503/504 (intercepted by AI Studio Nginx warmup.html)
+      res
+        .status(500)
+        .type('html')
+        .send(
+          renderOAuthCallbackHtml(
+            false,
+            err instanceof Error ? err.message : 'Gagal menukar token TikTok.',
+          ),
+        );
+    }
+  });
+
+  app.get('/api/tiktok/dashboard', async (req: Request, res: Response) => {
+    const sid = req.cookies?.[TIKTOK_SESSION_COOKIE_NAME] as string | undefined;
+    const session = getTikTokSession(sid);
+    if (!session || !sid) {
+      res.status(401).json({
+        error: 'Akun TikTok belum terhubung atau sesi sudah kedaluwarsa.',
+      });
+      return;
+    }
+
+    try {
+      const dashboard = await fetchTikTokDashboardForSession(sid, session);
+      res.cookie(TIKTOK_SESSION_COOKIE_NAME, sid, {
+        ...TIKTOK_SESSION_COOKIE_BASE,
+        maxAge: PERSISTENT_COOKIE_MAX_AGE_MS,
+      });
+      res.json(dashboard);
+    } catch (err) {
+      const status = (err as { status?: number })?.status;
+      if (status === 401) {
+        deleteTikTokSession(sid);
+        res.clearCookie(TIKTOK_SESSION_COOKIE_NAME, TIKTOK_SESSION_COOKIE_BASE);
+        res.status(401).json({
+          error:
+            err instanceof Error
+              ? err.message
+              : 'Sesi TikTok sudah berakhir. Silakan hubungkan ulang TikTok.',
+        });
+        return;
+      }
+      res.status(400).json({
+        error: err instanceof Error ? err.message : 'Gagal memuat data TikTok.',
+      });
+    }
+  });
+
+  app.post('/api/tiktok/logout', (req: Request, res: Response) => {
+    if (!isAllowedRequestOrigin(req.headers.origin)) {
+      res.status(403).json({ error: 'Forbidden origin' });
+      return;
+    }
+    const sid = req.cookies?.[TIKTOK_SESSION_COOKIE_NAME] as string | undefined;
+    deleteTikTokSession(sid);
+    res.clearCookie(TIKTOK_SESSION_COOKIE_NAME, TIKTOK_SESSION_COOKIE_BASE);
+    res.json({ ok: true });
+  });
+
+  // --- Instagram OAuth 2.0 (Instagram Login OR Facebook Login + Graph API v21) ---
+  app.get('/api/instagram/status', (req: Request, res: Response) => {
+    const sid = req.cookies?.[INSTAGRAM_SESSION_COOKIE_NAME] as string | undefined;
+    const session = getInstagramSession(sid);
+    if (session && sid) {
+      res.cookie(INSTAGRAM_SESSION_COOKIE_NAME, sid, {
+        ...TIKTOK_SESSION_COOKIE_BASE,
+        maxAge: PERSISTENT_COOKIE_MAX_AGE_MS,
+      });
+    }
+    res.json({
+      configured: isInstagramConfigured(),
+      connected: Boolean(session),
+      mode: session?.mode || null,
+    });
+  });
+
+  app.get('/api/instagram/auth/url', (req: Request, res: Response) => {
+    const clientId = process.env['INSTAGRAM_CLIENT_ID']?.trim();
+    if (!clientId || !process.env['INSTAGRAM_CLIENT_SECRET']?.trim()) {
+      res.status(400).json({
+        error:
+          'INSTAGRAM_CLIENT_ID dan INSTAGRAM_CLIENT_SECRET belum diisi di Settings > Secrets.',
+      });
+      return;
+    }
+
+    const mode: InstagramAuthMode =
+      req.query['mode'] === 'facebook' ? 'facebook' : 'instagram';
+    const includeInsights = req.query['includeInsights'] === '1';
+    const includeBusiness = req.query['includeBusiness'] === '1';
+    const { state, nonce } = createInstagramOAuthState(mode);
+    res.cookie(INSTAGRAM_STATE_COOKIE_NAME, nonce, {
+      ...TIKTOK_STATE_COOKIE_BASE,
+      maxAge: 10 * 60 * 1000,
+    });
+
+    const params = new URLSearchParams({
+      client_id: clientId,
+      redirect_uri: getInstagramRedirectUri(),
+      response_type: 'code',
+      scope:
+        mode === 'facebook'
+          ? getFacebookInstagramRequestedScope(includeInsights, includeBusiness)
+          : INSTAGRAM_SCOPE,
+      state,
+    });
+    if (mode === 'facebook') {
+      params.set('auth_type', 'reauthorize');
+    }
+    const baseUrl =
+      mode === 'facebook' ? FACEBOOK_AUTHORIZE_URL : INSTAGRAM_AUTHORIZE_URL;
+    res.json({ url: `${baseUrl}?${params.toString()}` });
+  });
+
+  app.get('/api/instagram/dashboard', async (req: Request, res: Response) => {
+    const sid = req.cookies?.[INSTAGRAM_SESSION_COOKIE_NAME] as string | undefined;
+    const session = getInstagramSession(sid);
+    if (!session || !sid) {
+      res.status(401).json({
+        error: 'Akun Instagram belum terhubung atau sesi sudah kedaluwarsa.',
+      });
+      return;
+    }
+
+    try {
+      const dashboard = await fetchInstagramDashboardForSession(sid, session);
+      res.cookie(INSTAGRAM_SESSION_COOKIE_NAME, sid, {
+        ...TIKTOK_SESSION_COOKIE_BASE,
+        maxAge: PERSISTENT_COOKIE_MAX_AGE_MS,
+      });
+      res.json(dashboard);
+    } catch (err) {
+      const status = (err as { status?: number })?.status;
+      if (status === 401) {
+        deleteInstagramSession(sid);
+        res.clearCookie(INSTAGRAM_SESSION_COOKIE_NAME, TIKTOK_SESSION_COOKIE_BASE);
+        res.status(401).json({
+          error:
+            err instanceof Error
+              ? err.message
+              : 'Sesi Instagram sudah berakhir. Silakan hubungkan ulang Instagram.',
+        });
+        return;
+      }
+      res.status(400).json({
+        error: err instanceof Error ? err.message : 'Gagal memuat data Instagram.',
+      });
+    }
+  });
+
+  app.post('/api/instagram/logout', (req: Request, res: Response) => {
+    if (!isAllowedRequestOrigin(req.headers.origin)) {
+      res.status(403).json({ error: 'Forbidden origin' });
+      return;
+    }
+    const sid = req.cookies?.[INSTAGRAM_SESSION_COOKIE_NAME] as string | undefined;
+    deleteInstagramSession(sid);
+    res.clearCookie(INSTAGRAM_SESSION_COOKIE_NAME, TIKTOK_SESSION_COOKIE_BASE);
+    res.json({ ok: true });
+  });
+
+  // --- Standalone YouTube OAuth 2.0 (User's own Google Cloud project, e.g. Educontent) ---
+  app.get('/api/youtube/status', (req: Request, res: Response) => {
+    const sid = req.cookies?.[YOUTUBE_SESSION_COOKIE_NAME] as string | undefined;
+    const session = getYouTubeSession(sid);
+    if (session && sid) {
+      res.cookie(YOUTUBE_SESSION_COOKIE_NAME, sid, {
+        ...TIKTOK_SESSION_COOKIE_BASE,
+        maxAge: PERSISTENT_COOKIE_MAX_AGE_MS,
+      });
+    }
+    res.json({
+      configured: isYouTubeOAuthConfigured(),
+      connected: Boolean(session),
+    });
+  });
+
+  app.get('/api/youtube/auth/url', (_req: Request, res: Response) => {
+    const clientId = process.env['YOUTUBE_CLIENT_ID']?.trim();
+    if (!clientId || !process.env['YOUTUBE_CLIENT_SECRET']?.trim()) {
+      res.status(400).json({
+        error:
+          'YOUTUBE_CLIENT_ID dan YOUTUBE_CLIENT_SECRET belum diisi di Settings > Secrets.',
+      });
+      return;
+    }
+
+    const { state, nonce, codeChallenge } = createYouTubeOAuthState();
+    res.cookie(YOUTUBE_STATE_COOKIE_NAME, nonce, {
+      ...TIKTOK_STATE_COOKIE_BASE,
+      maxAge: 10 * 60 * 1000,
+    });
+
+    const params = new URLSearchParams({
+      client_id: clientId,
+      redirect_uri: getYouTubeRedirectUri(),
+      response_type: 'code',
+      scope: YOUTUBE_SCOPE,
+      access_type: 'offline',
+      prompt: 'consent',
+      include_granted_scopes: 'true',
+      state,
+      code_challenge: codeChallenge,
+      code_challenge_method: 'S256',
+    });
+    res.json({ url: `${YOUTUBE_AUTHORIZE_URL}?${params.toString()}` });
+  });
+
+  app.get('/api/youtube/dashboard', async (req: Request, res: Response) => {
+    const sid = req.cookies?.[YOUTUBE_SESSION_COOKIE_NAME] as string | undefined;
+    const session = getYouTubeSession(sid);
+    if (!session || !sid) {
+      res.status(401).json({
+        error: 'Akun YouTube belum terhubung atau sesi sudah kedaluwarsa.',
+      });
+      return;
+    }
+
+    try {
+      const dashboard = await fetchYouTubeDashboardForSession(session, sid);
+      res.cookie(YOUTUBE_SESSION_COOKIE_NAME, sid, {
+        ...TIKTOK_SESSION_COOKIE_BASE,
+        maxAge: PERSISTENT_COOKIE_MAX_AGE_MS,
+      });
+      res.json(dashboard);
+    } catch (err) {
+      const status = (err as { status?: number })?.status;
+      if (status === 401) {
+        deleteYouTubeSession(sid);
+        res.clearCookie(YOUTUBE_SESSION_COOKIE_NAME, TIKTOK_SESSION_COOKIE_BASE);
+        res.status(401).json({
+          error:
+            err instanceof Error
+              ? err.message
+              : 'Sesi YouTube sudah berakhir. Silakan hubungkan ulang YouTube.',
+        });
+        return;
+      }
+      res.status(status && status >= 400 && status < 500 ? status : 400).json({
+        error: err instanceof Error ? err.message : 'Gagal memuat data YouTube.',
+      });
+    }
+  });
+
+  app.post('/api/youtube/logout', (req: Request, res: Response) => {
+    if (!isAllowedRequestOrigin(req.headers.origin)) {
+      res.status(403).json({ error: 'Forbidden origin' });
+      return;
+    }
+    const sid = req.cookies?.[YOUTUBE_SESSION_COOKIE_NAME] as string | undefined;
+    deleteYouTubeSession(sid);
+    res.clearCookie(YOUTUBE_SESSION_COOKIE_NAME, TIKTOK_SESSION_COOKIE_BASE);
+    res.json({ ok: true });
   });
 
   // 1. Social Media Trend & Viral Learning Content Analysis Endpoint
   app.post('/api/ai/analyze-curriculum', requireFirebaseAuth, async (req: AuthenticatedRequest, res: Response) => {
     const uid = req.authUser?.uid || 'anon';
     const lockKey = `${uid}:analyze-curriculum`;
-    if (inFlightRequests.has(lockKey)) {
-      res.status(429).json({
-        error: 'Permintaan analisa sebelumnya masih diproses. Mohon tunggu hingga selesai.',
-        retryable: true,
-      });
-      return;
-    }
 
     if (!process.env.GEMINI_API_KEY) {
       res.status(503).json({
@@ -363,8 +1000,16 @@ async function startServer() {
       return;
     }
 
-    inFlightRequests.add(lockKey);
-    const responder = createAiResponder(req, res);
+    if (!acquireInFlightLock(lockKey)) {
+      res.status(429).json({
+        error: 'Permintaan analisa sebelumnya masih diproses. Mohon tunggu hingga selesai.',
+        retryable: true,
+      });
+      return;
+    }
+
+    const responder = createAiResponder(req, res, lockKey);
+    responder.startHeartbeat('Menganalisa tren konten pembelajaran...');
     let selectedModel = 'gemini-4-hydrogen';
 
     try {
@@ -373,6 +1018,8 @@ async function startServer() {
         targetAudience = 'Semua Siswa SD & Orang Tua',
         platform = 'Semua Platform Sosmed (TikTok, Reels, Shorts)',
         englishLibraryContext = null,
+        curiosityLibraryContext = null,
+        cpnsLibraryContext = null,
         model,
       } = req.body ?? {};
 
@@ -385,35 +1032,58 @@ async function startServer() {
               pillarLabel: String((englishLibraryContext as Record<string, unknown>).pillarLabel || '').trim().slice(0, 120),
               subSectionTitle: String((englishLibraryContext as Record<string, unknown>).subSectionTitle || '').trim().slice(0, 120),
               topicTitle: String((englishLibraryContext as Record<string, unknown>).topicTitle || '').trim().slice(0, 200),
-              contextLabel: String((englishLibraryContext as Record<string, unknown>).contextLabel || '').trim().slice(0, 150),
-              contextDescription: String((englishLibraryContext as Record<string, unknown>).contextDescription || '').trim().slice(0, 300),
+            }
+          : null;
+      const curiosityCtx =
+        curiosityLibraryContext && typeof curiosityLibraryContext === 'object'
+          ? {
+              pillarLabel: String((curiosityLibraryContext as Record<string, unknown>).pillarLabel || '').trim().slice(0, 120),
+              subSectionTitle: String((curiosityLibraryContext as Record<string, unknown>).subSectionTitle || '').trim().slice(0, 120),
+              topicTitle: String((curiosityLibraryContext as Record<string, unknown>).topicTitle || '').trim().slice(0, 240),
+              visualStyle: String((curiosityLibraryContext as Record<string, unknown>).visualStyle || '').trim().slice(0, 160),
+            }
+          : null;
+      const cpnsCtx =
+        cpnsLibraryContext && typeof cpnsLibraryContext === 'object'
+          ? {
+              pillarLabel: String((cpnsLibraryContext as Record<string, unknown>).pillarLabel || '').trim().slice(0, 120),
+              subSectionTitle: String((cpnsLibraryContext as Record<string, unknown>).subSectionTitle || '').trim().slice(0, 120),
+              topicTitle: String((cpnsLibraryContext as Record<string, unknown>).topicTitle || '').trim().slice(0, 240),
+              visualStyle: String((cpnsLibraryContext as Record<string, unknown>).visualStyle || '').trim().slice(0, 160),
             }
           : null;
       selectedModel = getSafeTextModel(model);
 
-      // Step 1: Gather live social media trend context via Google Search grounding (best-effort)
+      // Step 1: Gather live social media trend context via Google Search grounding (best-effort, fast 8.5s timeout)
       let liveTrendContext = '';
       let searchSources: string[] = [];
       let step1PrimaryUnavailable = isModelInRateLimitCooldown(selectedModel);
 
-      if (Date.now() >= searchGroundingCooldownUntil) {
+      if (Date.now() >= searchGroundingCooldownUntil && !responder.signal.aborted) {
         const searchCandidates = [
           selectedModel,
           ...(TEXT_FALLBACK_CANDIDATES[selectedModel] || []),
-        ].filter(
-          (m, idx, arr) =>
-            ALLOWED_TEXT_MODELS.has(m) &&
-            arr.indexOf(m) === idx &&
-            !isModelInRateLimitCooldown(m),
-        );
+        ]
+          .filter(
+            (m, idx, arr) =>
+              ALLOWED_TEXT_MODELS.has(m) &&
+              arr.indexOf(m) === idx &&
+              !isModelInRateLimitCooldown(m),
+          )
+          .slice(0, 1);
 
         for (const searchModel of searchCandidates) {
+          const searchAbort = AbortSignal.any
+            ? AbortSignal.any([responder.signal, AbortSignal.timeout(8500)])
+            : AbortSignal.timeout(8500);
           try {
             const searchResp = await ai.models.generateContent({
               model: searchModel,
               contents: `Cari tahu tren konten edukasi dan pembelajaran anak/sekolah dasar yang sedang ramai diminati atau viral di media sosial Indonesia saat ini (${cleanPlatform}) terkait topik "${cleanTopic}" untuk audiens "${cleanAudience}". Sebutkan pola topik, gaya penyajian, dan alasan kenapa banyak ditonton, di-save, atau di-share.`,
               config: {
                 tools: [{ googleSearch: {} }],
+                thinkingConfig: getFastThinkingConfig(searchModel),
+                abortSignal: searchAbort,
               },
             });
 
@@ -428,15 +1098,11 @@ async function startServer() {
             searchGroundingCooldownUntil = 0;
             break;
           } catch (searchErr) {
+            if (responder.signal.aborted) throw searchErr;
             const searchStatus = extractHttpStatus(searchErr);
             if (searchStatus === 429) {
-              markModelRateLimited(searchModel);
-              if (searchModel === selectedModel) {
-                step1PrimaryUnavailable = true;
-              }
-              // Jika semua model terkena 429 atau kuota Search Grounding penuh, jeda sementara 30 menit
               searchGroundingCooldownUntil = Date.now() + 30 * 60 * 1000;
-            } else if (searchStatus === 503) {
+            } else if (searchStatus === 503 || searchStatus === 504) {
               if (searchModel === selectedModel) {
                 step1PrimaryUnavailable = true;
               }
@@ -459,15 +1125,31 @@ Jangan membahas Capaian Pembelajaran (CP), Tujuan Pembelajaran (TP), atau birokr
         ? `\nKONTEKS ENGLISH CONTENT LIBRARY (ENGLISH MADE EASY – INDONESIAN KIDS):
 - Pilar & Sub-bagian: ${engCtx.pillarLabel}${engCtx.subSectionTitle ? ` · ${engCtx.subSectionTitle}` : ''}
 - Materi Terpilih: ${engCtx.topicTitle}
-- Konteks Situasi Anak Indonesia: ${engCtx.contextLabel}${engCtx.contextDescription ? ` (${engCtx.contextDescription})` : ''}
-- Standar: Target audiens anak Indonesia usia 8–12 tahun (kelas 3–6 SD), level Beginner–Elementary, bahasa pengantar Bahasa Indonesia, praktis, komunikatif, dekat dengan keseharian anak, bukan ceramah buku pelajaran.\n`
+- Situasi yang Diangkat: Gunakan situasi umum kehidupan sehari-hari yang paling relevan dengan topik "${engCtx.topicTitle}", dekat dengan audiens secara luas, dan memiliki potensi viral tinggi (memicu rasa ingin tahu, save, dan share).
+- Standar: Target audiens anak Indonesia usia 8–12 tahun (kelas 3–6 SD), level Beginner–Elementary, bahasa pengantar Bahasa Indonesia, praktis, komunikatif, bukan ceramah buku pelajaran.\n`
+        : '';
+
+      const curiosityResearchNote = curiosityCtx?.topicTitle
+        ? `\nKONTEKS CURIOSITY & FUN FACTS:
+- Pilar & Sub-bagian: ${curiosityCtx.pillarLabel}${curiosityCtx.subSectionTitle ? ` · ${curiosityCtx.subSectionTitle}` : ''}
+- Topik Materi Umum Terpilih: ${curiosityCtx.topicTitle} (ini adalah tema materi umum — bebas dieksplorasi ke berbagai sudut pandang, pertanyaan unik, mitos vs fakta, dan judul video yang menarik).
+- Pendekatan Visual: ${curiosityCtx.visualStyle || 'Visual edukatif / ilustrasi menarik sesuai format platform pilihan'}
+- Standar: Eksplorasi berbagai sudut pandang paling menarik & dekat dengan kehidupan sehari-hari dari tema "${curiosityCtx.topicTitle}", jaga akurasi fakta (bedakan fakta ilmiah, hipotesis, dan mitos), dan sesuaikan penyajiannya secara fleksibel untuk "${cleanPlatform}" (video pendek maupun video edukasi berdurasi panjang).\n`
+        : '';
+
+      const cpnsResearchNote = cpnsCtx?.topicTitle
+        ? `\nKONTEKS STRATEGI KONTEN CPNS & ASN:
+- Pilar & Sub-bagian: ${cpnsCtx.pillarLabel}${cpnsCtx.subSectionTitle ? ` · ${cpnsCtx.subSectionTitle}` : ''}
+- Topik Materi Umum Terpilih: ${cpnsCtx.topicTitle} (topik umum CPNS untuk dieksplorasi menjadi konsep soal singkat, trik cepat, jebakan umum, atau tips persiapan).
+- Pendekatan Visual: ${cpnsCtx.visualStyle || 'Ilustrasi kartun 2D, teks layar tegas, dan storytelling edukasi ringan'}
+- Standar Akurasi: Verifikasi logika soal TIU, pastikan fakta TWK sesuai UUD 1945/Pancasila/sejarah, jelaskan pertimbangan nilai TKP secara etis (bukan manipulasi), serta bedakan latihan belajar dari pengumuman resmi BKN/PANRB/SSCASN (jangan klaim bocoran soal).\n`
         : '';
 
       const userPrompt = `Analisa peluang konten pembelajaran yang berpotensi ramai peminat atau viral di media sosial sekarang:
 - Fokus Topik / Bidang: ${cleanTopic}
 - Target Audiens: ${cleanAudience}
 - Platform Utama: ${cleanPlatform}
-${englishResearchNote}${liveTrendContext ? `\nRingkasan Riset Tren Terkini:\n${liveTrendContext}\n` : ''}
+${englishResearchNote}${curiosityResearchNote}${cpnsResearchNote}${liveTrendContext ? `\nRingkasan Riset Tren Terkini:\n${liveTrendContext}\n` : ''}
 
 Berikan hasil analisa yang ringkas, jelas, dan langsung pakai:
 1. title: Judul ringkas laporan analisa tren (maks 120 karakter).
@@ -488,13 +1170,19 @@ Berikan hasil analisa yang ringkas, jelas, dan langsung pakai:
         fallbackModel: TEXT_FALLBACK_CANDIDATES[step2Primary],
         allowedModels: ALLOWED_TEXT_MODELS,
         client: ai,
+        fast503Fallback: true,
+        attemptTimeoutMs: 30000,
+        signal: responder.signal,
         onProgress: (ev) => responder.sendProgress(ev),
-        runFn: async (activeModel) =>
+        runFn: async (activeModel, signal) =>
           ai.models.generateContent({
             model: activeModel,
             contents: userPrompt,
             config: {
               systemInstruction,
+              thinkingConfig: getFastThinkingConfig(activeModel),
+              abortSignal: signal,
+              maxOutputTokens: 8192,
               responseMimeType: 'application/json',
               responseSchema: {
                 type: Type.OBJECT,
@@ -552,7 +1240,7 @@ Berikan hasil analisa yang ringkas, jelas, dan langsung pakai:
       const mapped = mapGeminiError(err, 'analyze-curriculum', selectedModel);
       responder.sendError(mapped.status, mapped.message, mapped.retryable);
     } finally {
-      inFlightRequests.delete(lockKey);
+      releaseInFlightLock(lockKey);
     }
   });
 
@@ -560,13 +1248,6 @@ Berikan hasil analisa yang ringkas, jelas, dan langsung pakai:
   app.post('/api/ai/generate-ideas', requireFirebaseAuth, async (req: AuthenticatedRequest, res: Response) => {
     const uid = req.authUser?.uid || 'anon';
     const lockKey = `${uid}:generate-ideas`;
-    if (inFlightRequests.has(lockKey)) {
-      res.status(429).json({
-        error: 'Permintaan generate ide sebelumnya masih diproses. Mohon tunggu hingga selesai.',
-        retryable: true,
-      });
-      return;
-    }
 
     if (!process.env.GEMINI_API_KEY) {
       res.status(503).json({
@@ -576,7 +1257,19 @@ Berikan hasil analisa yang ringkas, jelas, dan langsung pakai:
       return;
     }
 
-    const { analysis, customTopic, count = 4, preferredFormats, englishLibraryContext = null, model } = req.body ?? {};
+    const {
+      analysis,
+      customTopic,
+      count = 4,
+      preferredFormats,
+      contentStyles,
+      targetPlatform = 'YouTube & Shorts (Utama)',
+      hookStyle = 'Semua Variasi (Beragam)',
+      englishLibraryContext = null,
+      curiosityLibraryContext = null,
+      cpnsLibraryContext = null,
+      model,
+    } = req.body ?? {};
     if (!analysis && !String(customTopic || '').trim()) {
       res.status(400).json({
         error: 'Pilih hasil analisis atau masukkan topik pembelajaran terlebih dahulu.',
@@ -585,8 +1278,16 @@ Berikan hasil analisa yang ringkas, jelas, dan langsung pakai:
       return;
     }
 
-    inFlightRequests.add(lockKey);
-    const responder = createAiResponder(req, res);
+    if (!acquireInFlightLock(lockKey)) {
+      res.status(429).json({
+        error: 'Permintaan generate ide sebelumnya masih diproses. Mohon tunggu hingga selesai.',
+        retryable: true,
+      });
+      return;
+    }
+
+    const responder = createAiResponder(req, res, lockKey);
+    responder.startHeartbeat('Menyusun rekomendasi ide konten...');
     const selectedModel = getSafeTextModel(model);
 
     try {
@@ -597,8 +1298,26 @@ Berikan hasil analisa yang ringkas, jelas, dan langsung pakai:
               pillarLabel: String((englishLibraryContext as Record<string, unknown>).pillarLabel || '').trim().slice(0, 120),
               subSectionTitle: String((englishLibraryContext as Record<string, unknown>).subSectionTitle || '').trim().slice(0, 120),
               topicTitle: String((englishLibraryContext as Record<string, unknown>).topicTitle || '').trim().slice(0, 200),
-              contextLabel: String((englishLibraryContext as Record<string, unknown>).contextLabel || '').trim().slice(0, 150),
-              contextDescription: String((englishLibraryContext as Record<string, unknown>).contextDescription || '').trim().slice(0, 300),
+            }
+          : null;
+
+      const curiosityCtx =
+        curiosityLibraryContext && typeof curiosityLibraryContext === 'object'
+          ? {
+              pillarLabel: String((curiosityLibraryContext as Record<string, unknown>).pillarLabel || '').trim().slice(0, 120),
+              subSectionTitle: String((curiosityLibraryContext as Record<string, unknown>).subSectionTitle || '').trim().slice(0, 120),
+              topicTitle: String((curiosityLibraryContext as Record<string, unknown>).topicTitle || '').trim().slice(0, 240),
+              visualStyle: String((curiosityLibraryContext as Record<string, unknown>).visualStyle || '').trim().slice(0, 160),
+            }
+          : null;
+
+      const cpnsCtx =
+        cpnsLibraryContext && typeof cpnsLibraryContext === 'object'
+          ? {
+              pillarLabel: String((cpnsLibraryContext as Record<string, unknown>).pillarLabel || '').trim().slice(0, 120),
+              subSectionTitle: String((cpnsLibraryContext as Record<string, unknown>).subSectionTitle || '').trim().slice(0, 120),
+              topicTitle: String((cpnsLibraryContext as Record<string, unknown>).topicTitle || '').trim().slice(0, 240),
+              visualStyle: String((cpnsLibraryContext as Record<string, unknown>).visualStyle || '').trim().slice(0, 160),
             }
           : null;
 
@@ -628,16 +1347,72 @@ Alasan Potensi Viral: ${(analysis.dailyLifeConnections || []).join('; ')}`
 ATURAN KHUSUS ENGLISH CONTENT LIBRARY (ENGLISH MADE EASY – INDONESIAN KIDS):
 - Pilar: ${engCtx.pillarLabel}${engCtx.subSectionTitle ? ` (${engCtx.subSectionTitle})` : ''}
 - Satu Topik Utama Spesifik: ${engCtx.topicTitle} (jangan gabungkan topik besar lain)
-- Konteks Situasi: ${engCtx.contextLabel}${engCtx.contextDescription ? ` — ${engCtx.contextDescription}` : ''}
+- Situasi yang Diangkat: Bebas dan bersifat umum sesuai topik "${engCtx.topicTitle}" — pilih situasi keseharian yang paling relatable, segar, dan berpotensi viral tinggi (banyak komentar, save, atau share).
 - Target Audiens: Anak Indonesia usia 8–12 tahun (Kelas 3–6 SD, level Beginner–Elementary).
 - Gunakan bahasa pengantar Indonesia yang komunikatif dan contoh kalimat/percakapan bahasa Inggris yang akurat secara tata bahasa, dekat dengan keseharian anak Indonesia, serta bukan ceramah buku pelajaran kaku.
 - Hindari slang kasar/vulgar/palsu; jika topik informal, jelaskan bahwa ungkapan itu bersifat informal dan kapan tepat dipakai.`
-        : '';
+        : curiosityCtx?.topicTitle
+        ? `
+ATURAN KHUSUS CURIOSITY & FUN FACTS:
+- Pilar: ${curiosityCtx.pillarLabel}${curiosityCtx.subSectionTitle ? ` (${curiosityCtx.subSectionTitle})` : ''}
+- Topik Materi Umum Terpilih: ${curiosityCtx.topicTitle}
+- Kebebasan Eksplorasi Judul & Sudut Pandang: Topik di atas adalah TEMA MATERI UMUM (bukan judul jadi). Eksplorasi berbagai sudut cerita segar, misteri, fakta mengejutkan, perbandingan, atau mitos vs fakta dari topik tersebut untuk menghasilkan judul & ide yang beragam dan memicu rasa penasaran tinggi.
+- Pendekatan Visual: ${curiosityCtx.visualStyle || 'Visual edukatif / ilustrasi menarik sesuai format konten pilihan'}
+- Jaga akurasi fakta (bedakan fakta ilmiah vs hipotesis/mitos) dan sesuaikan fleksibel dengan format "${targetPlatform}".`
+        : cpnsCtx?.topicTitle
+        ? `
+ATURAN KHUSUS STRATEGI KONTEN CPNS & ASN:
+- Pilar: ${cpnsCtx.pillarLabel}${cpnsCtx.subSectionTitle ? ` (${cpnsCtx.subSectionTitle})` : ''}
+- Topik Materi Umum Terpilih: ${cpnsCtx.topicTitle}
+- Eksplorasi Format Video CPNS: Gunakan variasi dari Format A (Tes Kemampuan 25–40d dengan jeda tebak), Format B (Trik Cepat 25–45d), Format C (Jangan Sampai Terjebak 30–45d), hingga Format D (Persiapan Pejuang 30–50d) atau pembahasan lebih dalam jika memilih video panjang.
+- Alur Storytelling: Hook (1–3 detik) -> Curiosity -> Content -> Payoff -> Ending (tanpa sapaan panjang/klise).
+- Pendekatan Visual: ${cpnsCtx.visualStyle || 'Ilustrasi kartun 2D ekspresif, papan soal, dan teks layar tegas'}.
+- Akurasi CPNS: Verifikasi jawaban soal TIU secara matematis/logis, akurasi konstitusi/sejarah TWK, logika etis nilai TKP (tanpa manipulasi), dan pisahkan latihan persiapan dari aturan resmi BKN/PANRB/SSCASN (dilarang mengklaim bocoran soal).`
+        : `
+ATURAN SITUASI UMUM & POTENSI VIRAL:
+- Angkat situasi umum yang paling dekat dengan kehidupan sehari-hari audiens dan 100% relevan dengan topik yang dipilih, dengan sudut pandang yang berpotensi viral tinggi (relatable, memancing reaksi, save, dan share).`;
+
+      const safePlatform = String(targetPlatform || 'YouTube & Shorts (Utama)').trim().slice(0, 80);
+      const safeStyles = Array.isArray(contentStyles)
+        ? contentStyles.map((s) => String(s || '').trim()).filter(Boolean).slice(0, 10)
+        : [];
+      const defaultContentStyles = [
+        'Kuis & Tebak Cepat (pertanyaan layar + hitung mundur + ajak komentar)',
+        'Tutorial / Whiteboard (langkah visual berurutan, dicari di YouTube Search)',
+        'Eksperimen / Demo Nyata (pembuktian langsung pakai benda sehari-hari)',
+        'Roleplay / Dialog 2 Karakter (sketsa mini POV seru antar tokoh)',
+        'Mitos vs Fakta / Komparasi (split-screen Benar vs Salah / Sebelum vs Sesudah)',
+        'Listicle / Top 3–5 Poin (ringkas, mudah di-save, ramah pencarian YouTube)',
+        'Bedah Kasus / Q&A (menjawab kesalahan atau pertanyaan populer penonton)',
+        'Infografis Teks + Musik (minim bicara, fokus teks layar besar & visual jelas)',
+        'Lagu / Chant Hafalan (ritme seru yang mudah diingat & sering di-replay)',
+        'Narasi Cerita Visual (bercerita pendek — pakai maksimal 1 ide per batch)',
+      ];
+      const contentStyleInstruction =
+        safeStyles.length > 0
+          ? `WAJIB prioritaskan dan variasikan BENTUK PENYAJIAN dari pilihan pengguna berikut: ${safeStyles.join(' | ')}. Jangan ubah semuanya menjadi narasi ceramah satu arah!`
+          : `JANGAN hanya menawarkan bentuk narasi/monolog voice-over! WAJIB hadirkan variasi BENTUK PENYAJIAN yang BERBEDA antar ide (mayoritas non-narasi/interaktif/visual), pilih merata dari: ${defaultContentStyles.join('; ')}. Maksimal 1 ide boleh berbentuk Narasi Cerita Visual dalam 1 batch.`;
 
       const formatInstruction =
         Array.isArray(preferredFormats) && preferredFormats.length > 0
           ? `Prioritaskan variasi dari format berikut: ${preferredFormats.join(', ')}.`
-          : 'Gunakan variasi format video yang beragam.';
+          : 'Gunakan variasi format video yang beragam (kombinasikan yang cocok untuk short-form maupun pencarian YouTube).';
+
+      const safeHookStyle = String(hookStyle || 'Semua Variasi (Beragam)').trim().slice(0, 80);
+      const hookVarieties = [
+        'Open Loop / Penasaran Akhir (janji jawaban mengejutkan di akhir video)',
+        'Pattern Interrupt / Kontradiksi (mematahkan anggapan umum di kalimat pertama)',
+        'Kesalahan Umum / Peringatan ("Stop lakukan ini..." atau salah paham yang sering terjadi)',
+        'Tantangan / Tebak-Tebakan Cepat (ajak penonton menebak & tunggu jawabannya di akhir)',
+        'POV / Situasi Relatable (langsung masuk adegan nyata tanpa salam pembuka)',
+        'Plot Twist / Fakta Tak Terduga (awal terdengar biasa lalu dibelokkan tiba-tiba)',
+        'Trik / Shortcut Cepat (janji cara ringkas yang langsung bikin penasaran)',
+        'Cerita Mini / Cliffhanger (langsung mulai di tengah momen seru atau konflik)',
+      ];
+      const hookFocusInstruction =
+        safeHookStyle && safeHookStyle !== 'Semua Variasi (Beragam)'
+          ? `Fokuskan gaya hook UTAMA setiap ide pada variasi "${safeHookStyle}" (tetap dengan sudut kalimat berbeda-beda), lalu isi "hookOptions" dengan 3 gaya hook BERBEDA lainnya agar kreator tetap punya opsi bervariasi.`
+          : `WAJIB bedakan rumus "hookType" antar ide dalam 1 batch ini (JANGAN ada dua ide yang memakai jenis hook atau pola kalimat pembuka yang sama). Rotasikan secara merata dari daftar: ${hookVarieties.join('; ')}.`;
 
       const result = await executeWithGeminiResilience({
         operation: 'generate-ideas',
@@ -645,23 +1420,44 @@ ATURAN KHUSUS ENGLISH CONTENT LIBRARY (ENGLISH MADE EASY – INDONESIAN KIDS):
         fallbackModel: TEXT_FALLBACK_CANDIDATES[selectedModel],
         allowedModels: ALLOWED_TEXT_MODELS,
         client: ai,
+        fast503Fallback: true,
+        attemptTimeoutMs: 32000,
+        signal: responder.signal,
         onProgress: (ev) => responder.sendProgress(ev),
-        runFn: async (activeModel) =>
+        runFn: async (activeModel, signal) =>
           ai.models.generateContent({
             model: activeModel,
             contents: `${contextText}
 ${englishIdeaGuidance}
 
-Hasilkan ${safeCount} rekomendasi ide konten video edukasi yang segar, kreatif, menarik, dan 100% setia pada topik di atas.
+Target Platform Utama: ${safePlatform}
+Hasilkan ${safeCount} rekomendasi ide konten edukasi yang segar, kreatif, punya retensi penonton tinggi, dicari masyarakat di media sosial (terutama YouTube), dan 100% setia pada topik di atas.
 ${formatInstruction}
-Format video WAJIB dipilih tepat dari daftar berikut: ${allowedFormatsList.join(' | ')}.
+Format video (field "format") WAJIB dipilih tepat dari daftar berikut: ${allowedFormatsList.join(' | ')}.
+
+ATURAN VARIASI BENTUK KONTEN (TIDAK HANYA NARASI):
+- ${contentStyleInstruction}
+- Pastikan konsep ide, sudut pandang ("angle"), alur ("summary"), dan saran visual ("visualSuggestions") benar-benar dirancang sesuai "contentStyle" tersebut (misal: jika Kuis tulis mekanisme tebakan/pilihan & hitung mundur; jika Roleplay tulis skenario 2 tokoh; jika Tutorial/Whiteboard tulis langkah visual yang dicari di YouTube; jika Infografis Teks + Musik fokus pada teks layar kuat tanpa banyak omongan; jika Demo/Eksperimen tulis properti & aksi pembuktiannya).
+- Optimalkan daya tarik pencarian & watch-time untuk "${safePlatform}" (masalah nyata yang sering diketik orang di YouTube, rasa penasaran tinggi, mudah di-save/di-share, atau enak diputar ulang).
+
+ATURAN HOOK & RETENSI (PRIORITAS UTAMA — PENONTON SERING TIDAK MENONTON SAMPAI SELESAI):
+- DILARANG keras memakai pembuka klise/basa-basi seperti "Halo teman-teman", "Hai guys", "Selamat datang", "Hari ini kita belajar...", "Pernahkah kamu...", atau "Tahukah kamu...".
+- Hook (3 detik pertama) WAJIB langsung menembak inti rasa penasaran, kejutan, masalah nyata, atau tantangan singkat (1–2 kalimat tajam siap ucap/tampil di layar, maksimal ±22 kata) agar penonton berhenti scroll DAN punya alasan menunggu sampai akhir video.
+- ${hookFocusInstruction}
+- Sertakan field "hookType" (label singkat jenis hook utama, misal: Open Loop, Pattern Interrupt, Kesalahan Umum, Tantangan Cepat, POV Relatable, Plot Twist, Trik Cepat, atau Cliffhanger).
+- Sertakan field "hookOptions" berisi TEPAT 3 alternatif pembuka topik untuk ide yang sama dengan GAYA hook yang saling BERBEDA satu sama lain (jangan sekadar mengganti sinonim; ubah cara membuka topiknya).
+- Pada "summary", sertakan alur retensi singkat: bagaimana hook dibuka -> titik kejutan/interaksi penjaga retensi di pertengahan (open loop/kuis/plot twist/langkah inti) -> jawaban/payoff memuaskan di akhir video sehingga penonton bertahan sampai selesai.
+
 Untuk setiap ide:
-- Pastikan "title", "mainTopic", "hook", "angle", "summary", dan "keyMessage" konsisten membahas topik yang diminta di atas (jangan melenceng ke topik lain).
-- Buat "title" yang singkat (3-8 kata saja), unik, punya hook kuat (memancing rasa penasaran, plot twist, atau insight menarik) agar penonton berhenti scroll, namun tetap menyebutkan atau mencerminkan inti topiknya dengan jelas. Jangan pakai judul kaku seperti "Belajar Materi X".
+- Pastikan "title", "mainTopic", "contentStyle", "hook", "hookOptions", "angle", "summary", dan "keyMessage" konsisten membahas topik yang diminta di atas (jangan melenceng ke topik lain).
+- Buat "title" yang singkat (3-8 kata saja), unik, ramah pencarian YouTube/sosmed, punya hook kuat (memancing rasa penasaran, plot twist, atau solusi nyata) agar penonton mengklik dan berhenti scroll. Jangan pakai judul kaku seperti "Belajar Materi X".
 - Sertakan 4 alternatif judul singkat tambahan pada "shortTitleOptions" (masing-masing 3-8 kata) yang 100% masih membahas "mainTopic" dan "summary" ide tersebut, hanya berbeda sudut pandang hook (curiosity gap, mitos vs fakta, POV relatable, atau tips cepat).`,
             config: {
               systemInstruction:
-                'Anda adalah Produser Kreatif Konten Edukasi Indonesia. Semua respons wajib dalam Bahasa Indonesia yang komunikatif, hangat, mudah dipahami, dan selalu setia pada topik yang diberikan.',
+                'Anda adalah Produser Kreatif Konten Edukasi & Ahli Strategi YouTube / Short-Form Video Indonesia. Anda paham format apa yang benar-benar dicari masyarakat di YouTube dan sosmed (kuis interaktif, tutorial whiteboard, eksperimen nyata, roleplay/dialog, mitos vs fakta, listicle, bedah kasus/Q&A, infografis teks+musik, lagu/chant hafalan — bukan sekadar narasi ceramah satu arah). Anda selalu meracik hook 3 detik yang bervariasi, anti-klise, dan alur retensi tinggi. Semua respons wajib dalam Bahasa Indonesia yang komunikatif.',
+              thinkingConfig: getFastThinkingConfig(activeModel),
+              abortSignal: signal,
+              maxOutputTokens: 8192,
               responseMimeType: 'application/json',
               responseSchema: {
                 type: Type.OBJECT,
@@ -673,30 +1469,65 @@ Untuk setiap ide:
                       properties: {
                         title: {
                           type: Type.STRING,
-                          description: 'Judul singkat unik & punya hook kuat menarik penonton (maksimal 3-7 kata)',
+                          description: 'Judul singkat unik, ramah pencarian YouTube & punya hook kuat menarik penonton (maksimal 3-7 kata)',
                         },
                         shortTitleOptions: {
                           type: Type.ARRAY,
                           items: { type: Type.STRING },
                           description: '4 pilihan judul singkat alternatif (3-7 kata) dengan variasi hook unik (curiosity gap, twist, tantangan, POV)',
                         },
+                        contentStyle: {
+                          type: Type.STRING,
+                          description: 'Bentuk penyajian spesifik non-narasi/hybrid (contoh: Kuis & Tebak Cepat, Tutorial / Whiteboard, Eksperimen / Demo Nyata, Roleplay / Dialog 2 Karakter, Mitos vs Fakta / Komparasi, Listicle / Top 3–5 Poin, Bedah Kasus / Q&A, Infografis Teks + Musik, Lagu / Chant Hafalan, atau Narasi Cerita Visual)',
+                        },
                         mainTopic: { type: Type.STRING },
                         targetAudience: { type: Type.STRING },
-                        hook: { type: Type.STRING, description: 'Kalimat pembuka 3-5 detik pertama yang memikat perhatian siswa' },
-                        angle: { type: Type.STRING, description: 'Sudut pandang pembahasan yang unik' },
-                        summary: { type: Type.STRING, description: 'Ringkasan alur isi video' },
+                        hookType: {
+                          type: Type.STRING,
+                          description: 'Jenis rumus hook utama (contoh: Open Loop, Pattern Interrupt, Kesalahan Umum, Tantangan Cepat, POV Relatable, Plot Twist, Trik Cepat, Cliffhanger)',
+                        },
+                        hook: {
+                          type: Type.STRING,
+                          description: 'Kalimat pembuka 3 detik pertama yang tajam, bebas salam klise, langsung memicu penasaran & alasan menonton sampai akhir (1-2 kalimat singkat)',
+                        },
+                        hookOptions: {
+                          type: Type.ARRAY,
+                          description: 'Tepat 3 variasi alternatif kalimat hook pembuka dengan gaya yang saling berbeda',
+                          items: {
+                            type: Type.OBJECT,
+                            properties: {
+                              style: {
+                                type: Type.STRING,
+                                description: 'Nama gaya hook singkat (misal: POV Relatable, Plot Twist, Tantangan Cepat)',
+                              },
+                              text: {
+                                type: Type.STRING,
+                                description: 'Kalimat hook siap ucap/tampil layar 1-2 kalimat tanpa salam basa-basi',
+                              },
+                            },
+                            required: ['style', 'text'],
+                          },
+                        },
+                        angle: { type: Type.STRING, description: 'Sudut pandang & konsep penyajian yang unik (selaras dengan contentStyle)' },
+                        summary: {
+                          type: Type.STRING,
+                          description: 'Ringkasan alur retensi sesuai bentuk konten: hook -> aksi/interaksi/kejutan tengah -> payoff jawaban di akhir',
+                        },
                         keyMessage: { type: Type.STRING, description: 'Pesan inti pembelajaran' },
                         format: { type: Type.STRING, enum: allowedFormatsList },
-                        estimatedDuration: { type: Type.STRING, description: 'Contoh: 60 detik atau 4-5 menit' },
-                        visualSuggestions: { type: Type.STRING, description: 'Saran visual, properti, atau ilustrasi konkret' },
-                        whyWorthCreating: { type: Type.STRING, description: 'Alasan pedagogis & daya tarik konten' },
+                        estimatedDuration: { type: Type.STRING, description: 'Contoh: 45 detik, 60 detik, atau 5-8 menit (YouTube)' },
+                        visualSuggestions: { type: Type.STRING, description: 'Arahan visual konkret sesuai contentStyle (misal properti demo, layout split-screen, papan tulis, teks besar, countdown kuis)' },
+                        whyWorthCreating: { type: Type.STRING, description: 'Alasan konten ini dicari di YouTube/sosmed & mengapa efektif menahan penonton sampai selesai' },
                       },
                       required: [
                         'title',
                         'shortTitleOptions',
+                        'contentStyle',
                         'mainTopic',
                         'targetAudience',
+                        'hookType',
                         'hook',
+                        'hookOptions',
                         'angle',
                         'summary',
                         'keyMessage',
@@ -724,7 +1555,7 @@ Untuk setiap ide:
       const mapped = mapGeminiError(err, 'generate-ideas', selectedModel);
       responder.sendError(mapped.status, mapped.message, mapped.retryable);
     } finally {
-      inFlightRequests.delete(lockKey);
+      releaseInFlightLock(lockKey);
     }
   });
 
@@ -748,6 +1579,10 @@ Untuk setiap ide:
       keyMessage,
       englishLibraryMode = false,
       englishPillar = '',
+      curiosityLibraryMode = false,
+      curiosityPillar = '',
+      cpnsLibraryMode = false,
+      cpnsPillar = '',
       includeVisualDirections = true,
       model,
     } = req.body ?? {};
@@ -755,14 +1590,6 @@ Untuk setiap ide:
     const normalizedMode = mode === 'prompt' ? 'prompt' : 'narration';
     const operation = normalizedMode === 'prompt' ? 'generate-script-prompt' : 'generate-script-narration';
     const lockKey = `${uid}:${operation}`;
-
-    if (inFlightRequests.has(lockKey)) {
-      res.status(429).json({
-        error: 'Permintaan pembuatan prompt/naskah sebelumnya masih diproses. Mohon tunggu hingga selesai.',
-        retryable: true,
-      });
-      return;
-    }
 
     if (!process.env.GEMINI_API_KEY) {
       res.status(503).json({
@@ -780,21 +1607,122 @@ Untuk setiap ide:
       return;
     }
 
-    inFlightRequests.add(lockKey);
-    const responder = createAiResponder(req, res);
+    if (!acquireInFlightLock(lockKey)) {
+      res.status(429).json({
+        error: 'Permintaan pembuatan prompt/naskah sebelumnya masih diproses. Mohon tunggu hingga selesai.',
+        retryable: true,
+      });
+      return;
+    }
+
+    const responder = createAiResponder(req, res, lockKey);
+    responder.startHeartbeat(
+      normalizedMode === 'prompt'
+        ? 'Menyusun prompt AI sesuai ide...'
+        : 'Menulis naskah video sesuai ide Anda...',
+    );
     const selectedModel = getSafeTextModel(model);
 
     try {
       const safeAudience = String(targetAudience || '').trim() || 'Penonton Indonesia sesuai topik';
       const isEnglishMode = Boolean(englishLibraryMode);
+      const isCuriosityMode = Boolean(curiosityLibraryMode);
+      const isCpnsMode = Boolean(cpnsLibraryMode);
       const wantsVisuals = includeVisualDirections !== false;
       const safeEnglishPillar = String(englishPillar || '').trim();
+      const safeCuriosityPillar = String(curiosityPillar || '').trim();
+      const safeCpnsPillar = String(cpnsPillar || '').trim();
       const hasIdeaContext = Boolean(
         String(ideaHook || '').trim() ||
           String(ideaAngle || '').trim() ||
           String(ideaSummary || '').trim() ||
           String(ideaMainTopic || '').trim(),
       );
+
+      const parseDurationTarget = (raw: unknown) => {
+        const text = String(raw || '1 menit').trim().toLowerCase().replace(',', '.');
+        let seconds = 60;
+        const rangeMatch = text.match(/(\d+(?:\.\d+)?)\s*(?:-|s\.?d\.?|sampai|hingga|to)\s*(\d+(?:\.\d+)?)\s*(jam|menit|mnt|min|detik|dtk|sec)/i);
+        const singleMatch = text.match(/(\d+(?:\.\d+)?)\s*(jam|menit|mnt|min|detik|dtk|sec)/i);
+
+        const unitToSec = (unit: string) => {
+          if (/^jam/i.test(unit)) return 3600;
+          if (/^(menit|mnt|min)/i.test(unit)) return 60;
+          return 1;
+        };
+
+        if (rangeMatch) {
+          const avg = (Number(rangeMatch[1]) + Number(rangeMatch[2])) / 2;
+          seconds = avg * unitToSec(rangeMatch[3]);
+        } else if (singleMatch) {
+          seconds = Number(singleMatch[1]) * unitToSec(singleMatch[2]);
+        } else {
+          const bareNum = text.match(/(\d+(?:\.\d+)?)/);
+          if (bareNum) {
+            const n = Number(bareNum[1]);
+            seconds = n <= 15 ? n * 60 : n;
+          }
+        }
+
+        const targetSeconds = Math.max(15, Math.min(1800, Math.round(seconds || 60)));
+        const wpm = 130; // Kecepatan bicara natural Bahasa Indonesia yang jelas untuk TTS / voice-over
+        const targetWords = Math.max(30, Math.round((targetSeconds / 60) * wpm));
+        const minWords = Math.max(25, Math.round(targetWords * 0.9));
+        const maxWords = Math.round(targetWords * 1.12);
+        const label = String(raw || '1 menit').trim() || '1 menit';
+
+        let structureBudget: string;
+        if (targetSeconds <= 45) {
+          structureBudget = `Bagi menjadi 2–3 paragraf sangat singkat: Hook tajam (~15 kata) → Inti & contoh kilat (~${Math.max(10, targetWords - 28)} kata) → Penutup singkat (~13 kata).`;
+        } else if (targetSeconds <= 120) {
+          structureBudget = `Bagi menjadi 3–5 paragraf padat: Hook 3 detik (~20 kata) → Konteks/masalah & penjelasan inti (~${Math.round(targetWords * 0.45)} kata) → Contoh nyata/tebakan singkat (~${Math.round(targetWords * 0.25)} kata) → Payoff & penutup (~${Math.round(targetWords * 0.15)} kata).`;
+        } else if (targetSeconds <= 240) {
+          structureBudget = `Bagi menjadi 5–7 paragraf narasi utuh: Hook (~30 kata) → Pengantar situasi nyata (~${Math.round(targetWords * 0.12)} kata) → 2–3 poin pembahasan lengkap dengan contoh & analogi (~${Math.round(targetWords * 0.56)} kata) → Penjaga retensi/kuis singkat (~${Math.round(targetWords * 0.12)} kata) → Rangkuman, payoff & penutup (~${Math.round(targetWords * 0.12)} kata).`;
+        } else if (targetSeconds <= 480) {
+          structureBudget = `Bagi menjadi 8–11 paragraf narasi utuh dan mendalam (JANGAN diringkas!):
+     * Pembukaan/Hook & janji nilai video (~${Math.round(targetWords * 0.08)} kata)
+     * Situasi nyata & kenapa topik ini penting (~${Math.round(targetWords * 0.12)} kata)
+     * Pembahasan Bagian 1 + contoh konkret langkah demi langkah (~${Math.round(targetWords * 0.20)} kata)
+     * Pembahasan Bagian 2 + analogi/cerita relatable (~${Math.round(targetWords * 0.20)} kata)
+     * Penjaga retensi tengah (kuis/tebakan/plot twist/kesalahan umum) (~${Math.round(targetWords * 0.10)} kata)
+     * Pembahasan Bagian 3 / trik praktis yang bisa langsung dicoba (~${Math.round(targetWords * 0.18)} kata)
+     * Rangkuman, payoff jawaban hook & penutup hangat (~${Math.round(targetWords * 0.12)} kata)`;
+        } else {
+          structureBudget = `Bagi menjadi 12–18 paragraf narasi panjang dan mendalam per babak (JANGAN diringkas!):
+     * Pembukaan/Hook & peta isi video (~${Math.round(targetWords * 0.07)} kata)
+     * Konteks & kesalahan umum yang sering terjadi (~${Math.round(targetWords * 0.11)} kata)
+     * 3–4 Babak Materi Utama lengkap dengan contoh nyata, simulasi/dialog singkat, dan latihan/kuis kecil di tiap babak (~${Math.round(targetWords * 0.62)} kata)
+     * Studi kasus / tips praktis harian (~${Math.round(targetWords * 0.11)} kata)
+     * Rangkuman lengkap, payoff akhir & penutup positif (~${Math.round(targetWords * 0.09)} kata)`;
+        }
+
+        const attemptTimeoutMs = targetSeconds >= 420 ? 75000 : targetSeconds >= 210 ? 55000 : 35000;
+        const maxOutputTokens = targetSeconds >= 420 ? 16384 : targetSeconds >= 210 ? 12288 : 8192;
+
+        return {
+          label,
+          targetSeconds,
+          targetWords,
+          minWords,
+          maxWords,
+          wpm,
+          structureBudget,
+          attemptTimeoutMs,
+          maxOutputTokens,
+        };
+      };
+
+      const countWords = (str: string) =>
+        str.trim() ? str.trim().split(/\s+/).filter(Boolean).length : 0;
+
+      const durationTarget = parseDurationTarget(duration);
+
+      const durationRule = `ATURAN PANJANG & DURASI NASKAH (WAJIB DIPENUHI — BUKAN PERKIRAAN KASAR):
+- Target durasi dipilih pengguna: "${durationTarget.label}" (≈ ${durationTarget.targetSeconds} detik).
+- Dengan kecepatan bicara natural Bahasa Indonesia yang jelas (±${durationTarget.wpm} kata/menit), isi "narrationText" WAJIB memiliki panjang antara ${durationTarget.minWords} hingga ${durationTarget.maxWords} KATA (target ideal: ~${durationTarget.targetWords} kata).
+- DILARANG menghentikan naskah lebih cepat dari ${durationTarget.minWords} kata atau hanya menulis ringkasan pendek! Kembangkan pembahasan dengan contoh konkret, analogi dekat kehidupan nyata, pertanyaan interaktif, atau langkah praktis yang bermutu (bukan kalimat berulang/basa-basi kosong).
+- Panduan pembagian porsi narasi:
+  ${durationTarget.structureBudget}`;
 
       const specSummary = `Judul Konten: ${title}
 Topik Utama: ${ideaMainTopic || title}
@@ -805,7 +1733,7 @@ Ringkasan Alur Ide: ${ideaSummary || '-'}
 Pesan Utama: ${keyMessage || '-'}
 Target Penonton: ${safeAudience}
 Platform: ${platform || 'YouTube Shorts / Reels / TikTok'}
-Target Durasi: ${duration || '1 menit'}
+Target Durasi: ${durationTarget.label} (WAJIB ${durationTarget.minWords}–${durationTarget.maxWords} kata, ideal ~${durationTarget.targetWords} kata)
 Gaya Bahasa: ${languageStyle || 'Ramah, komunikatif, dan mudah dipahami'}
 Karakter Narator: ${narratorCharacter || 'Pendidik yang hangat dan komunikatif'}
 Gaya Penyampaian: ${deliveryStyle || 'Bercerita interaktif'}`;
@@ -843,6 +1771,25 @@ ATURAN KHUSUS ENGLISH MADE EASY – INDONESIAN KIDS (WAJIB DIPATUHI):
     ? 'Jika menyertakan arahan visual, pisahkan sepenuhnya ke field visualDirections — jangan pernah mencampurnya ke dalam teks narasi lisan.'
     : 'JANGAN menyertakan arahan visual, prompt gambar, atau arahan editing apa pun karena pengguna tidak memintanya — fokus 100% pada teks narasi voice-over murni.'
 }`
+        : isCuriosityMode
+        ? `
+ATURAN KHUSUS CURIOSITY & FUN FACTS:
+- Pilar Konten: ${safeCuriosityPillar || 'Pengetahuan Menarik & Fakta Unik'}.
+- Terapkan alur storytelling yang memicu rasa penasaran: Hook Pembuka -> Bangun Rasa Penasaran -> Penjelasan Inti Akurat -> Payoff & Kesimpulan, dengan kedalaman materi yang menyesuaikan target durasi (${durationTarget.label}) dan platform ("${platform || 'Semua Platform'}").
+- Akurasi fakta mutlak dijaga: bedakan fakta ilmiah, teori/hipotesis, dan mitos; jangan menyederhanakan penjelasan sampai mengubah makna ilmiahnya.
+- Uraikan arahan visual yang mendukung penyampaian konsep (ilustrasi, karakter ekspresif, diagram metafora, demo, atau teks layar) di field "visualDirections", dan jaga "narrationText" murni kalimat lisan natural.`
+        : isCpnsMode
+        ? `
+ATURAN KHUSUS STRATEGI KONTEN CPNS & ASN:
+- Pilar Konten: ${safeCpnsPillar || 'Persiapan Seleksi CPNS (TIU / TWK / TKP / Trik / ASN)'}.
+- Terapkan alur storytelling: Hook (1–3 detik, tanpa salam panjang) -> Curiosity -> Content -> Payoff -> Ending (jangan memaksakan CTA di akhir jika tidak natural).
+- Kedalaman materi & panjang naskah menyesuaikan durasi pilihan (${durationTarget.label}) dan format konten (${ideaFormat || 'Shorts / Edukasi CPNS'}).
+- Akurasi CPNS mutlak dijaga:
+  * Soal & hitungan TIU wajib benar logika & angkanya.
+  * Konsep TWK wajib sesuai UUD 1945, Pancasila, NKRI, dan sejarah resmi.
+  * Studi kasus TKP jelaskan alasan profesionalisme/pelayanan/integritas di balik poin terbaik tanpa mengajarkan manipulasi jawaban.
+  * Informasi ASN/seleksi wajib membedakan latihan persiapan dari aturan resmi BKN/PANRB/SSCASN (dilarang mengklaim bocoran soal).
+- Pisahkan arahan adegan kartun 2D & teks layar ke "visualDirections", jaga "narrationText" murni kalimat lisan siap voice-over.`
         : '';
 
       if (normalizedMode === 'prompt') {
@@ -852,24 +1799,31 @@ ATURAN KHUSUS ENGLISH MADE EASY – INDONESIAN KIDS (WAJIB DIPATUHI):
           fallbackModel: TEXT_FALLBACK_CANDIDATES[selectedModel],
           allowedModels: ALLOWED_TEXT_MODELS,
           client: ai,
+        fast503Fallback: true,
+          attemptTimeoutMs: durationTarget.attemptTimeoutMs,
+          signal: responder.signal,
           onProgress: (ev) => responder.sendProgress(ev),
-          runFn: async (activeModel) =>
+          runFn: async (activeModel, signal) =>
             ai.models.generateContent({
               model: activeModel,
               contents: `Buatkan satu prompt profesional dalam Bahasa Indonesia yang siap disalin dan digunakan untuk menghasilkan naskah narasi video yang utuh dan tepat sasaran berdasarkan spesifikasi berikut:
 ${specSummary}
 
 ${ideaAdherenceRule}
+${durationRule}
 ${englishLibraryRules}
 
-Prompt harus memuat peran AI, konteks audiens ("${safeAudience}"), kewajiban mempertahankan Topik Utama, Hook, Angle, dan Ringkasan Alur Ide di atas, struktur alur narasi yang jelas (pembukaan langsung ke situasi/hook, pembahasan bertahap dengan contoh konkret, ajakan interaksi/kuis bila relevan, kesimpulan dan penutup positif), aturan menulis kalimat narasi utuh yang natural diucapkan untuk voice-over (bukan poin-poin), serta ${
+Prompt harus memuat peran AI, konteks audiens ("${safeAudience}"), kewajiban mempertahankan Topik Utama, Hook, Angle, dan Ringkasan Alur Ide di atas, TARGET PANJANG KATA EKSPLISIT (${durationTarget.minWords}–${durationTarget.maxWords} kata, ideal ~${durationTarget.targetWords} kata untuk durasi ${durationTarget.label}) beserta panduan pembagian segmennya, struktur alur narasi yang jelas (pembukaan langsung ke situasi/hook, pembahasan bertahap dengan contoh konkret, ajakan interaksi/kuis bila relevan, kesimpulan dan penutup positif), aturan menulis kalimat narasi utuh yang natural diucapkan untuk voice-over (bukan poin-poin), serta ${
                 isEnglishMode && !wantsVisuals
                   ? 'larangan menyertakan arahan visual, prompt gambar, atau arahan editing apa pun.'
                   : 'pemisahan tegas antara teks narasi TTS dan arahan visual.'
               }`,
               config: {
                 systemInstruction:
-                  'Anda adalah Prompt Engineer profesional untuk produksi naskah video edukasi Indonesia. Pastikan prompt mengunci topik, keakuratan materi, dan audiens secara persis tanpa melenceng.',
+                  'Anda adalah Prompt Engineer profesional untuk produksi naskah video edukasi Indonesia. Pastikan prompt mengunci topik, target jumlah kata/durasi bicara secara presisi, keakuratan materi, dan audiens tanpa melenceng.',
+                thinkingConfig: getFastThinkingConfig(activeModel),
+                abortSignal: signal,
+                maxOutputTokens: durationTarget.maxOutputTokens,
               },
             }),
         });
@@ -889,34 +1843,49 @@ Prompt harus memuat peran AI, konteks audiens ("${safeAudience}"), kewajiban mem
         fallbackModel: TEXT_FALLBACK_CANDIDATES[selectedModel],
         allowedModels: ALLOWED_TEXT_MODELS,
         client: ai,
+        fast503Fallback: true,
+        attemptTimeoutMs: durationTarget.attemptTimeoutMs,
+        signal: responder.signal,
         onProgress: (ev) => responder.sendProgress(ev),
-        runFn: async (activeModel) =>
+        runFn: async (activeModel, signal) =>
           ai.models.generateContent({
             model: activeModel,
-            contents: `Tuliskan naskah narasi video yang LENGKAP dan 100% setia pada topik/ide berikut:
+            contents: `Tuliskan naskah narasi video yang LENGKAP, tepat durasi, dan 100% setia pada topik/ide berikut:
 ${specSummary}
 
 ${ideaAdherenceRule}
+${durationRule}
 ${englishLibraryRules}
 
-ATURAN PENULISAN NARASI (SANGAT PENTING):
-1. Alur narasi mengalir natural:
-   - Pembukaan langsung ke situasi/pertanyaan pemantik atau Hook Pembuka Wajib (tanpa basa-basi panjang)
-   - Penjelasan bertahap yang jelas & mudah dipahami "${safeAudience}"
+ATURAN PENULISAN NASKAH (SANGAT PENTING — ADAPTIF SESUAI BENTUK KONTEN & ANTI DROP-OFF):
+1. Adaptasikan struktur naskah sesuai bentuk konten yang tertera pada Sudut Pandang/Format (JANGAN selalu dibuat seperti ceramah/narasi monolog satu arah!):
+   - Jika Kuis / Tebak Cepat: tulis pertanyaan tajam → jeda tantangan singkat → pembahasan & pengungkapan jawaban di akhir.
+   - Jika Roleplay / Dialog 2 Karakter: tulis percakapan natural bergantian antar tokoh (gunakan intonasi berbeda yang enak diucapkan, tanpa tanda kurung siku arahan panggung di dalam narrationText; letakkan nama/adegan di visualDirections).
+   - Jika Tutorial / Whiteboard / Listicle: susun langkah/poin berurutan yang ringkas, jelas, dan mudah diikuti.
+   - Jika Mitos vs Fakta / Komparasi: kontras tegas antara anggapan salah vs fakta benarnya.
+   - Jika Eksperimen / Demo Nyata: ajak penonton mengamati apa yang terjadi sebelum & sesudah percobaan.
+   - Jika Lagu / Chant Hafalan: susun bait berirama yang pendek, ceria, dan mudah diulang.
+   - Jika Infografis Teks + Musik: buat kalimat lisan super singkat & padat yang melengkapi teks layar di visualDirections.
+2. Alur retensi membuat penonton bertahan sampai akhir:
+   - Detik 0–3 (Pembukaan): LANGSUNG masuk ke Hook Pembuka Wajib tanpa salam klise ("Halo teman-teman", "Hari ini kita belajar..."). Bangun rasa penasaran atau konflik sejak kalimat pertama!
+   - Penjelasan bertahap yang jelas, mendalam sesuai target durasi ${durationTarget.label}, & mudah dipahami "${safeAudience}" (hindari kalimat bertele-tele kosong)
+   - Pertengahan (Penjaga Retensi): sisipkan transisi penasaran / fakta mengejutkan / pertanyaan tebakan singkat ("Tunggu dulu, bagian ini yang paling sering bikin ketipu..." atau kuis cepat) agar penonton tidak kabur di tengah video
    - Contoh nyata & percakapan singkat yang relevan (plus terjemahan bahasa Indonesia bila mode bilingual)
-   - Ajakan menirukan / latihan singkat atau kuis ringan
-   - Rangkuman & penutup positif yang natural untuk "${platform || 'media sosial'}"
-2. Field "narrationText" HARUS berisi kalimat narasi utuh yang natural saat diucapkan oleh voice over / TTS, BUKAN poin-poin atau daftar bullet.
-3. JANGAN masukkan label seperti "[Hook]:", "(Visual: ...)", instruksi kamera, nama pembicara dalam kurung siku, atau efek suara ke dalam "narrationText". Teks dalam "narrationText" harus 100% murni kalimat yang dibacakan!
-4. ${
+   - Akhir (Payoff & Penutup): jawab tuntas rasa penasaran/tantangan yang dibuka di awal video, lalu tutup singkat & positif yang natural untuk "${platform || 'media sosial'}"
+3. Field "narrationText" HARUS berisi kalimat utuh yang natural saat diucapkan oleh voice over / TTS, BUKAN poin-poin bullet mentah. Panjangnya WAJIB ${durationTarget.minWords}–${durationTarget.maxWords} kata!
+4. JANGAN masukkan label seperti "[Hook]:", "(Visual: ...)", instruksi kamera, nama pembicara dalam kurung siku, atau efek suara ke dalam "narrationText". Teks dalam "narrationText" harus 100% murni kalimat yang dibacakan!
+5. ${
               wantsVisuals
-                ? 'Seluruh arahan visual, ilustrasi, teks layar, dan transisi video dipisahkan ke dalam field "visualDirections" yang disusun berurutan per segmen.'
+                ? 'Seluruh arahan visual, ilustrasi, teks layar, urutan adegan/langkah, dan transisi video dipisahkan ke dalam field "visualDirections" yang disusun berurutan per segmen (mengikuti total durasi video).'
                 : 'JANGAN buat arahan visual, prompt gambar, atau arahan editing sama sekali. Isi field "visualDirections" dengan string kosong "".'
             }`,
             config: {
               systemInstruction: isEnglishMode
-                ? 'Anda adalah Penulis Naskah Edukasi Bilingual Indonesia–Inggris untuk anak SD Indonesia (English Made Easy). Pastikan seluruh kalimat bahasa Inggris 100% akurat secara grammar, alami, ramah anak usia 8–12 tahun, tanpa bahasa kaku buku teks, dan teks narrationText 100% siap dibacakan voice-over.'
-                : 'Anda adalah Penulis Naskah Video profesional Indonesia. Anda WAJIB setia pada ide, hook, angle, ringkasan, dan target penonton yang diberikan—dilarang keras keluar topik. Pisahkan mutlak teks lisan TTS dari arahan visual.',
+                ? `Anda adalah Penulis Naskah Edukasi Bilingual Indonesia–Inggris untuk anak SD Indonesia (English Made Easy). Pastikan seluruh kalimat bahasa Inggris 100% akurat secara grammar, alami, ramah anak usia 8–12 tahun, tanpa bahasa kaku buku teks, panjang narrationText WAJIB sesuai target ${durationTarget.minWords}–${durationTarget.maxWords} kata (${durationTarget.label}), dan 100% siap dibacakan voice-over.`
+                : `Anda adalah Penulis Naskah Video profesional Indonesia. Anda WAJIB setia pada ide, hook, angle, ringkasan, target penonton, dan TARGET DURASI/JUMLAH KATA (${durationTarget.minWords}–${durationTarget.maxWords} kata untuk ${durationTarget.label}) yang diberikan—jangan menulis naskah terlalu pendek! Pisahkan mutlak teks lisan TTS dari arahan visual.`,
+              thinkingConfig: getFastThinkingConfig(activeModel),
+              abortSignal: signal,
+              maxOutputTokens: durationTarget.maxOutputTokens,
               responseMimeType: 'application/json',
               responseSchema: {
                 type: Type.OBJECT,
@@ -924,7 +1893,7 @@ ATURAN PENULISAN NARASI (SANGAT PENTING):
                   narrationText: {
                     type: Type.STRING,
                     description:
-                      'Teks narasi utuh murni siap dibacakan oleh Text-to-Speech, tanpa instruksi visual, prompt gambar, atau tag panggung.',
+                      `Teks narasi utuh murni siap dibacakan oleh Text-to-Speech sepanjang ${durationTarget.minWords}–${durationTarget.maxWords} kata (target ~${durationTarget.targetWords} kata untuk durasi ${durationTarget.label}), tanpa instruksi visual, prompt gambar, atau tag panggung.`,
                   },
                   visualDirections: {
                     type: Type.STRING,
@@ -940,10 +1909,96 @@ ATURAN PENULISAN NARASI (SANGAT PENTING):
       });
 
       const parsed = safeParseAiJson<Record<string, unknown>>(result.data.text, {});
-      const cleanNarration = cleanNarrationForSpeech(String(parsed.narrationText ?? ''));
+      let cleanNarration = cleanNarrationForSpeech(String(parsed.narrationText ?? ''));
+      let finalVisuals = wantsVisuals ? String(parsed.visualDirections ?? '').trim() : '';
+      let actualWords = countWords(cleanNarration);
+
+      // Automatic expansion pass when a medium/long script (>= 90s) comes back noticeably short
+      if (
+        durationTarget.targetSeconds >= 90 &&
+        actualWords > 0 &&
+        actualWords < Math.round(durationTarget.minWords * 0.85) &&
+        !responder.signal.aborted
+      ) {
+        responder.sendProgress({
+          type: 'status',
+          message: `Memperpanjang naskah agar pas ${durationTarget.label} (dari ${actualWords} ke ~${durationTarget.targetWords} kata)...`,
+          attempt: 1,
+          maxRetries: 1,
+          model: result.modelUsed,
+        });
+        try {
+          const expanded = await executeWithGeminiResilience({
+            operation: 'generate-script-expand',
+            primaryModel: result.modelUsed,
+            fallbackModel: TEXT_FALLBACK_CANDIDATES[result.modelUsed],
+            allowedModels: ALLOWED_TEXT_MODELS,
+            client: ai,
+            fast503Fallback: true,
+            attemptTimeoutMs: durationTarget.attemptTimeoutMs,
+            signal: responder.signal,
+            runFn: async (activeModel, signal) =>
+              ai.models.generateContent({
+                model: activeModel,
+                contents: `Naskah narasi berikut masih terlalu pendek (${actualWords} kata), padahal pengguna memilih target durasi "${durationTarget.label}" yang membutuhkan ${durationTarget.minWords}–${durationTarget.maxWords} kata (ideal ~${durationTarget.targetWords} kata pada kecepatan bicara ~${durationTarget.wpm} kata/menit).
+
+DRAF SAAT INI (${actualWords} kata):
+${cleanNarration}
+
+KONTEKS TOPIK & AUDIENS:
+${specSummary}
+
+TUGAS PERLUASAN (WAJIB):
+- Tulis ulang dan PERDALAM naskah tersebut agar mencapai **${durationTarget.minWords}–${durationTarget.maxWords} kata** (ideal ~${durationTarget.targetWords} kata).
+- Tambahkan minimal ${Math.max(80, durationTarget.targetWords - actualWords)} kata bermutu berupa: penjelasan lebih rinci langkah demi langkah, 1–2 contoh nyata baru yang dekat dengan kehidupan "${safeAudience}", analogi/cerita pendek yang mudah dibayangkan, dan mini-tantangan/pertanyaan interaktif di pertengahan.
+- DILARANG mengulang-ulang kalimat yang sama atau menambah basa-basi kosong!
+- Pertahankan Hook Pembuka di awal dan kesetiaan 100% pada topik yang sama.
+- Field "narrationText" harus 100% murni kalimat siap dibacakan voice-over/TTS (tanpa tag [Hook], tanda kurung arahan visual, atau bullet points).
+- ${
+                  wantsVisuals
+                    ? 'Lengkapi juga "visualDirections" agar mencakup seluruh segmen yang sudah diperpanjang.'
+                    : 'Isi "visualDirections" dengan string kosong "".'
+                }`,
+                config: {
+                  systemInstruction:
+                    'Anda adalah Editor Naskah Video Indonesia ahli pacing & durasi. Perluas draf narasi hingga mencapai rentang jumlah kata yang diminta secara alami, kaya contoh nyata, bebas pengulangan kosong, dan murni siap dibacakan TTS.',
+                  thinkingConfig: getFastThinkingConfig(activeModel),
+                  abortSignal: signal,
+                  maxOutputTokens: durationTarget.maxOutputTokens,
+                  responseMimeType: 'application/json',
+                  responseSchema: {
+                    type: Type.OBJECT,
+                    properties: {
+                      narrationText: { type: Type.STRING },
+                      visualDirections: { type: Type.STRING },
+                    },
+                    required: ['narrationText', 'visualDirections'],
+                  },
+                },
+              }),
+          });
+          const expandedParsed = safeParseAiJson<Record<string, unknown>>(expanded.data.text, {});
+          const expandedNarration = cleanNarrationForSpeech(String(expandedParsed.narrationText ?? ''));
+          const expandedWords = countWords(expandedNarration);
+          if (expandedWords > actualWords) {
+            cleanNarration = expandedNarration;
+            actualWords = expandedWords;
+            if (wantsVisuals) {
+              const expandedVisuals = String(expandedParsed.visualDirections ?? '').trim();
+              if (expandedVisuals) finalVisuals = expandedVisuals;
+            }
+          }
+        } catch {
+          // Keep the valid initial draft if the optional expansion pass fails or times out
+        }
+      }
+
+      const estimatedDurationSec = Math.round((actualWords / durationTarget.wpm) * 60);
       responder.sendResult({
         narrationText: cleanNarration,
-        visualDirections: wantsVisuals ? String(parsed.visualDirections ?? '').trim() : '',
+        visualDirections: finalVisuals,
+        wordCount: actualWords,
+        estimatedDurationSec,
         modelUsed: result.modelUsed,
         usedFallback: result.usedFallback,
       });
@@ -951,7 +2006,7 @@ ATURAN PENULISAN NARASI (SANGAT PENTING):
       const mapped = mapGeminiError(err, operation, selectedModel);
       responder.sendError(mapped.status, mapped.message, mapped.retryable);
     } finally {
-      inFlightRequests.delete(lockKey);
+      releaseInFlightLock(lockKey);
     }
   });
 
@@ -959,13 +2014,6 @@ ATURAN PENULISAN NARASI (SANGAT PENTING):
   app.post('/api/ai/generate-speech', requireFirebaseAuth, async (req: AuthenticatedRequest, res: Response) => {
     const uid = req.authUser?.uid || 'anon';
     const lockKey = `${uid}:generate-speech`;
-    if (inFlightRequests.has(lockKey)) {
-      res.status(429).json({
-        error: 'Proses pembuatan suara sebelumnya masih berjalan. Mohon tunggu hingga selesai.',
-        retryable: true,
-      });
-      return;
-    }
 
     if (!process.env.GEMINI_API_KEY) {
       res.status(503).json({
@@ -1003,8 +2051,16 @@ ATURAN PENULISAN NARASI (SANGAT PENTING):
       return;
     }
 
-    inFlightRequests.add(lockKey);
-    const responder = createAiResponder(req, res);
+    if (!acquireInFlightLock(lockKey)) {
+      res.status(429).json({
+        error: 'Proses pembuatan suara sebelumnya masih berjalan. Mohon tunggu hingga selesai.',
+        retryable: true,
+      });
+      return;
+    }
+
+    const responder = createAiResponder(req, res, lockKey);
+    responder.startHeartbeat('Menghasilkan suara AI...');
     const safeModel = getSafeTtsModel(model);
 
     try {
@@ -1032,8 +2088,11 @@ ATURAN PENULISAN NARASI (SANGAT PENTING):
           fallbackModel: TTS_FALLBACK_MAP[currentPrimaryModel],
           allowedModels: ALLOWED_TTS_MODELS,
           client: ttsAi,
+          fast503Fallback: true,
+          attemptTimeoutMs: 35000,
+          signal: responder.signal,
           onProgress: (ev) => responder.sendProgress(ev),
-          runFn: async (activeModel) => {
+          runFn: async (activeModel, signal) => {
             const ttsResponse = await ttsAi.models.generateContent({
               model: activeModel,
               contents: [
@@ -1050,6 +2109,7 @@ ATURAN PENULISAN NARASI (SANGAT PENTING):
                 },
               ],
               config: {
+                abortSignal: signal,
                 responseModalities: ['AUDIO'],
                 speechConfig: {
                   voiceConfig: {
@@ -1092,7 +2152,7 @@ ATURAN PENULISAN NARASI (SANGAT PENTING):
       const mapped = mapGeminiError(err, 'generate-speech', safeModel);
       responder.sendError(mapped.status, mapped.message, mapped.retryable);
     } finally {
-      inFlightRequests.delete(lockKey);
+      releaseInFlightLock(lockKey);
     }
   });
 
@@ -1100,13 +2160,6 @@ ATURAN PENULISAN NARASI (SANGAT PENTING):
   app.post('/api/ai/short-titles', requireFirebaseAuth, async (req: AuthenticatedRequest, res: Response) => {
     const uid = req.authUser?.uid || 'anon';
     const lockKey = `${uid}:short-titles`;
-    if (inFlightRequests.has(lockKey)) {
-      res.status(429).json({
-        error: 'Permintaan saran judul sebelumnya masih diproses. Mohon tunggu hingga selesai.',
-        retryable: true,
-      });
-      return;
-    }
 
     if (!process.env.GEMINI_API_KEY) {
       res.status(503).json({
@@ -1148,6 +2201,14 @@ ATURAN PENULISAN NARASI (SANGAT PENTING):
       return;
     }
 
+    if (!acquireInFlightLock(lockKey)) {
+      res.status(429).json({
+        error: 'Permintaan saran judul sebelumnya masih diproses. Mohon tunggu hingga selesai.',
+        retryable: true,
+      });
+      return;
+    }
+
     const contextLines = [
       safeTopic ? `Topik Utama: "${safeTopic}"` : '',
       isEnglishMode && safeEnglishPillar ? `Pilar English Made Easy: "${safeEnglishPillar}"` : '',
@@ -1163,8 +2224,8 @@ ATURAN PENULISAN NARASI (SANGAT PENTING):
       .filter(Boolean)
       .join('\n');
 
-    inFlightRequests.add(lockKey);
-    const responder = createAiResponder(req, res);
+    const responder = createAiResponder(req, res, lockKey);
+    responder.startHeartbeat('Meracik referensi judul menarik...');
     const selectedModel = getSafeTextModel(model);
 
     try {
@@ -1174,8 +2235,11 @@ ATURAN PENULISAN NARASI (SANGAT PENTING):
         fallbackModel: TEXT_FALLBACK_CANDIDATES[selectedModel],
         allowedModels: ALLOWED_TEXT_MODELS,
         client: ai,
+        fast503Fallback: true,
+        attemptTimeoutMs: 25000,
+        signal: responder.signal,
         onProgress: (ev) => responder.sendProgress(ev),
-        runFn: async (activeModel) =>
+        runFn: async (activeModel, signal) =>
           ai.models.generateContent({
             model: activeModel,
             contents: `Konteks Video yang Sedang Dibuat:
@@ -1207,6 +2271,9 @@ Aturan bentuk judul:
             config: {
               systemInstruction:
                 'Anda adalah Creative Director & Copywriter Konten Video Indonesia yang sangat disiplin menjaga akurasi topik. Tugas Anda adalah membuat variasi judul singkat 3-8 kata yang menarik perhatian TANPA pernah keluar dari topik asli yang diberikan pengguna.',
+              thinkingConfig: getFastThinkingConfig(activeModel),
+              abortSignal: signal,
+              maxOutputTokens: 4096,
               responseMimeType: 'application/json',
               responseSchema: {
                 type: Type.OBJECT,
@@ -1246,7 +2313,7 @@ Aturan bentuk judul:
       const mapped = mapGeminiError(err, 'short-titles', selectedModel);
       responder.sendError(mapped.status, mapped.message, mapped.retryable);
     } finally {
-      inFlightRequests.delete(lockKey);
+      releaseInFlightLock(lockKey);
     }
   });
 
@@ -1254,13 +2321,6 @@ Aturan bentuk judul:
   app.post('/api/ai/upload-assistant', requireFirebaseAuth, async (req: AuthenticatedRequest, res: Response) => {
     const uid = req.authUser?.uid || 'anon';
     const lockKey = `${uid}:upload-assistant`;
-    if (inFlightRequests.has(lockKey)) {
-      res.status(429).json({
-        error: 'Asisten jadwal masih menyusun saran sebelumnya. Mohon tunggu sebentar.',
-        retryable: true,
-      });
-      return;
-    }
 
     if (!process.env.GEMINI_API_KEY) {
       res.status(503).json({
@@ -1270,8 +2330,16 @@ Aturan bentuk judul:
       return;
     }
 
-    inFlightRequests.add(lockKey);
-    const responder = createAiResponder(req, res);
+    if (!acquireInFlightLock(lockKey)) {
+      res.status(429).json({
+        error: 'Asisten jadwal masih menyusun saran sebelumnya. Mohon tunggu sebentar.',
+        retryable: true,
+      });
+      return;
+    }
+
+    const responder = createAiResponder(req, res, lockKey);
+    responder.startHeartbeat('Menyusun saran jadwal upload...');
     const selectedModel = getSafeTextModel(req.body?.model);
 
     try {
@@ -1296,8 +2364,11 @@ Aturan bentuk judul:
         fallbackModel: TEXT_FALLBACK_CANDIDATES[selectedModel],
         allowedModels: ALLOWED_TEXT_MODELS,
         client: ai,
+        fast503Fallback: true,
+        attemptTimeoutMs: 30000,
+        signal: responder.signal,
         onProgress: (ev) => responder.sendProgress(ev),
-        runFn: async (activeModel) =>
+        runFn: async (activeModel, signal) =>
           ai.models.generateContent({
             model: activeModel,
             contents: `Data Konteks Kreator Saat Ini:
@@ -1315,6 +2386,9 @@ Bertindaklah sebagai asisten pribadi yang hangat, proaktif, memberi saran prakti
             config: {
               systemInstruction:
                 'Anda adalah Asisten Pribadi Konten Kreator Edukasi Indonesia. Nada bicara Anda ramah, suportif, langsung ke inti, bertindak aktif mengingatkan jadwal, memberi saran jam upload TikTok/IG/Shorts, dan meracik judul pendek unik ber-hook tajam yang menghentikan scroll penonton.',
+              thinkingConfig: getFastThinkingConfig(activeModel),
+              abortSignal: signal,
+              maxOutputTokens: 8192,
               responseMimeType: 'application/json',
               responseSchema: {
                 type: Type.OBJECT,
@@ -1379,7 +2453,7 @@ Bertindaklah sebagai asisten pribadi yang hangat, proaktif, memberi saran prakti
       const mapped = mapGeminiError(err, 'upload-assistant', selectedModel);
       responder.sendError(mapped.status, mapped.message, mapped.retryable);
     } finally {
-      inFlightRequests.delete(lockKey);
+      releaseInFlightLock(lockKey);
     }
   });
 
@@ -1387,13 +2461,6 @@ Bertindaklah sebagai asisten pribadi yang hangat, proaktif, memberi saran prakti
   app.post('/api/ai/caption-assistant', requireFirebaseAuth, async (req: AuthenticatedRequest, res: Response) => {
     const uid = req.authUser?.uid || 'anon';
     const lockKey = `${uid}:caption-assistant`;
-    if (inFlightRequests.has(lockKey)) {
-      res.status(429).json({
-        error: 'Asisten caption masih memproses permintaan sebelumnya. Mohon tunggu hingga selesai.',
-        retryable: true,
-      });
-      return;
-    }
 
     if (!process.env.GEMINI_API_KEY) {
       res.status(503).json({
@@ -1431,8 +2498,16 @@ Bertindaklah sebagai asisten pribadi yang hangat, proaktif, memberi saran prakti
       ? platforms.map((p) => String(p).trim().slice(0, 50)).filter(Boolean).slice(0, 6)
       : ['TikTok', 'Instagram Reels', 'YouTube Shorts'];
 
-    inFlightRequests.add(lockKey);
-    const responder = createAiResponder(req, res);
+    if (!acquireInFlightLock(lockKey)) {
+      res.status(429).json({
+        error: 'Asisten caption masih memproses permintaan sebelumnya. Mohon tunggu hingga selesai.',
+        retryable: true,
+      });
+      return;
+    }
+
+    const responder = createAiResponder(req, res, lockKey);
+    responder.startHeartbeat('Meracik caption & saran upload...');
     const selectedModel = getSafeTextModel(model);
 
     try {
@@ -1442,8 +2517,11 @@ Bertindaklah sebagai asisten pribadi yang hangat, proaktif, memberi saran prakti
         fallbackModel: TEXT_FALLBACK_CANDIDATES[selectedModel],
         allowedModels: ALLOWED_TEXT_MODELS,
         client: ai,
+        fast503Fallback: true,
+        attemptTimeoutMs: 30000,
+        signal: responder.signal,
         onProgress: (ev) => responder.sendProgress(ev),
-        runFn: async (activeModel) =>
+        runFn: async (activeModel, signal) =>
           ai.models.generateContent({
             model: activeModel,
             contents: `Konteks Konten yang Akan Di-upload:
@@ -1473,6 +2551,9 @@ Tugas Anda sebagai Asisten Social Media Strategist & Copywriter Konten Edukasi I
             config: {
               systemInstruction:
                 'Anda adalah Asisten Strategi Konten & Social Media Copywriter Edukasi Indonesia. Seluruh keluaran wajib berbahasa Indonesia yang segar, natural, kreatif, singkat, tidak bertele-tele, dan berbasis perilaku audiens media sosial Indonesia.',
+              thinkingConfig: getFastThinkingConfig(activeModel),
+              abortSignal: signal,
+              maxOutputTokens: 8192,
               responseMimeType: 'application/json',
               responseSchema: {
                 type: Type.OBJECT,
@@ -1580,8 +2661,654 @@ Tugas Anda sebagai Asisten Social Media Strategist & Copywriter Konten Edukasi I
       const mapped = mapGeminiError(err, 'caption-assistant', selectedModel);
       responder.sendError(mapped.status, mapped.message, mapped.retryable);
     } finally {
-      inFlightRequests.delete(lockKey);
+      releaseInFlightLock(lockKey);
     }
+  });
+
+  // 8. Linked Social Performance + Material Content Improvement Suggestions (Interactions API)
+  app.post('/api/ai/performance-recommendations', requireFirebaseAuth, async (req: AuthenticatedRequest, res: Response) => {
+    const uid = req.authUser?.uid || 'anon';
+    const lockKey = `${uid}:performance-recommendations`;
+
+    if (!process.env.GEMINI_API_KEY) {
+      res.status(503).json({
+        error: 'Layanan AI belum dikonfigurasi pada server.',
+        retryable: false,
+      });
+      return;
+    }
+
+    if (!acquireInFlightLock(lockKey)) {
+      res.status(429).json({
+        error: 'Analisa saran peningkatan sebelumnya masih berjalan. Mohon tunggu hingga selesai.',
+        retryable: true,
+      });
+      return;
+    }
+
+    const responder = createAiResponder(req, res, lockKey);
+    responder.startHeartbeat('Menganalisa performa akun tertaut & menyusun saran materi...');
+    let activeModel = 'gemini-4-hydrogen';
+
+    try {
+      const {
+        performanceSummary,
+        focusTopic = '',
+        existingIdeas = [],
+        materialTopics = [],
+      } = req.body ?? {};
+
+      const summaryObj =
+        performanceSummary && typeof performanceSummary === 'object'
+          ? (performanceSummary as Record<string, unknown>)
+          : {};
+      const accounts = Array.isArray(summaryObj.connectedAccounts) ? summaryObj.connectedAccounts : [];
+      const topPosts = Array.isArray(summaryObj.topPosts) ? summaryObj.topPosts : [];
+      const lowPosts = Array.isArray(summaryObj.underperformingPosts)
+        ? summaryObj.underperformingPosts
+        : [];
+      const evalNotes = Array.isArray(summaryObj.manualEvaluationNotes)
+        ? summaryObj.manualEvaluationNotes
+        : [];
+
+      const safeIdeas = Array.isArray(existingIdeas)
+        ? existingIdeas.slice(0, 12).map((item: unknown) => {
+            const obj = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+            return {
+              title: String(obj.title || '').trim().slice(0, 120),
+              mainTopic: String(obj.mainTopic || '').trim().slice(0, 120),
+              format: String(obj.format || '').trim().slice(0, 60),
+              hook: String(obj.hook || '').trim().slice(0, 200),
+              status: String(obj.status || '').trim().slice(0, 30),
+            };
+          })
+        : [];
+
+      const safeTopics = Array.isArray(materialTopics)
+        ? materialTopics
+            .map((t) => String(t || '').trim().slice(0, 120))
+            .filter(Boolean)
+            .slice(0, 10)
+        : [];
+      const cleanFocusTopic = String(focusTopic || '').trim().slice(0, 200);
+
+      if (accounts.length === 0 && topPosts.length === 0 && safeIdeas.length === 0 && !cleanFocusTopic && safeTopics.length === 0) {
+        responder.sendError(
+          400,
+          'Hubungkan minimal satu akun sosial media atau isi topik materi / ide terlebih dahulu.',
+          false,
+        );
+        return;
+      }
+
+      const systemInstruction = `Anda adalah Konsultan Pertumbuhan Konten Edukasi & Strategi Multi-Platform (YouTube, YouTube Shorts, Instagram Reels, TikTok).
+Tugas Anda: membaca data performa nyata akun sosial media yang tertaut (views, likes, comments, retensi %, durasi, dan perbedaan performa konten teratas vs konten sepi) lalu merumuskan SARAN PENINGKATAN KONTEN & IDE YANG SPESIFIK sesuai materi/topik pengguna.
+Aturan ketat:
+- Hanya kutip atau rujuk angka yang benar-benar ada di data masukan; jangan mengarang metrik yang tidak diberikan.
+- Jika suatu akun belum punya detail tayangan video (misal izin Insights/Display API terbatas), akui secara jujur dan manfaatkan data profil/komentar/akun lain yang tersedia.
+- Fokuskan setiap saran peningkatan agar langsung bisa dieksekusi pada materi/topik atau ide konten milik kreator, memakai situasi umum yang dekat dengan keseharian audiens & berpotensi viral tinggi.
+- Semua respons wajib Bahasa Indonesia yang jelas, praktis, dan langsung pakai.`;
+
+      const promptInput = `DATA PERFORMA AKUN TERTAUT:
+Ringkasan Akun Terhubung:
+${JSON.stringify(accounts, null, 2)}
+
+Konten Berperforma Tertinggi:
+${JSON.stringify(topPosts, null, 2)}
+
+Konten dengan Performa Lebih Rendah / Perlu Ditingkatkan:
+${JSON.stringify(lowPosts, null, 2)}
+
+Catatan Evaluasi Manual Kreator:
+${evalNotes.length > 0 ? evalNotes.join('\n') : '(Belum ada catatan manual)'}
+
+MATERI & IDE KONTEN KREATOR SAAT INI:
+- Fokus Materi/Topik Saat Ini: ${cleanFocusTopic || '(Sesuai daftar topik & ide di bawah)'}
+- Daftar Topik Riset/Materi Tersimpan: ${safeTopics.length > 0 ? safeTopics.join('; ') : '(Belum ada)'}
+- Daftar Ide Konten Tersimpan:
+${safeIdeas.length > 0 ? JSON.stringify(safeIdeas, null, 2) : '(Belum ada ide tersimpan)'}
+
+Berikan analisa tajam dan 3–5 saran peningkatan konkret yang mengaitkan pola performa akun tertaut dengan materi/ide di atas.`;
+
+      const jsonSchema = {
+        type: 'object',
+        properties: {
+          overallDiagnosis: {
+            type: 'string',
+            description: 'Ringkasan kondisi performa akun tertaut saat ini dalam 2-3 kalimat lugas berdasarkan angka nyata.',
+          },
+          winningSignals: {
+            type: 'array',
+            items: { type: 'string' },
+            description: '2-4 pola yang sudah bekerja baik pada akun tertaut.',
+          },
+          gapFindings: {
+            type: 'array',
+            items: { type: 'string' },
+            description: '2-4 celah atau kelemahan yang perlu diperbaiki berdasarkan data performa.',
+          },
+          materialRecommendations: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                materialTopic: {
+                  type: 'string',
+                  description: 'Nama materi atau topik yang disasar.',
+                },
+                targetIdeaTitle: {
+                  type: 'string',
+                  description: 'Judul ide/konten yang ditingkatkan atau label "Ide Baru Sesuai Materi".',
+                },
+                recommendedAction: {
+                  type: 'string',
+                  description: 'Kategori perbaikan singkat, misal: Perbaiki Hook & Judul, Ubah Format / Durasi, Tingkatkan Interaksi & Save, atau Buat Ide Baru.',
+                },
+                performanceReason: {
+                  type: 'string',
+                  description: 'Alasan perbaikan yang mengacu langsung ke performa akun tertaut.',
+                },
+                concreteImprovement: {
+                  type: 'string',
+                  description: 'Langkah perbaikan konkret pada isi, visual, situasi umum viral, atau alur retensi.',
+                },
+                suggestedTitle: {
+                  type: 'string',
+                  description: 'Contoh judul singkat ber-hook (3-8 kata).',
+                },
+                suggestedHook: {
+                  type: 'string',
+                  description: 'Contoh hook pembuka 3 detik pertama yang langsung memancing rasa penasaran tanpa basa-basi.',
+                },
+                suggestedFormat: {
+                  type: 'string',
+                  description: 'Salah satu format: Video edukasi singkat, Storytelling, Fakta menarik, Penjelasan konsep, Tips pembelajaran, Animasi edukatif, atau Video edukasi berdurasi panjang.',
+                },
+                suggestedPlatform: {
+                  type: 'string',
+                  description: 'Platform target paling cocok: YouTube Shorts, Instagram Reels, atau TikTok.',
+                },
+              },
+              required: [
+                'materialTopic',
+                'targetIdeaTitle',
+                'recommendedAction',
+                'performanceReason',
+                'concreteImprovement',
+                'suggestedTitle',
+                'suggestedHook',
+                'suggestedFormat',
+                'suggestedPlatform',
+              ],
+            },
+          },
+        },
+        required: [
+          'overallDiagnosis',
+          'winningSignals',
+          'gapFindings',
+          'materialRecommendations',
+        ],
+      };
+
+      const candidateModels = ['gemini-4-hydrogen', 'gemini-helium'];
+      let rawOutputText = '';
+      let modelUsed = candidateModels[0];
+      let usedFallback = false;
+      let lastErr: unknown = null;
+
+      for (let idx = 0; idx < candidateModels.length; idx++) {
+        const candidate = candidateModels[idx];
+        if (idx > 0) {
+          usedFallback = true;
+          responder.sendProgress({
+            type: 'status',
+            message: 'Menggunakan model cadangan untuk menyelesaikan saran...',
+            attempt: idx + 1,
+            maxRetries: candidateModels.length,
+            model: candidate,
+          });
+        }
+        activeModel = candidate;
+        try {
+          const timeoutSignal = AbortSignal.timeout(35000);
+          const combinedSignal = AbortSignal.any
+            ? AbortSignal.any([responder.signal, timeoutSignal])
+            : timeoutSignal;
+
+          const interactionPromise = ai.interactions.create({
+            model: candidate,
+            input: promptInput,
+            system_instruction: systemInstruction,
+            generation_config: {
+              thinking_level: 'low',
+            },
+            response_format: {
+              type: 'text',
+              mime_type: 'application/json',
+              schema: jsonSchema,
+            },
+            store: false,
+          });
+
+          const interaction = await new Promise<Awaited<typeof interactionPromise>>(
+            (resolve, reject) => {
+              if (combinedSignal.aborted) {
+                const abortErr = new Error('Permintaan dibatalkan.');
+                abortErr.name = 'AbortError';
+                reject(abortErr);
+                return;
+              }
+              const onAbort = () => {
+                const abortErr = new Error('Permintaan dibatalkan atau timeout.');
+                abortErr.name = 'AbortError';
+                reject(abortErr);
+              };
+              combinedSignal.addEventListener('abort', onAbort, { once: true });
+              interactionPromise
+                .then((val) => {
+                  combinedSignal.removeEventListener('abort', onAbort);
+                  resolve(val);
+                })
+                .catch((err) => {
+                  combinedSignal.removeEventListener('abort', onAbort);
+                  reject(err);
+                });
+            },
+          );
+
+          rawOutputText = interaction.output_text ?? '';
+          modelUsed = candidate;
+          lastErr = null;
+          break;
+        } catch (candidateErr) {
+          lastErr = candidateErr;
+          if (responder.signal.aborted) throw candidateErr;
+          const st = extractHttpStatus(candidateErr);
+          const retryable = st === 429 || st === 503 || st === 504 || st === 500;
+          if (!retryable || idx === candidateModels.length - 1) {
+            throw candidateErr;
+          }
+        }
+      }
+
+      if (lastErr && !rawOutputText) {
+        throw lastErr;
+      }
+
+      const parsed = safeParseAiJson<Record<string, unknown>>(rawOutputText, {});
+      responder.sendResult({
+        recommendations: {
+          overallDiagnosis: String(parsed.overallDiagnosis || '').trim(),
+          winningSignals: Array.isArray(parsed.winningSignals) ? parsed.winningSignals.slice(0, 6) : [],
+          gapFindings: Array.isArray(parsed.gapFindings) ? parsed.gapFindings.slice(0, 6) : [],
+          materialRecommendations: Array.isArray(parsed.materialRecommendations)
+            ? parsed.materialRecommendations.slice(0, 6)
+            : [],
+        },
+        modelUsed,
+        usedFallback,
+      });
+    } catch (err) {
+      const mapped = mapGeminiError(err, 'performance-recommendations', activeModel);
+      responder.sendError(mapped.status, mapped.message, mapped.retryable);
+    } finally {
+      releaseInFlightLock(lockKey);
+    }
+  });
+
+  // 9. AI Growth Strategist — Multi-capability Deep Analytics Report (Interactions API)
+  app.post('/api/ai/growth-strategist/analyze', requireFirebaseAuth, async (req: AuthenticatedRequest, res: Response) => {
+    const uid = req.authUser?.uid || 'anon';
+    const lockKey = `${uid}:growth-strategist-analyze`;
+
+    if (!process.env.GEMINI_API_KEY) {
+      res.status(503).json({
+        error: 'Layanan AI belum dikonfigurasi pada server.',
+        retryable: false,
+      });
+      return;
+    }
+
+    if (!acquireInFlightLock(lockKey)) {
+      res.status(429).json({
+        error: 'Analisis AI Growth Strategist sebelumnya masih berjalan. Mohon tunggu hingga selesai.',
+        retryable: true,
+      });
+      return;
+    }
+
+    const responder = createAiResponder(req, res, lockKey);
+    responder.startHeartbeat('Membaca performa akun terhubung & menyusun strategi pertumbuhan...');
+
+    try {
+      const {
+        analyticsContext,
+        periodLabel = '30 Hari',
+        materialTopics = [],
+        existingIdeas = [],
+        creatorGoal = '',
+      } = req.body ?? {};
+
+      const ctxObj =
+        analyticsContext && typeof analyticsContext === 'object'
+          ? (analyticsContext as Record<string, unknown>)
+          : {};
+      const hasAnyData = Boolean(ctxObj.hasAnyData);
+      if (!hasAnyData) {
+        responder.sendError(
+          400,
+          'Belum ada data performa akun atau catatan tayang yang terbaca. Hubungkan akun sosmed atau catat hasil tayang terlebih dahulu.',
+          false,
+        );
+        return;
+      }
+
+      const result = await generateGrowthStrategistAnalysis({
+        ai,
+        signal: responder.signal,
+        onFallback: (model, attempt, maxRetries) => {
+          responder.sendProgress({
+            type: 'status',
+            message: 'Menggunakan model cadangan untuk menyelesaikan strategi...',
+            attempt,
+            maxRetries,
+            model,
+          });
+        },
+        payload: {
+          analyticsContext,
+          periodLabel: typeof periodLabel === 'string' ? periodLabel : '30 Hari',
+          materialTopics: Array.isArray(materialTopics)
+            ? materialTopics.filter((t): t is string => typeof t === 'string')
+            : [],
+          existingIdeas: Array.isArray(existingIdeas)
+            ? existingIdeas.filter((i): i is Record<string, unknown> => Boolean(i && typeof i === 'object'))
+            : [],
+          creatorGoal: typeof creatorGoal === 'string' ? creatorGoal : '',
+        },
+      });
+
+      responder.sendResult(result);
+    } catch (err) {
+      const mapped = mapGeminiError(err, 'growth-strategist-analyze', 'gemini-4-hydrogen');
+      responder.sendError(mapped.status, mapped.message, mapped.retryable);
+    } finally {
+      releaseInFlightLock(lockKey);
+    }
+  });
+
+  // 10. AI Growth Strategist — Contextual Interactive Chat Assistant (Interactions API)
+  app.post('/api/ai/growth-strategist/chat', requireFirebaseAuth, async (req: AuthenticatedRequest, res: Response) => {
+    const uid = req.authUser?.uid || 'anon';
+    const lockKey = `${uid}:growth-strategist-chat`;
+
+    if (!process.env.GEMINI_API_KEY) {
+      res.status(503).json({
+        error: 'Layanan AI belum dikonfigurasi pada server.',
+        retryable: false,
+      });
+      return;
+    }
+
+    if (!acquireInFlightLock(lockKey)) {
+      res.status(429).json({
+        error: 'Pertanyaan AI Chat sebelumnya masih diproses. Mohon tunggu sebentar.',
+        retryable: true,
+      });
+      return;
+    }
+
+    const responder = createAiResponder(req, res, lockKey);
+    responder.startHeartbeat('Menganalisis konteks data analitik untuk menjawab pertanyaan Anda...');
+
+    try {
+      const {
+        question = '',
+        analyticsContext,
+        periodLabel = '30 Hari',
+        history = [],
+        materialTopics = [],
+      } = req.body ?? {};
+
+      const cleanQuestion = typeof question === 'string' ? question.trim() : '';
+      if (!cleanQuestion) {
+        responder.sendError(400, 'Tulis pertanyaan terlebih dahulu sebelum mengirim.', false);
+        return;
+      }
+
+      const result = await generateGrowthStrategistChatAnswer({
+        ai,
+        signal: responder.signal,
+        onFallback: (model, attempt, maxRetries) => {
+          responder.sendProgress({
+            type: 'status',
+            message: 'Menyelesaikan jawaban dengan model cadangan...',
+            attempt,
+            maxRetries,
+            model,
+          });
+        },
+        payload: {
+          question: cleanQuestion,
+          analyticsContext,
+          periodLabel: typeof periodLabel === 'string' ? periodLabel : '30 Hari',
+          history: Array.isArray(history)
+            ? history.filter((h): h is { role: string; text: string } => Boolean(h && typeof h === 'object'))
+            : [],
+          materialTopics: Array.isArray(materialTopics)
+            ? materialTopics.filter((t): t is string => typeof t === 'string')
+            : [],
+        },
+      });
+
+      responder.sendResult(result);
+    } catch (err) {
+      const mapped = mapGeminiError(err, 'growth-strategist-chat', 'gemini-4-hydrogen');
+      responder.sendError(mapped.status, mapped.message, mapped.retryable);
+    } finally {
+      releaseInFlightLock(lockKey);
+    }
+  });
+
+  // Curiosity & Fun Facts – Content Ideation Assistant Endpoint
+  app.post('/api/ai/curiosity-ideation', requireFirebaseAuth, async (req: AuthenticatedRequest, res: Response) => {
+    const uid = req.authUser?.uid || 'anon';
+    const lockKey = `${uid}:curiosity-ideation`;
+
+    if (!process.env.GEMINI_API_KEY) {
+      res.status(503).json({
+        error: 'Layanan AI belum dikonfigurasi pada server.',
+        retryable: false,
+      });
+      return;
+    }
+
+    if (!acquireInFlightLock(lockKey)) {
+      res.status(429).json({
+        error: 'Permintaan ideasi Curiosity sebelumnya masih diproses. Mohon tunggu sebentar.',
+        retryable: true,
+      });
+      return;
+    }
+
+    const responder = createAiResponder(req, res, lockKey);
+    responder.startHeartbeat('Meracik ide Curiosity & Fun Facts...');
+
+    try {
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const allowedModes = new Set<CuriosityIdeationMode>([
+        'brainstorming',
+        'by_pillar',
+        'viral_potential',
+        'topic_development',
+        'content_calendar',
+        'anti_repetition',
+      ]);
+      const mode: CuriosityIdeationMode = allowedModes.has(body.mode as CuriosityIdeationMode)
+        ? (body.mode as CuriosityIdeationMode)
+        : 'brainstorming';
+
+      const result = await generateCuriosityIdeation({
+        ai,
+        signal: responder.signal,
+        onFallback: (fallbackModel, attempt, maxRetries) => {
+          responder.sendProgress({
+            type: 'status',
+            message: `Melanjutkan ideasi menggunakan model ${fallbackModel}...`,
+            attempt,
+            maxRetries,
+            model: fallbackModel,
+            usingFallback: true,
+          });
+        },
+        payload: {
+          mode,
+          pillarId:
+            typeof body.pillarId === 'string'
+              ? (body.pillarId as CuriosityPillarId)
+              : undefined,
+          topicFocus: typeof body.topicFocus === 'string' ? body.topicFocus : undefined,
+          targetAudience: typeof body.targetAudience === 'string' ? body.targetAudience : undefined,
+          visualStyle: typeof body.visualStyle === 'string' ? body.visualStyle : undefined,
+          contentFormat: typeof body.contentFormat === 'string' ? body.contentFormat : undefined,
+          count: typeof body.count === 'number' ? body.count : undefined,
+          calendarHorizon:
+            typeof body.calendarHorizon === 'string' ? body.calendarHorizon : undefined,
+          existingTopics: Array.isArray(body.existingTopics)
+            ? body.existingTopics.filter((t): t is string => typeof t === 'string')
+            : [],
+          model: typeof body.model === 'string' ? body.model : undefined,
+        },
+      });
+
+      responder.sendResult(result);
+    } catch (err) {
+      const mapped = mapGeminiError(err, 'curiosity-ideation', 'gemini-4-hydrogen');
+      responder.sendError(mapped.status, mapped.message, mapped.retryable);
+    } finally {
+      releaseInFlightLock(lockKey);
+    }
+  });
+
+  // CPNS & ASN Strategy – Content Ideation Assistant Endpoint
+  app.post('/api/ai/cpns-ideation', requireFirebaseAuth, async (req: AuthenticatedRequest, res: Response) => {
+    const uid = req.authUser?.uid || 'anon';
+    const lockKey = `${uid}:cpns-ideation`;
+
+    if (!process.env.GEMINI_API_KEY) {
+      res.status(503).json({
+        error: 'Layanan AI belum dikonfigurasi pada server.',
+        retryable: false,
+      });
+      return;
+    }
+
+    if (!acquireInFlightLock(lockKey)) {
+      res.status(429).json({
+        error: 'Permintaan ideasi CPNS sebelumnya masih diproses. Mohon tunggu sebentar.',
+        retryable: true,
+      });
+      return;
+    }
+
+    const responder = createAiResponder(req, res, lockKey);
+    responder.startHeartbeat('Meracik ide & strategi konten CPNS...');
+
+    try {
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const allowedModes = new Set<CpnsIdeationMode>([
+        'brainstorming',
+        'by_pillar',
+        'format_focused',
+        'topic_development',
+        'content_calendar',
+        'anti_repetition',
+      ]);
+      const mode: CpnsIdeationMode = allowedModes.has(body.mode as CpnsIdeationMode)
+        ? (body.mode as CpnsIdeationMode)
+        : 'brainstorming';
+
+      const allowedFormats = new Set<CpnsVideoFormatId>([
+        'auto',
+        'format-a',
+        'format-b',
+        'format-c',
+        'format-d',
+      ]);
+      const formatId: CpnsVideoFormatId = allowedFormats.has(body.formatId as CpnsVideoFormatId)
+        ? (body.formatId as CpnsVideoFormatId)
+        : 'auto';
+
+      const result = await generateCpnsIdeation({
+        ai,
+        signal: responder.signal,
+        onFallback: (fallbackModel, attempt, maxRetries) => {
+          responder.sendProgress({
+            type: 'status',
+            message: `Melanjutkan ideasi CPNS menggunakan model ${fallbackModel}...`,
+            attempt,
+            maxRetries,
+            model: fallbackModel,
+            usingFallback: true,
+          });
+        },
+        payload: {
+          mode,
+          pillarId:
+            typeof body.pillarId === 'string'
+              ? (body.pillarId as CpnsPillarId)
+              : undefined,
+          formatId,
+          topicFocus: typeof body.topicFocus === 'string' ? body.topicFocus : undefined,
+          targetAudience: typeof body.targetAudience === 'string' ? body.targetAudience : undefined,
+          visualStyle: typeof body.visualStyle === 'string' ? body.visualStyle : undefined,
+          contentFormat: typeof body.contentFormat === 'string' ? body.contentFormat : undefined,
+          count: typeof body.count === 'number' ? body.count : undefined,
+          calendarHorizon:
+            typeof body.calendarHorizon === 'string' ? body.calendarHorizon : undefined,
+          existingTopics: Array.isArray(body.existingTopics)
+            ? body.existingTopics.filter((t): t is string => typeof t === 'string')
+            : [],
+          mixProgressSummary:
+            typeof body.mixProgressSummary === 'string' ? body.mixProgressSummary : undefined,
+          analyticsPerformanceHint:
+            typeof body.analyticsPerformanceHint === 'string'
+              ? body.analyticsPerformanceHint
+              : undefined,
+          model: typeof body.model === 'string' ? body.model : undefined,
+        },
+      });
+
+      responder.sendResult(result);
+    } catch (err) {
+      const mapped = mapGeminiError(err, 'cpns-ideation', 'gemini-4-hydrogen');
+      responder.sendError(mapped.status, mapped.message, mapped.retryable);
+    } finally {
+      releaseInFlightLock(lockKey);
+    }
+  });
+
+  // Local-First Content Publishing Studio — Read-only capabilities & eligibility check
+  // Never exposes OAuth tokens, never alters existing social OAuth or analytics flows.
+  app.get('/api/publishing/capabilities', requireFirebaseAuth, (req: Request, res: Response) => {
+    const payload = buildPublishingCapabilities(req.cookies as Record<string, unknown> | undefined);
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(payload);
+  });
+
+  app.post('/api/publishing/auto-publish/check', requireFirebaseAuth, (req: Request, res: Response) => {
+    const platform = req.body?.platform;
+    if (!isValidPublishingPlatform(platform)) {
+      res.status(400).json({ error: 'Platform tidak valid. Gunakan instagram_reels, tiktok, atau youtube_shorts.' });
+      return;
+    }
+    const result = checkDirectUploadEligibility(
+      req.cookies as Record<string, unknown> | undefined,
+      platform,
+    );
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(result.eligible ? 200 : 403).json(result);
   });
 
   // Vite middleware in dev / static dist in production

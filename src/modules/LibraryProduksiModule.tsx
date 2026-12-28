@@ -1,20 +1,30 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Archive,
-  BookOpen,
-  CalendarClock,
   Download,
   ExternalLink,
-  FileText,
-  Lightbulb,
-  Mic,
   Search,
   Trash2,
 } from 'lucide-react';
+import { ContentStatusLabel } from '../components/ContentStatusLabel';
 import { GlassSelect } from '../components/GlassSelect';
+import {
+  EditorialThumbnail,
+  ScriptFolderIllustration,
+  type EditorialThumbnailKind,
+} from '../components/ModuleIllustrations';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { getAudioBlobLocal, triggerWavDownload } from '../lib/audioCache';
-import { getIdeaScheduleInfo } from '../lib/uploadAssistantHelpers';
+import {
+  formatPlannerDateLabel,
+  getAnalysisContentStatus,
+  getAudioContentStatus,
+  getIdeaScheduleInfo,
+  getPlannerProductionSummary,
+  getPlannerStatusMeta,
+  getScriptContentStatus,
+  plannerStatusToTone,
+  type ContentStatusTone,
+} from '../lib/uploadAssistantHelpers';
 
 type LibraryTab = 'proyek' | 'analisis' | 'ide' | 'planner' | 'naskah' | 'audio';
 
@@ -108,13 +118,13 @@ export function LibraryProduksiModule() {
       : list;
   }, [audios, q, sortOrder]);
 
-  const tabs: { key: LibraryTab; label: string; count: number; activeClass: string }[] = [
-    { key: 'proyek', label: 'Semua Proyek', count: analyses.length + ideas.length, activeClass: 'bg-[#FBBF24] text-slate-900 shadow-sm' },
-    { key: 'analisis', label: 'Riset Tren', count: filteredAnalyses.length, activeClass: 'bg-[#FCD34D] text-slate-900 shadow-sm' },
-    { key: 'ide', label: 'Ide Video', count: filteredIdeas.length, activeClass: 'bg-[#F472B6] text-white shadow-sm' },
-    { key: 'planner', label: 'Jadwal', count: filteredPlanner.length, activeClass: 'bg-[#A78BFA] text-white shadow-sm' },
-    { key: 'naskah', label: 'Naskah', count: filteredScripts.length, activeClass: 'bg-[#60A5FA] text-white shadow-sm' },
-    { key: 'audio', label: 'Suara AI', count: filteredAudios.length, activeClass: 'bg-[#8B5CF6] text-white shadow-sm' },
+  const tabs: { key: LibraryTab; label: string; count: number }[] = [
+    { key: 'proyek', label: 'Semua Proyek', count: analyses.length + ideas.length },
+    { key: 'analisis', label: 'Riset Tren', count: filteredAnalyses.length },
+    { key: 'ide', label: 'Ide Video', count: filteredIdeas.length },
+    { key: 'planner', label: 'Jadwal', count: filteredPlanner.length },
+    { key: 'naskah', label: 'Naskah', count: filteredScripts.length },
+    { key: 'audio', label: 'Suara AI', count: filteredAudios.length },
   ];
 
   const handleDownloadAudio = async (audioId: string, title: string, storageUrl: string) => {
@@ -137,21 +147,21 @@ export function LibraryProduksiModule() {
   return (
     <div className="space-y-6">
       {/* Search, Tabs, Sort Bar */}
-      <div className="glass-panel rounded-3xl p-5 space-y-4">
+      <div className="rounded-2xl border border-[#D5E6E7] dark:border-[#253740] bg-white dark:bg-[#162126] p-4 sm:p-5 space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-slate-500 dark:text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#587078] dark:text-[#98AEB6] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="search"
               value={globalSearchQuery}
               onChange={(e) => setGlobalSearchQuery(e.target.value)}
               placeholder="Cari judul analisis, ide, naskah, atau audio..."
-              className="glass-input w-full pl-9 pr-4 py-2.5 text-sm rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400"
+              className="w-full pl-9 pr-4 py-2 text-sm rounded-lg border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] text-[#1B2B31] dark:text-[#EAF2F4] placeholder:text-[#587078] dark:placeholder:text-[#98AEB6] focus:outline-none focus:ring-2 focus:ring-[#0F7682]/35 focus:border-[#0F7682]"
             />
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Urutkan:</span>
+            <span className="text-xs font-medium text-[#587078] dark:text-[#98AEB6]">Urutkan:</span>
             <GlassSelect
               value={sortOrder}
               onChange={(v) => setSortOrder(v as 'terbaru' | 'judul')}
@@ -161,24 +171,24 @@ export function LibraryProduksiModule() {
               ]}
               ariaLabel="Urutkan arsip"
               menuMinWidth={190}
-              className="px-3.5 py-2 text-xs font-semibold rounded-2xl"
+              className="px-3 py-1.5 text-xs font-medium rounded-lg"
             />
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 border-t border-[#D5E6E7] dark:border-[#253740] pt-3">
           {tabs.map((tab) => (
             <button
               key={tab.key}
               type="button"
               onClick={() => setActiveTab(tab.key)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+              className={`px-3 py-1.5 min-h-[34px] rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer border ${
                 activeTab === tab.key
-                  ? tab.activeClass
-                  : 'glass-input text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800'
+                  ? 'bg-[#0F7682] dark:bg-[#25A4B2] text-white border-[#0F7682] dark:border-[#25A4B2]'
+                  : 'bg-[#F5FAFA] dark:bg-[#1B282E] text-[#587078] dark:text-[#98AEB6] border-[#D5E6E7] dark:border-[#253740] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4]'
               }`}
             >
-              {tab.label} ({tab.count})
+              {tab.label} <span className="font-mono-num opacity-80">({tab.count})</span>
             </button>
           ))}
         </div>
@@ -198,21 +208,34 @@ export function LibraryProduksiModule() {
                 const linkedAudios = audios.filter((au) =>
                   linkedScripts.some((sc) => sc.id === au.scriptId),
                 );
+                const anlStatus = getAnalysisContentStatus(
+                  anl,
+                  ideas,
+                  plannerItems,
+                  scripts,
+                  audios,
+                );
 
                 return (
                   <div
                     key={anl.id}
-                    className="glass-panel rounded-3xl p-6 space-y-4"
+                    className="rounded-2xl border border-[#D5E6E7] dark:border-[#253740] bg-white dark:bg-[#162126] p-5 space-y-4"
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div>
-                        <p className="text-xs font-bold text-amber-800 dark:text-amber-300">
-                          {anl.curriculum} · Kelas {anl.gradeLevel} SD · {anl.subject}
-                        </p>
-                        <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">{anl.title}</h3>
+                      <div className="flex items-start gap-3.5 min-w-0">
+                        <EditorialThumbnail kind="riset" size="md" />
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                            <p className="text-xs font-medium text-[#587078] dark:text-[#98AEB6]">
+                              {anl.curriculum} · Kelas {anl.gradeLevel} SD · {anl.subject}
+                            </p>
+                            <ContentStatusLabel label={anlStatus.label} tone={anlStatus.tone} />
+                          </div>
+                          <h3 className="text-base font-semibold text-[#1B2B31] dark:text-[#EAF2F4] leading-snug">{anl.title}</h3>
+                        </div>
                       </div>
 
-                      <div className="glass-amber px-3.5 py-1.5 rounded-xl flex items-center gap-2 text-xs font-mono-num font-semibold text-amber-950 dark:text-amber-200">
+                      <div className="px-3 py-1.5 rounded-lg border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] flex items-center gap-2 text-xs font-mono-num text-[#587078] dark:text-[#98AEB6] shrink-0">
                         <span>{linkedIdeas.length} Ide</span>
                         <span>·</span>
                         <span>{linkedPlans.length} Jadwal</span>
@@ -224,19 +247,29 @@ export function LibraryProduksiModule() {
                     </div>
 
                     {linkedIdeas.length > 0 ? (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-white/60 dark:border-white/10">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-3 border-t border-[#D5E6E7] dark:border-[#253740]">
                         {linkedIdeas.map((idea) => {
                           const sc = scripts.find((s) => s.ideaId === idea.id);
                           const au = sc ? audios.find((a) => a.scriptId === sc.id) : undefined;
-                          const info = getIdeaScheduleInfo(idea, plannerItems, scripts);
+                          const info = getIdeaScheduleInfo(idea, plannerItems, scripts, audios);
                           return (
                             <div
                               key={idea.id}
-                              className="glass-pink p-4 rounded-2xl space-y-2"
+                              className="rounded-xl border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] p-4 space-y-2"
                             >
-                              <p className="text-sm font-bold text-slate-900 dark:text-slate-100">{idea.title}</p>
-                              <p className="text-xs text-pink-950/80 dark:text-pink-200/85">
-                                Format: {idea.format} · Jadwal: {info.scheduleLabel}
+                              <div className="flex items-start justify-between gap-2">
+                                <p className="text-sm font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
+                                  {idea.title}
+                                </p>
+                                <ContentStatusLabel
+                                  label={info.scheduleLabel}
+                                  tone={info.statusTone}
+                                  className="shrink-0"
+                                />
+                              </div>
+                              <p className="text-xs text-[#587078] dark:text-[#98AEB6]">
+                                {idea.format} · {info.hasScript ? 'Naskah siap' : 'Belum ada naskah'} ·{' '}
+                                {info.hasAudio ? 'Suara AI siap' : 'Belum ada suara'}
                               </p>
                               <div className="flex flex-wrap gap-2 pt-1">
                                 <button
@@ -249,7 +282,7 @@ export function LibraryProduksiModule() {
                                     else setSelectedIdeaForScript(idea);
                                     setActiveModule('naskah');
                                   }}
-                                  className="text-xs font-bold text-sky-700 dark:text-sky-300 hover:underline cursor-pointer"
+                                  className="text-xs font-medium text-[#0F7682] dark:text-[#25A4B2] hover:underline cursor-pointer"
                                 >
                                   {sc ? `Buka Naskah (v${sc.latestVersionNumber})` : 'Buat Naskah'}
                                 </button>
@@ -257,7 +290,7 @@ export function LibraryProduksiModule() {
                                   <button
                                     type="button"
                                     onClick={() => setActiveModule('voice')}
-                                    className="text-xs font-bold text-violet-700 dark:text-violet-300 hover:underline cursor-pointer"
+                                    className="text-xs font-medium text-[#587078] dark:text-[#98AEB6] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4] hover:underline cursor-pointer"
                                   >
                                     · Audio ({au.voiceName})
                                   </button>
@@ -268,9 +301,9 @@ export function LibraryProduksiModule() {
                         })}
                       </div>
                     ) : (
-                      <div className="pt-2 border-t border-white/60 dark:border-white/10 flex items-center justify-between">
-                        <p className="text-xs text-slate-600 dark:text-slate-400">
-                          Belum ada ide yang diturunkan dari analisis ini.
+                      <div className="pt-3 border-t border-[#D5E6E7] dark:border-[#253740] flex items-center justify-between gap-3">
+                        <p className="text-xs text-[#587078] dark:text-[#98AEB6]">
+                          Belum ada ide yang diturunkan dari riset ini.
                         </p>
                         <button
                           type="button"
@@ -278,9 +311,9 @@ export function LibraryProduksiModule() {
                             setSelectedAnalysisForIdeas(anl);
                             setActiveModule('bank-ide');
                           }}
-                          className="text-xs font-bold text-pink-700 dark:text-pink-300 hover:underline cursor-pointer"
+                          className="text-xs font-medium text-[#0F7682] dark:text-[#25A4B2] hover:underline cursor-pointer whitespace-nowrap"
                         >
-                          Generate Ide Sekarang →
+                          Buat Ide Sekarang →
                         </button>
                       </div>
                     )}
@@ -295,25 +328,28 @@ export function LibraryProduksiModule() {
       {activeTab === 'analisis' && (
         <AssetList
           empty={filteredAnalyses.length === 0}
-          items={filteredAnalyses.map((a) => ({
-            id: a.id,
-            icon: <BookOpen className="w-4 h-4 text-amber-800" />,
-            iconBg: 'glass-amber',
-            title: a.title,
-            meta: `${a.curriculum} · Kelas ${a.gradeLevel} · ${a.subject}`,
-            onOpen: () => {
-              setSelectedAnalysisForIdeas(a);
-              setActiveModule('bank-ide');
-            },
-            openLabel: 'Buat Ide',
-            openBtnClass: 'bg-[#FCD34D] hover:bg-amber-400 text-slate-900',
-            onDelete: () =>
-              requestDeleteConfirm({
-                title: 'Hapus Hasil Riset?',
-                itemName: a.title,
-                onConfirm: () => deleteAnalysis(a.id),
-              }),
-          }))}
+          items={filteredAnalyses.map((a) => {
+            const st = getAnalysisContentStatus(a, ideas, plannerItems, scripts, audios);
+            return {
+              id: a.id,
+              thumbKind: 'riset',
+              title: a.title,
+              statusLabel: st.label,
+              statusTone: st.tone,
+              meta: `${a.curriculum} · ${a.subject} · ${st.detail}`,
+              onOpen: () => {
+                setSelectedAnalysisForIdeas(a);
+                setActiveModule('bank-ide');
+              },
+              openLabel: st.ideaCount > 0 ? 'Lihat / Tambah Ide' : 'Buat Ide',
+              onDelete: () =>
+                requestDeleteConfirm({
+                  title: 'Hapus Hasil Riset?',
+                  itemName: a.title,
+                  onConfirm: () => deleteAnalysis(a.id),
+                }),
+            };
+          })}
         />
       )}
 
@@ -321,13 +357,14 @@ export function LibraryProduksiModule() {
         <AssetList
           empty={filteredIdeas.length === 0}
           items={filteredIdeas.map((i) => {
-            const info = getIdeaScheduleInfo(i, plannerItems, scripts);
+            const info = getIdeaScheduleInfo(i, plannerItems, scripts, audios);
             return {
               id: i.id,
-              icon: <Lightbulb className="w-4 h-4 text-pink-700" />,
-              iconBg: 'glass-pink',
+              thumbKind: 'ide',
               title: i.title,
-              meta: `${info.scheduleLabel} · ${i.format} · ${i.estimatedDuration} · ${i.mainTopic}`,
+              statusLabel: info.scheduleLabel,
+              statusTone: info.statusTone,
+              meta: `${i.format} · ${i.estimatedDuration} · ${i.mainTopic}`,
               onOpen: () => {
                 if (i.status === 'draft') {
                   void updateIdea(i.id, { status: 'in_production' });
@@ -336,7 +373,6 @@ export function LibraryProduksiModule() {
                 setActiveModule('naskah');
               },
               openLabel: info.hasScript ? 'Buka Naskah' : 'Tulis Naskah',
-              openBtnClass: 'bg-[#60A5FA] hover:bg-sky-500 text-white',
               onDelete: () =>
                 requestDeleteConfirm({
                   title: 'Hapus Ide Konten?',
@@ -351,75 +387,85 @@ export function LibraryProduksiModule() {
       {activeTab === 'planner' && (
         <AssetList
           empty={filteredPlanner.length === 0}
-          items={filteredPlanner.map((p) => ({
-            id: p.id,
-            icon: <CalendarClock className="w-4 h-4 text-violet-700" />,
-            iconBg: 'glass-violet',
-            title: p.title,
-            meta: `${p.status} · Produksi: ${p.scheduledDate} · Batas: ${p.deadlineDate}`,
-            onOpen: () => setActiveModule('planner'),
-            openLabel: 'Buka Planner',
-            openBtnClass: 'bg-[#A78BFA] hover:bg-violet-500 text-white',
-            onDelete: () =>
-              requestDeleteConfirm({
-                title: 'Hapus Jadwal Upload?',
-                itemName: p.title,
-                onConfirm: () => deletePlannerItem(p.id),
-              }),
-          }))}
+          items={filteredPlanner.map((p) => {
+            const meta = getPlannerStatusMeta(p.status);
+            const prod = getPlannerProductionSummary(p, scripts, audios);
+            return {
+              id: p.id,
+              thumbKind: 'jadwal',
+              title: p.title,
+              statusLabel: `${meta.label} · ${formatPlannerDateLabel(p.scheduledDate, 'Belum bertanggal')}`,
+              statusTone: plannerStatusToTone(p.status),
+              meta: `${p.format} · ${prod.label} · Batas: ${formatPlannerDateLabel(p.deadlineDate, 'Belum ada batas')}`,
+              onOpen: () => setActiveModule('planner'),
+              openLabel: 'Buka Planner',
+              onDelete: () =>
+                requestDeleteConfirm({
+                  title: 'Hapus Jadwal Upload?',
+                  itemName: p.title,
+                  onConfirm: () => deletePlannerItem(p.id),
+                }),
+            };
+          })}
         />
       )}
 
       {activeTab === 'naskah' && (
         <AssetList
           empty={filteredScripts.length === 0}
-          items={filteredScripts.map((s) => ({
-            id: s.id,
-            icon: <FileText className="w-4 h-4 text-sky-700" />,
-            iconBg: 'glass-sky',
-            title: s.title,
-            meta: `${s.platform} · Versi ${s.latestVersionNumber} · ${s.duration}`,
-            onOpen: () => {
-              setSelectedScriptToEdit(s);
-              setActiveModule('naskah');
-            },
-            openLabel: 'Edit Naskah',
-            openBtnClass: 'bg-[#60A5FA] hover:bg-sky-500 text-white',
-            secondaryAction: () => {
-              setSelectedScriptForVoice(s);
-              setActiveModule('voice');
-            },
-            secondaryLabel: 'Ke Voice Studio',
-            onDelete: () =>
-              requestDeleteConfirm({
-                title: 'Hapus Naskah Konten?',
-                itemName: s.title,
-                onConfirm: () => deleteScript(s.id),
-              }),
-          }))}
+          items={filteredScripts.map((s) => {
+            const st = getScriptContentStatus(s, plannerItems, audios);
+            return {
+              id: s.id,
+              thumbKind: 'naskah',
+              title: s.title,
+              statusLabel: st.label,
+              statusTone: st.tone,
+              meta: `${s.platform} · Versi ${s.latestVersionNumber} · ${s.duration}`,
+              onOpen: () => {
+                setSelectedScriptToEdit(s);
+                setActiveModule('naskah');
+              },
+              openLabel: 'Edit Naskah',
+              secondaryAction: () => {
+                setSelectedScriptForVoice(s);
+                setActiveModule('voice');
+              },
+              secondaryLabel: st.hasAudio ? 'Suara AI siap' : 'Buat Suara AI',
+              onDelete: () =>
+                requestDeleteConfirm({
+                  title: 'Hapus Naskah Konten?',
+                  itemName: s.title,
+                  onConfirm: () => deleteScript(s.id),
+                }),
+            };
+          })}
         />
       )}
 
       {activeTab === 'audio' && (
         <AssetList
           empty={filteredAudios.length === 0}
-          items={filteredAudios.map((au) => ({
-            id: au.id,
-            icon: <Mic className="w-4 h-4 text-indigo-700" />,
-            iconBg: 'glass-indigo',
-            title: au.title,
-            meta: `${au.voiceName} · ${au.durationSec} detik · ${au.language}`,
-            onOpen: () => void handleDownloadAudio(au.id, au.title, au.storageUrl),
-            openLabel: 'Unduh WAV',
-            openIcon: <Download className="w-3.5 h-3.5" />,
-            openBtnClass: 'bg-[#8B5CF6] hover:bg-violet-600 text-white',
-            onDelete: () =>
-              requestDeleteConfirm({
-                title: 'Hapus Rekaman Suara?',
-                itemName: au.title,
-                onConfirm: () => deleteAudioAsset(au.id),
-              }),
-          }))}
+          items={filteredAudios.map((au) => {
+            const st = getAudioContentStatus(au, plannerItems, scripts);
+            return {
+              id: au.id,
+              thumbKind: 'audio',
+              title: au.title,
+              statusLabel: st.label,
+              statusTone: st.tone,
+              meta: `${au.voiceName} · ${au.durationSec} detik · ${au.language}`,
+              onOpen: () => void handleDownloadAudio(au.id, au.title, au.storageUrl),
+              openLabel: 'Unduh WAV',
+              openIcon: <Download className="w-3.5 h-3.5" />,
+              onDelete: () =>
+                requestDeleteConfirm({
+                  title: 'Hapus Rekaman Suara?',
+                  itemName: au.title,
+                  onConfirm: () => deleteAudioAsset(au.id),
+                }),
+            };
+          })}
         />
       )}
     </div>
@@ -428,12 +474,12 @@ export function LibraryProduksiModule() {
 
 function EmptyLibrary() {
   return (
-    <div className="glass-amber rounded-3xl p-12 text-center">
-      <Archive className="w-10 h-10 text-amber-700 dark:text-amber-300 mx-auto mb-3" />
-      <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 mb-1">
+    <div className="rounded-2xl border border-[#D5E6E7] dark:border-[#253740] bg-white dark:bg-[#162126] p-12 text-center flex flex-col items-center">
+      <ScriptFolderIllustration className="w-16 h-16 mb-3" />
+      <h3 className="text-base font-semibold text-[#1B2B31] dark:text-[#EAF2F4] mb-1">
         Belum ada aset yang sesuai
       </h3>
-      <p className="text-xs text-slate-700 dark:text-slate-300">
+      <p className="text-xs text-[#587078] dark:text-[#98AEB6] max-w-sm">
         Mulai membuat analisis, ide konten, naskah, atau audio agar terarsip otomatis di sini.
       </p>
     </div>
@@ -447,14 +493,14 @@ function AssetList({
   empty: boolean;
   items: {
     id: string;
-    icon: React.ReactNode;
-    iconBg: string;
+    thumbKind: EditorialThumbnailKind;
     title: string;
+    statusLabel: string;
+    statusTone: ContentStatusTone;
     meta: string;
     onOpen: () => void;
     openLabel: string;
     openIcon?: React.ReactNode;
-    openBtnClass: string;
     secondaryAction?: () => void;
     secondaryLabel?: string;
     onDelete: () => void;
@@ -463,19 +509,20 @@ function AssetList({
   if (empty) return <EmptyLibrary />;
 
   return (
-    <div className="glass-panel rounded-3xl divide-y divide-white/60 dark:divide-white/10">
+    <div className="rounded-2xl border border-[#D5E6E7] dark:border-[#253740] bg-white dark:bg-[#162126] divide-y divide-[#D5E6E7] dark:divide-[#253740] overflow-hidden">
       {items.map((item) => (
         <div
           key={item.id}
-          className="p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-white/60 dark:hover:bg-slate-800/55 transition-colors first:rounded-t-3xl last:rounded-b-3xl"
+          className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#F5FAFA] dark:hover:bg-[#1B282E] transition-colors"
         >
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${item.iconBg}`}>
-              {item.icon}
-            </div>
-            <div className="min-w-0">
-              <p className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">{item.title}</p>
-              <p className="text-xs text-slate-600 dark:text-slate-400 truncate">{item.meta}</p>
+            <EditorialThumbnail kind={item.thumbKind} size="sm" />
+            <div className="min-w-0 space-y-0.5">
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+                <p className="text-sm font-semibold text-[#1B2B31] dark:text-[#EAF2F4] truncate">{item.title}</p>
+                <ContentStatusLabel label={item.statusLabel} tone={item.statusTone} />
+              </div>
+              <p className="text-xs text-[#587078] dark:text-[#98AEB6] truncate">{item.meta}</p>
             </div>
           </div>
 
@@ -484,7 +531,7 @@ function AssetList({
               <button
                 type="button"
                 onClick={item.secondaryAction}
-                className="glass-violet px-3 py-1.5 rounded-xl text-violet-900 dark:text-violet-200 hover:brightness-95 text-xs font-semibold cursor-pointer"
+                className="px-3 py-1.5 rounded-lg border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] text-[#1B2B31] dark:text-[#EAF2F4] hover:bg-[#E2EFF0] dark:hover:bg-[#253740] text-xs font-medium cursor-pointer whitespace-nowrap transition-colors"
               >
                 {item.secondaryLabel}
               </button>
@@ -492,7 +539,7 @@ function AssetList({
             <button
               type="button"
               onClick={item.onOpen}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold shadow-xs cursor-pointer ${item.openBtnClass}`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0F7682] hover:bg-[#0B606B] dark:bg-[#25A4B2] dark:hover:bg-[#3BB6C4] text-white text-xs font-medium cursor-pointer whitespace-nowrap transition-colors"
             >
               {item.openIcon || <ExternalLink className="w-3.5 h-3.5" />}
               <span>{item.openLabel}</span>
@@ -500,7 +547,7 @@ function AssetList({
             <button
               type="button"
               onClick={item.onDelete}
-              className="p-2 rounded-xl text-slate-400 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/15 cursor-pointer"
+              className="p-2 rounded-lg text-[#587078] dark:text-[#98AEB6] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/15 cursor-pointer transition-colors"
               aria-label="Hapus item"
             >
               <Trash2 className="w-4 h-4" />

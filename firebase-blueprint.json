@@ -687,6 +687,324 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "PublishingMedia": {
+      "title": "PublishingMedia",
+      "description": "Metadata lokal file video MP4/MOV untuk Publishing Studio. Tidak menyimpan Base64 atau URL Firebase Storage.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "mimeType": {
+          "type": "string",
+          "enum": ["video/mp4", "video/quicktime"]
+        },
+        "sizeBytes": {
+          "type": "integer"
+        },
+        "lastModified": {
+          "type": "integer"
+        },
+        "fingerprint": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "durationSec": {
+          "type": "number"
+        },
+        "width": {
+          "type": "integer"
+        },
+        "height": {
+          "type": "integer"
+        },
+        "aspectRatio": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ready", "missing_local_file", "archived"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "fileName",
+        "mimeType",
+        "sizeBytes",
+        "lastModified",
+        "fingerprint",
+        "durationSec",
+        "width",
+        "height",
+        "aspectRatio",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublishingPost": {
+      "title": "PublishingPost",
+      "description": "Draft konten publikasi lintas platform (Instagram Reels, TikTok, YouTube Shorts) beserta referensi metadata video lokal.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "mediaId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "baseCaption": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "baseHashtags": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "platformConfigs": {
+          "type": "object",
+          "description": "Konfigurasi caption, hashtag, dan jadwal terpisah untuk instagram_reels, tiktok, dan youtube_shorts."
+        },
+        "linkedIdeaId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "linkedScriptId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "linkedPlannerId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "ready", "scheduled", "partially_published", "published", "archived"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "mediaId",
+        "baseCaption",
+        "baseHashtags",
+        "platformConfigs",
+        "linkedIdeaId",
+        "linkedScriptId",
+        "linkedPlannerId",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublicationJob": {
+      "title": "PublicationJob",
+      "description": "Antrean dan jadwal publikasi independen per platform dalam zona waktu Asia/Jakarta.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "postId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "mediaId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["instagram_reels", "tiktok", "youtube_shorts"]
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["auto", "manual_handoff", "simulated"]
+        },
+        "scheduledAtIso": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "scheduledDateWib": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "scheduledTimeWib": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "waiting_for_file",
+            "ready",
+            "uploading",
+            "published",
+            "manual_confirmed",
+            "failed",
+            "cancelled"
+          ]
+        },
+        "externalPostId": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "externalUrl": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "errorMessage": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "requiresFileMatch": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "postId",
+        "mediaId",
+        "platform",
+        "mode",
+        "scheduledAtIso",
+        "timezone",
+        "scheduledDateWib",
+        "scheduledTimeWib",
+        "status",
+        "externalPostId",
+        "externalUrl",
+        "errorMessage",
+        "requiresFileMatch",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublicationHistory": {
+      "title": "PublicationHistory",
+      "description": "Catatan riwayat append-only setiap eksekusi publikasi, handoff manual, maupun simulasi.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "jobId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "postId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["instagram_reels", "tiktok", "youtube_shorts"]
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["auto", "manual_handoff", "simulated"]
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "published",
+            "manual_confirmed",
+            "failed",
+            "simulated_success",
+            "simulated_error"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "externalUrl": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "executedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "jobId",
+        "postId",
+        "platform",
+        "mode",
+        "outcome",
+        "title",
+        "externalUrl",
+        "note",
+        "executedAt",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -731,6 +1049,30 @@
         "$ref": "#/entities/AudioAsset"
       },
       "description": "Metadata file audio WAV hasil Gemini TTS."
+    },
+    "/users/{userId}/publishingStudio/workspace/media/{mediaId}": {
+      "schema": {
+        "$ref": "#/entities/PublishingMedia"
+      },
+      "description": "Metadata file video lokal (tanpa Base64/Storage) untuk Publishing Studio."
+    },
+    "/users/{userId}/publishingStudio/workspace/posts/{postId}": {
+      "schema": {
+        "$ref": "#/entities/PublishingPost"
+      },
+      "description": "Draft konten lintas platform di dalam namespace Publishing Studio."
+    },
+    "/users/{userId}/publishingStudio/workspace/publicationJobs/{jobId}": {
+      "schema": {
+        "$ref": "#/entities/PublicationJob"
+      },
+      "description": "Jadwal dan status eksekusi publikasi independen per platform."
+    },
+    "/users/{userId}/publishingStudio/workspace/history/{historyId}": {
+      "schema": {
+        "$ref": "#/entities/PublicationHistory"
+      },
+      "description": "Riwayat append-only hasil publikasi otomatis, handoff manual, dan simulasi."
     }
   }
 }
