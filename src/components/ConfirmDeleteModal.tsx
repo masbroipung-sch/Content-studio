@@ -60,7 +60,7 @@ export function ConfirmDeleteModal({
             {request.title}
           </h3>
           {request.itemName && (
-            <p className="text-xs text-[#587078] dark:text-[#98AEB6] line-clamp-2">"{request.itemName}"</p>
+            <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] line-clamp-2">"{request.itemName}"</p>
           )}
         </div>
 

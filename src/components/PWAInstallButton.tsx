@@ -8,7 +8,7 @@ export function PWAInstallButton({ variant = 'compact' }: { variant?: 'compact' 
   const [showIOSGuide, setShowIOSGuide] = useState(false);
 
   const iosModal = showIOSGuide ? (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0E1619]/45">
+    <div role="dialog" aria-modal="true" aria-label="Pasang aplikasi" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0E1619]/45">
       <div className="bg-white dark:bg-[#162126] border border-[#D5E6E7] dark:border-[#253740] w-full max-w-sm rounded-2xl p-6 space-y-4 shadow-lg">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">

@@ -175,7 +175,7 @@ export function GlassSelect({
                   : 'truncate text-current font-semibold'
                 : selectedOption
                 ? 'whitespace-normal break-words leading-snug text-[#1B2B31] dark:text-[#EAF2F4]'
-                : 'truncate text-[#587078] dark:text-[#98AEB6]'
+                : 'truncate text-[#45606A] dark:text-[#9FB4BC]'
             }`}
           >
             {selectedOption ? selectedOption.label : placeholder}
@@ -191,7 +191,7 @@ export function GlassSelect({
               ? 'text-white/90'
               : isBadgeVariant
               ? 'text-current opacity-75'
-              : 'text-[#587078] dark:text-[#98AEB6]'
+              : 'text-[#45606A] dark:text-[#9FB4BC]'
           }`}
         />
       </button>
@@ -230,9 +230,9 @@ export function GlassSelect({
                       onChange(opt.value);
                       setOpen(false);
                     }}
-                    className={`group w-full flex items-center justify-between gap-3 px-3 py-2 min-h-[38px] rounded-lg text-left text-xs whitespace-nowrap focus-visible:outline-none ${
+                    className={`group w-full flex items-center justify-between gap-3 px-3 py-2 min-h-[44px] lg:min-h-[38px] rounded-lg text-left text-xs whitespace-nowrap focus-visible:outline-none ${
                       opt.disabled
-                        ? 'border border-transparent opacity-50 cursor-not-allowed text-[#587078] dark:text-[#98AEB6] font-medium'
+                        ? 'border border-transparent opacity-50 cursor-not-allowed text-[#45606A] dark:text-[#9FB4BC] font-medium'
                         : isSelected
                         ? 'glass-option-active text-[#1B2B31] dark:text-[#EAF2F4] font-medium cursor-pointer'
                         : 'glass-option text-[#1B2B31] dark:text-[#EAF2F4] font-normal cursor-pointer'
@@ -253,10 +253,10 @@ export function GlassSelect({
                       <span className="flex items-center gap-1.5 shrink-0">
                         {opt.badgeText && (
                           <span
-                            className={`px-1.5 py-0.5 rounded text-[10px] font-medium whitespace-nowrap ${
+                            className={`px-1.5 py-0.5 rounded text-xs font-medium whitespace-nowrap ${
                               opt.badgeClass ||
                               (opt.disabled
-                                ? 'bg-[#F0F2F5] dark:bg-[#22323A] text-[#587078] dark:text-[#98AEB6]'
+                                ? 'bg-[#F0F2F5] dark:bg-[#22323A] text-[#45606A] dark:text-[#9FB4BC]'
                                 : 'bg-[#F1F8F5] dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300')
                             }`}
                           >
@@ -396,13 +396,13 @@ export function GlassCombobox({
           aria-label={ariaLabel}
           aria-expanded={open}
           aria-controls={listboxId}
-          className={`glass-input w-full pl-3.5 pr-9 py-2 text-sm rounded-lg text-[#1B2B31] dark:text-[#EAF2F4] placeholder:text-[#587078] dark:placeholder:text-[#98AEB6] focus:outline-none focus:ring-2 focus:ring-[#0F7682]/30 dark:focus:ring-[#25A4B2]/35 ${className}`}
+          className={`glass-input w-full pl-3.5 pr-9 py-2 text-sm rounded-lg text-[#1B2B31] dark:text-[#EAF2F4] placeholder:text-[#45606A] dark:placeholder:text-[#98AEB6] focus:outline-none focus:ring-2 focus:ring-[#0F7682]/30 dark:focus:ring-[#25A4B2]/35 ${className}`}
         />
         <button
           type="button"
           onClick={() => setOpen((prev) => !prev)}
           aria-label={ariaLabel ? `Daftar pilihan ${ariaLabel}` : 'Daftar pilihan'}
-          className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-[#587078] dark:text-[#98AEB6] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4] cursor-pointer"
+          className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-[#45606A] dark:text-[#9FB4BC] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4] cursor-pointer"
         >
           <ChevronDown
             className={`w-3.5 h-3.5 transition-transform duration-150 ${
@@ -445,7 +445,7 @@ export function GlassCombobox({
                       onChange(opt);
                       setOpen(false);
                     }}
-                    className={`w-full flex items-center justify-between gap-3 px-3 py-2 min-h-[38px] rounded-lg text-left text-xs whitespace-nowrap cursor-pointer focus-visible:outline-none ${
+                    className={`w-full flex items-center justify-between gap-3 px-3 py-2 min-h-[44px] lg:min-h-[38px] rounded-lg text-left text-xs whitespace-nowrap cursor-pointer focus-visible:outline-none ${
                       isSelected
                         ? 'glass-option-active text-[#1B2B31] dark:text-[#EAF2F4] font-medium'
                         : 'glass-option text-[#1B2B31] dark:text-[#EAF2F4] font-normal'

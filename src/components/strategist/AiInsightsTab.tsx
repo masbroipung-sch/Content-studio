@@ -46,7 +46,7 @@ export function AiInsightsTab({
           <h3 className="text-base font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
             AI Insights &amp; Next Content Predictor Belum Dibuat
           </h3>
-          <p className="text-xs text-[#587078] dark:text-[#98AEB6]">
+          <p className="text-xs text-[#45606A] dark:text-[#9FB4BC]">
             Jalankan analisis agar AI membaca performa akun Anda dan merumuskan temuan pola, peluang trafik, serta ide konten berikutnya yang siap diproduksi.
           </p>
         </div>
@@ -94,7 +94,7 @@ export function AiInsightsTab({
             <h3 className="text-sm font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
               Content Performance Analyst
             </h3>
-            <p className="text-xs text-[#587078] dark:text-[#98AEB6]">
+            <p className="text-xs text-[#45606A] dark:text-[#9FB4BC]">
               Analisis performa menyeluruh, perbandingan antarperiode, dan pola tema/format.
             </p>
           </div>
@@ -166,7 +166,7 @@ export function AiInsightsTab({
             <h3 className="text-sm font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
               Traffic Opportunity Finder
             </h3>
-            <p className="text-xs text-[#587078] dark:text-[#98AEB6]">
+            <p className="text-xs text-[#45606A] dark:text-[#9FB4BC]">
               Peluang peningkatan views, tema jangkauan tinggi, pola share/save, dan distribusi lintas platform.
             </p>
           </div>
@@ -234,7 +234,7 @@ export function AiInsightsTab({
                   <p className="text-xs font-medium text-[#1B2B31] dark:text-[#EAF2F4]">
                     {opp.angle}
                   </p>
-                  <p className="text-xs text-[#587078] dark:text-[#98AEB6]">
+                  <p className="text-xs text-[#45606A] dark:text-[#9FB4BC]">
                     {opp.reason}
                   </p>
                 </div>
@@ -254,7 +254,7 @@ export function AiInsightsTab({
             <h3 className="text-sm font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
               Next Content Predictor (Siap Lanjut ke Produksi)
             </h3>
-            <p className="text-xs text-[#587078] dark:text-[#98AEB6]">
+            <p className="text-xs text-[#45606A] dark:text-[#9FB4BC]">
               {nextContentPredictor.rationaleSummary}
             </p>
           </div>
@@ -273,16 +273,16 @@ export function AiInsightsTab({
               >
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[11px] font-semibold text-[#0F7682] dark:text-[#25A4B2]">
+                    <span className="text-xs font-semibold text-[#0F7682] dark:text-[#25A4B2]">
                       {pred.recommendedPlatform} · {pred.format}
                     </span>
-                    <span className="text-[11px] text-[#587078] dark:text-[#98AEB6] tabular-nums">
+                    <span className="text-xs text-[#45606A] dark:text-[#9FB4BC] tabular-nums">
                       Est. {pred.estimatedDuration}
                     </span>
                   </div>
 
                   <div>
-                    <p className="text-[11px] text-[#587078] dark:text-[#98AEB6]">
+                    <p className="text-xs text-[#45606A] dark:text-[#9FB4BC]">
                       Topik: {pred.mainTopic}
                     </p>
                     <p className="text-sm font-semibold text-[#1B2B31] dark:text-[#EAF2F4] mt-0.5">
@@ -293,7 +293,7 @@ export function AiInsightsTab({
                   {/* Title Alternatives */}
                   {pred.titleOptions.length > 1 && (
                     <div className="space-y-1.5">
-                      <p className="text-[11px] font-medium text-[#587078] dark:text-[#98AEB6]">
+                      <p className="text-xs font-medium text-[#45606A] dark:text-[#9FB4BC]">
                         Pilih Alternatif Judul:
                       </p>
                       <div className="space-y-1">
@@ -307,7 +307,7 @@ export function AiInsightsTab({
                             className={`w-full text-left px-2.5 py-1.5 rounded-lg border text-xs transition-colors cursor-pointer ${
                               activeTitleIdx === tI
                                 ? 'bg-white dark:bg-[#162126] border-[#0F7682] dark:border-[#25A4B2] text-[#1B2B31] dark:text-[#EAF2F4] font-medium'
-                                : 'border-[#D5E6E7] dark:border-[#253740] text-[#587078] dark:text-[#98AEB6] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4]'
+                                : 'border-[#D5E6E7] dark:border-[#253740] text-[#45606A] dark:text-[#9FB4BC] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4]'
                             }`}
                           >
                             {tOpt}
@@ -320,7 +320,7 @@ export function AiInsightsTab({
                   {/* Hook Alternatives */}
                   {pred.hookOptions.length > 0 && (
                     <div className="space-y-1.5">
-                      <p className="text-[11px] font-medium text-[#587078] dark:text-[#98AEB6]">
+                      <p className="text-xs font-medium text-[#45606A] dark:text-[#9FB4BC]">
                         Pilih Alternatif Hook Pembuka:
                       </p>
                       <div className="space-y-1">
@@ -334,7 +334,7 @@ export function AiInsightsTab({
                             className={`w-full text-left px-2.5 py-1.5 rounded-lg border text-xs transition-colors cursor-pointer ${
                               activeHookIdx === hI
                                 ? 'bg-white dark:bg-[#162126] border-[#0F7682] dark:border-[#25A4B2] text-[#1B2B31] dark:text-[#EAF2F4]'
-                                : 'border-[#D5E6E7] dark:border-[#253740] text-[#587078] dark:text-[#98AEB6] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4]'
+                                : 'border-[#D5E6E7] dark:border-[#253740] text-[#45606A] dark:text-[#9FB4BC] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4]'
                             }`}
                           >
                             "{hOpt}"

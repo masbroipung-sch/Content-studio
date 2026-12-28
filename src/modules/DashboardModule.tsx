@@ -124,18 +124,14 @@ export function DashboardModule() {
         <div
           role="tablist"
           aria-label="Tampilan laporan dan arsip"
-          className="inline-flex items-center gap-1 p-1 rounded-xl bg-white/55 dark:bg-[#19252B]/75 border border-white/75 dark:border-white/10 backdrop-blur-md"
+          className="qp-tabs self-start"
         >
           <button
             type="button"
             role="tab"
             aria-selected={!isArchiveTab}
             onClick={() => setActiveModule('dashboard')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[34px] rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
-              !isArchiveTab
-                ? 'teal-pill-active text-white'
-                : 'text-[#587078] dark:text-[#98AEB6] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4]'
-            }`}
+            className="qp-tab"
           >
             <LayoutGrid className="w-3.5 h-3.5" />
             <span>Ringkasan</span>
@@ -146,18 +142,14 @@ export function DashboardModule() {
             role="tab"
             aria-selected={isArchiveTab}
             onClick={() => setActiveModule('library')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[34px] rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
-              isArchiveTab
-                ? 'teal-pill-active text-white'
-                : 'text-[#587078] dark:text-[#98AEB6] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4]'
-            }`}
+            className="qp-tab"
           >
             <Archive className="w-3.5 h-3.5" />
             <span>Arsip Konten ({totalArchiveCount})</span>
           </button>
         </div>
 
-        <p className="text-xs text-[#587078] dark:text-[#98AEB6] font-mono-num">
+        <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] font-mono-num">
           {isArchiveTab
             ? `${totalArchiveCount} item tersimpan`
             : `Target bulan ini: ${completedThisMonth}/${monthlyTarget} (${targetPct}%)`}
@@ -167,7 +159,7 @@ export function DashboardModule() {
       {isArchiveTab ? (
         <Suspense
           fallback={
-            <div className="py-12 flex items-center justify-center gap-2 text-xs text-[#587078] dark:text-[#98AEB6]">
+            <div className="py-12 flex items-center justify-center gap-2 text-xs text-[#45606A] dark:text-[#9FB4BC]">
               <Loader2 className="w-4 h-4 animate-spin text-[#0F7682] dark:text-[#25A4B2]" />
               <span>Memuat arsip proyek...</span>
             </div>
@@ -187,7 +179,7 @@ export function DashboardModule() {
                 <h2 className="text-xl sm:text-2xl font-bold text-[#1B2B31] dark:text-[#EAF2F4] tracking-tight [text-wrap:balance]">
                   {getIndonesianGreeting()}, {workspace?.displayName || 'Pendidik'}
                 </h2>
-                <p className="text-sm text-[#587078] dark:text-[#98AEB6] mt-1">
+                <p className="text-sm text-[#45606A] dark:text-[#9FB4BC] mt-1">
                   Pantau progres produksi dan lanjutkan konten dari langkah terakhir.
                 </p>
               </div>
@@ -207,42 +199,42 @@ export function DashboardModule() {
 
           {/* Clean 4-Column Summary Metrics */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div className="glass-panel rounded-2xl p-4 space-y-1.5">
+            <div className="qp-card space-y-1.5">
               <div className="flex items-center gap-2.5">
                 <span className="w-7 h-7 rounded-full bg-violet-500/15 dark:bg-violet-400/20 text-violet-600 dark:text-violet-300 flex items-center justify-center shrink-0">
                   <Lightbulb className="w-3.5 h-3.5" />
                 </span>
-                <p className="text-xs font-medium text-[#587078] dark:text-[#98AEB6]">Riset &amp; Ide</p>
+                <p className="text-xs font-medium text-[#45606A] dark:text-[#9FB4BC]">Riset &amp; Ide</p>
               </div>
               <p className="text-2xl font-bold text-[#1B2B31] dark:text-[#EAF2F4] font-mono-num">
                 {ideas.length}
               </p>
-              <p className="text-[11px] text-[#587078] dark:text-[#98AEB6] font-mono-num">
+              <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] font-mono-num">
                 {analyses.length} riset tersimpan
               </p>
             </div>
 
-            <div className="glass-panel rounded-2xl p-4 space-y-1.5">
+            <div className="qp-card space-y-1.5">
               <div className="flex items-center gap-2.5">
                 <span className="w-7 h-7 rounded-full bg-pink-500/15 dark:bg-pink-400/20 text-pink-600 dark:text-pink-300 flex items-center justify-center shrink-0">
                   <FileText className="w-3.5 h-3.5" />
                 </span>
-                <p className="text-xs font-medium text-[#587078] dark:text-[#98AEB6]">Naskah &amp; Suara</p>
+                <p className="text-xs font-medium text-[#45606A] dark:text-[#9FB4BC]">Naskah &amp; Suara</p>
               </div>
               <p className="text-2xl font-bold text-[#1B2B31] dark:text-[#EAF2F4] font-mono-num">
                 {scripts.length}
               </p>
-              <p className="text-[11px] text-[#587078] dark:text-[#98AEB6] font-mono-num">
+              <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] font-mono-num">
                 {audios.length} audio AI dibuat
               </p>
             </div>
 
-            <div className="glass-panel rounded-2xl p-4 space-y-1.5">
+            <div className="qp-card space-y-1.5">
               <div className="flex items-center gap-2.5">
                 <span className="w-7 h-7 rounded-full bg-cyan-500/15 dark:bg-cyan-400/20 text-[#0F7682] dark:text-[#57C2CE] flex items-center justify-center shrink-0">
                   <Target className="w-3.5 h-3.5" />
                 </span>
-                <p className="text-xs font-medium text-[#587078] dark:text-[#98AEB6]">Target Bulan Ini</p>
+                <p className="text-xs font-medium text-[#45606A] dark:text-[#9FB4BC]">Target Bulan Ini</p>
               </div>
               <p className="text-2xl font-bold text-[#1B2B31] dark:text-[#EAF2F4] font-mono-num">
                 {completedThisMonth}/{monthlyTarget}
@@ -258,9 +250,9 @@ export function DashboardModule() {
             <button
               type="button"
               onClick={() => setActiveModule('planner')}
-              className="text-left glass-panel hover:border-[#0F7682]/35 dark:hover:border-[#25A4B2]/45 rounded-2xl p-4 space-y-1.5 transition-all cursor-pointer min-w-0"
+              className="col-span-2 lg:col-span-1 text-left qp-card hover:!border-[#0B6A76] space-y-1.5 transition-colors cursor-pointer min-w-0"
             >
-              <div className="flex items-center justify-between gap-2 text-xs font-medium text-[#587078] dark:text-[#98AEB6]">
+              <div className="flex items-center justify-between gap-2 text-xs font-medium text-[#45606A] dark:text-[#9FB4BC]">
                 <span className="inline-flex items-center gap-2">
                   <span className="w-7 h-7 rounded-full bg-[#0F7682]/15 dark:bg-[#25A4B2]/20 text-[#0F7682] dark:text-[#57C2CE] flex items-center justify-center shrink-0">
                     <CalendarClock className="w-3.5 h-3.5" />
@@ -268,10 +260,10 @@ export function DashboardModule() {
                   <span>Jadwal Terdekat</span>
                 </span>
               </div>
-              <p className="text-sm font-semibold text-[#1B2B31] dark:text-[#EAF2F4] truncate pt-0.5">
+              <p className="text-sm font-semibold text-[#1B2B31] dark:text-[#EAF2F4] line-clamp-2 pt-0.5">
                 {upcomingSchedule ? upcomingSchedule.title : 'Belum ada jadwal'}
               </p>
-              <p className="text-[11px] text-[#587078] dark:text-[#98AEB6] font-mono-num">
+              <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] font-mono-num">
                 {upcomingSchedule
                   ? formatPlannerDateLabel(upcomingSchedule.scheduledDate, 'Tersedia di Jadwal · Belum bertanggal')
                   : 'Klik untuk atur jadwal'}
@@ -286,7 +278,7 @@ export function DashboardModule() {
                 <h3 className="text-xs font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
                   Distribusi Aset Produksi
                 </h3>
-                <span className="text-[11px] font-mono-num text-[#587078] dark:text-[#98AEB6]">
+                <span className="text-xs font-mono-num text-[#45606A] dark:text-[#9FB4BC]">
                   {totalArchiveCount} total entri tersimpan
                 </span>
               </div>
@@ -308,7 +300,7 @@ export function DashboardModule() {
                     />
                   ))}
               </div>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-[#587078] dark:text-[#98AEB6]">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#45606A] dark:text-[#9FB4BC]">
                 {[
                   { label: 'Riset', count: analyses.length, dot: 'bg-[#0B5B65]' },
                   { label: 'Ide', count: ideas.length, dot: 'bg-[#0F7682]' },
@@ -356,17 +348,17 @@ export function DashboardModule() {
                     <span className="text-xs font-bold font-mono-num text-[#0F7682] dark:text-[#57C2CE]">
                       {step.stepNumber}
                     </span>
-                    <ArrowRight className="w-3.5 h-3.5 text-[#587078] dark:text-[#98AEB6] group-hover:text-[#0F7682] dark:group-hover:text-[#57C2CE] transition-colors" />
+                    <ArrowRight className="w-3.5 h-3.5 text-[#45606A] dark:text-[#9FB4BC] group-hover:text-[#0F7682] dark:group-hover:text-[#57C2CE] transition-colors" />
                   </div>
                   <div>
                     <p className="text-sm font-semibold text-[#1B2B31] dark:text-[#EAF2F4] leading-snug">
                       {step.title}
                     </p>
-                    <p className="text-xs text-[#587078] dark:text-[#98AEB6] mt-1 leading-snug">
+                    <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] mt-1 leading-snug">
                       {step.hint}
                     </p>
                   </div>
-                  <p className="text-[11px] font-medium text-[#587078] dark:text-[#98AEB6] font-mono-num">
+                  <p className="text-xs font-medium text-[#45606A] dark:text-[#9FB4BC] font-mono-num">
                     {step.countText}
                   </p>
                 </button>
@@ -395,7 +387,7 @@ export function DashboardModule() {
                 <p className="text-sm font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">
                   Belum ada konten yang dibuat
                 </p>
-                <p className="text-xs text-[#587078] dark:text-[#98AEB6] max-w-md mx-auto">
+                <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] max-w-md mx-auto">
                   Mulai dari mencari tren topik ramai atau langsung buat ide video pertama Anda.
                 </p>
                 <div className="pt-2">
@@ -464,7 +456,7 @@ export function DashboardModule() {
                             <ContentStatusLabel label={statusInfo.label} tone={statusInfo.tone} />
                           )}
                         </div>
-                        <p className="text-xs text-[#587078] dark:text-[#98AEB6] truncate">
+                        <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] truncate">
                           {act.subtitle}
                         </p>
                       </div>

@@ -347,7 +347,7 @@ export function CaptionUploadAssistantPanel({
                 ? 'Buat Caption Singkat & Jam Ramai Penonton'
                 : 'Generator Caption Ringkas & Saran Upload'}
             </h3>
-            <p className="text-xs text-[#587078] dark:text-[#98AEB6] mt-0.5 leading-relaxed">
+            <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] mt-0.5 leading-relaxed">
               Hasilkan caption singkat yang langsung memikat dalam 3 detik beserta jadwal ramai audiensnya.
             </p>
           </div>
@@ -391,11 +391,11 @@ export function CaptionUploadAssistantPanel({
             <span className="font-semibold text-[#1B2B31] dark:text-[#EAF2F4] truncate max-w-[320px]">
               {titleInput || 'Materi Konten'}
             </span>
-            <span className="text-[#587078] dark:text-[#98AEB6]">
+            <span className="text-[#45606A] dark:text-[#9FB4BC]">
               {selectedPlatforms.join(' · ')}
             </span>
             {selectedDateLabel && (
-              <span className="text-[#0F7682] dark:text-[#25A4B2] font-medium text-[11px]">
+              <span className="text-[#0F7682] dark:text-[#25A4B2] font-medium text-xs">
                 · Target: {selectedDateLabel}
               </span>
             )}
@@ -467,11 +467,11 @@ export function CaptionUploadAssistantPanel({
                 value={titleInput}
                 onChange={(e) => setTitleInput(e.target.value)}
                 placeholder="Contoh: Ternyata Cara Hitung Pecahan Ini Lebih Cepat!"
-                className="glass-input w-full px-3 py-2 text-sm rounded-lg text-[#1B2B31] dark:text-[#EAF2F4] placeholder:text-[#587078] dark:placeholder:text-[#98AEB6] focus:outline-none focus:ring-2 focus:ring-[#0F7682]/35 focus:border-[#0F7682]"
+                className="glass-input w-full px-3 py-2 text-sm rounded-lg text-[#1B2B31] dark:text-[#EAF2F4] placeholder:text-[#45606A] dark:placeholder:text-[#98AEB6] focus:outline-none focus:ring-2 focus:ring-[#0F7682]/35 focus:border-[#0F7682]"
               />
             </div>
 
-            <div className="rounded-xl border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] p-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="rounded-xl border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-medium text-[#1B2B31] dark:text-[#EAF2F4] mb-1.5">
                   Gaya Caption
@@ -509,7 +509,7 @@ export function CaptionUploadAssistantPanel({
                 value={contextInput}
                 onChange={(e) => setContextInput(e.target.value)}
                 placeholder="Ceritakan singkat isi videonya agar AI bisa menulis caption yang nyambung dan memancing komentar..."
-                className="editorial-prose glass-input w-full px-3.5 py-2.5 rounded-lg text-[#1B2B31] dark:text-[#EAF2F4] placeholder:text-[#587078] dark:placeholder:text-[#98AEB6] focus:outline-none focus:ring-2 focus:ring-[#0F7682]/35 focus:border-[#0F7682]"
+                className="editorial-prose glass-input w-full px-3.5 py-2.5 rounded-lg text-[#1B2B31] dark:text-[#EAF2F4] placeholder:text-[#45606A] dark:placeholder:text-[#98AEB6] focus:outline-none focus:ring-2 focus:ring-[#0F7682]/35 focus:border-[#0F7682]"
               />
             </div>
 
@@ -528,7 +528,7 @@ export function CaptionUploadAssistantPanel({
                       className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap border ${
                         active
                           ? 'bg-[#0F7682] dark:bg-[#25A4B2] text-white border-[#0F7682] dark:border-[#25A4B2]'
-                          : 'bg-white dark:bg-[#162126] text-[#587078] dark:text-[#98AEB6] border-[#D5E6E7] dark:border-[#253740] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4]'
+                          : 'bg-white dark:bg-[#162126] text-[#45606A] dark:text-[#9FB4BC] border-[#D5E6E7] dark:border-[#253740] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4]'
                       }`}
                     >
                       {plt}
@@ -544,7 +544,7 @@ export function CaptionUploadAssistantPanel({
                   <CalendarClock className="w-3.5 h-3.5 text-[#0F7682] dark:text-[#25A4B2]" />
                   <span>Tanggal Upload (Fix ke Jadwal)</span>
                 </label>
-                <span className="text-[11px] text-[#587078] dark:text-[#98AEB6]">
+                <span className="text-xs text-[#45606A] dark:text-[#9FB4BC]">
                   Tercatat sebagai tanggal upload tetap
                 </span>
               </div>
@@ -592,7 +592,7 @@ export function CaptionUploadAssistantPanel({
           <button
             type="button"
             onClick={() => abortRef.current?.abort()}
-            className="px-2.5 py-1 rounded-lg bg-[#0F7682]/10 hover:bg-[#0F7682]/20 dark:bg-[#25A4B2]/15 dark:hover:bg-[#25A4B2]/25 text-[11px] font-semibold cursor-pointer shrink-0"
+            className="px-2.5 py-1 rounded-lg bg-[#0F7682]/10 hover:bg-[#0F7682]/20 dark:bg-[#25A4B2]/15 dark:hover:bg-[#25A4B2]/25 text-xs font-semibold cursor-pointer shrink-0"
           >
             Batalkan
           </button>
@@ -625,10 +625,10 @@ export function CaptionUploadAssistantPanel({
               <button
                 type="button"
                 onClick={() => setResultTab('captions')}
-                className={`px-3 py-1.5 min-h-[34px] rounded-md text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors border ${
+                className={`px-3 py-1.5 min-h-[44px] lg:min-h-[34px] rounded-md text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors border ${
                   resultTab === 'captions'
                     ? 'bg-white dark:bg-[#162126] text-[#1B2B31] dark:text-[#EAF2F4] border-[#D5E6E7] dark:border-[#253740]'
-                    : 'border-transparent text-[#587078] dark:text-[#98AEB6] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4]'
+                    : 'border-transparent text-[#45606A] dark:text-[#9FB4BC] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4]'
                 }`}
               >
                 Caption Siap Salin ({advice.captions.length})
@@ -636,10 +636,10 @@ export function CaptionUploadAssistantPanel({
               <button
                 type="button"
                 onClick={() => setResultTab('windows')}
-                className={`px-3 py-1.5 min-h-[34px] rounded-md text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors border ${
+                className={`px-3 py-1.5 min-h-[44px] lg:min-h-[34px] rounded-md text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors border ${
                   resultTab === 'windows'
                     ? 'bg-white dark:bg-[#162126] text-[#1B2B31] dark:text-[#EAF2F4] border-[#D5E6E7] dark:border-[#253740]'
-                    : 'border-transparent text-[#587078] dark:text-[#98AEB6] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4]'
+                    : 'border-transparent text-[#45606A] dark:text-[#9FB4BC] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4]'
                 }`}
               >
                 Jam Ramai & Checklist
@@ -647,10 +647,10 @@ export function CaptionUploadAssistantPanel({
               <button
                 type="button"
                 onClick={() => setResultTab('angles')}
-                className={`px-3 py-1.5 min-h-[34px] rounded-md text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors border ${
+                className={`px-3 py-1.5 min-h-[44px] lg:min-h-[34px] rounded-md text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors border ${
                   resultTab === 'angles'
                     ? 'bg-white dark:bg-[#162126] text-[#1B2B31] dark:text-[#EAF2F4] border-[#D5E6E7] dark:border-[#253740]'
-                    : 'border-transparent text-[#587078] dark:text-[#98AEB6] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4]'
+                    : 'border-transparent text-[#45606A] dark:text-[#9FB4BC] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4]'
                 }`}
               >
                 Ide Lanjutan ({advice.highAudienceUploadAdvice?.highDemandContentAngles?.length || 0})
@@ -713,7 +713,7 @@ export function CaptionUploadAssistantPanel({
                     <div className="space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
                         <div className="min-w-0">
-                          <p className={`text-[10px] font-semibold uppercase tracking-wider truncate ${theme.accent}`}>
+                          <p className={`text-xs font-semibold uppercase tracking-wider truncate ${theme.accent}`}>
                             {cap.hookType}
                           </p>
                           <h5 className={`text-sm font-semibold truncate ${theme.header}`}>
@@ -748,10 +748,10 @@ export function CaptionUploadAssistantPanel({
 
                       <div>
                         <div className="flex items-center justify-between mb-1">
-                          <label className="text-[11px] font-medium text-[#587078] dark:text-[#98AEB6]">
+                          <label className="text-xs font-medium text-[#45606A] dark:text-[#9FB4BC]">
                             Caption (Bisa Diedit)
                           </label>
-                          <span className="text-[11px] font-medium text-[#587078] dark:text-[#98AEB6] font-mono-num">
+                          <span className="text-xs font-medium text-[#45606A] dark:text-[#9FB4BC] font-mono-num">
                             {editedValue.length} kar
                           </span>
                         </div>
@@ -766,7 +766,7 @@ export function CaptionUploadAssistantPanel({
                       </div>
                     </div>
 
-                    <p className="text-[11px] text-[#587078] dark:text-[#98AEB6] pt-2 border-t border-[#D5E6E7] dark:border-[#253740] truncate">
+                    <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] pt-2 border-t border-[#D5E6E7] dark:border-[#253740] truncate">
                       <span className="font-semibold text-[#1B2B31] dark:text-[#EAF2F4]">CTA:</span> {cap.ctaPrompt}
                     </p>
                   </div>
@@ -790,10 +790,10 @@ export function CaptionUploadAssistantPanel({
                       <span>{win.peakHoursWib}</span>
                     </p>
                     <p className="text-[#1B2B31] dark:text-[#EAF2F4]">
-                      <span className="font-medium text-[#587078] dark:text-[#98AEB6]">Hari Ramai:</span> {win.peakDays}
+                      <span className="font-medium text-[#45606A] dark:text-[#9FB4BC]">Hari Ramai:</span> {win.peakDays}
                     </p>
-                    <p className="text-[#587078] dark:text-[#98AEB6] leading-relaxed">{win.audienceBehavior}</p>
-                    <p className="text-[11px] font-medium text-[#1B2B31] dark:text-[#EAF2F4] pt-1 border-t border-[#D5E6E7] dark:border-[#253740]">
+                    <p className="text-[#45606A] dark:text-[#9FB4BC] leading-relaxed">{win.audienceBehavior}</p>
+                    <p className="text-xs font-medium text-[#1B2B31] dark:text-[#EAF2F4] pt-1 border-t border-[#D5E6E7] dark:border-[#253740]">
                       Tips: {win.expectedReachTip}
                     </p>
                   </div>
@@ -805,7 +805,7 @@ export function CaptionUploadAssistantPanel({
                   <p className="text-xs font-semibold text-[#1B2B31] dark:text-[#EAF2F4] mb-2">
                     Checklist Cepat Sebelum Upload:
                   </p>
-                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#587078] dark:text-[#98AEB6]">
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#45606A] dark:text-[#9FB4BC]">
                     {advice.highAudienceUploadAdvice.uploadChecklist.map((chk, idx) => (
                       <li key={idx} className="flex items-start gap-2">
                         <CheckCircle2 className="w-3.5 h-3.5 text-[#0F7682] dark:text-[#25A4B2] shrink-0 mt-0.5" />
@@ -835,7 +835,7 @@ export function CaptionUploadAssistantPanel({
                     className="rounded-xl border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] p-4 flex flex-col justify-between gap-3"
                   >
                     <div className="space-y-1.5 text-xs">
-                      <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px] font-medium text-[#0F7682] dark:text-[#25A4B2]">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs font-medium text-[#0F7682] dark:text-[#25A4B2]">
                         <span className="inline-flex items-center gap-1.5">
                           <Flame className="w-3.5 h-3.5 shrink-0" />
                           <span>{ang.format}</span>
@@ -846,9 +846,9 @@ export function CaptionUploadAssistantPanel({
                         {ang.titleIdea}
                       </p>
                       <p className="text-[#1B2B31] dark:text-[#EAF2F4] leading-relaxed">
-                        <span className="font-medium text-[#587078] dark:text-[#98AEB6]">Hook:</span> "{ang.hookAngle}"
+                        <span className="font-medium text-[#45606A] dark:text-[#9FB4BC]">Hook:</span> "{ang.hookAngle}"
                       </p>
-                      <p className="text-[#587078] dark:text-[#98AEB6] leading-relaxed">{ang.whyHighAudience}</p>
+                      <p className="text-[#45606A] dark:text-[#9FB4BC] leading-relaxed">{ang.whyHighAudience}</p>
                     </div>
 
                     <button

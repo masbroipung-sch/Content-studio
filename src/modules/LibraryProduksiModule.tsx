@@ -150,18 +150,18 @@ export function LibraryProduksiModule() {
       <div className="rounded-2xl border border-[#D5E6E7] dark:border-[#253740] bg-white dark:bg-[#162126] p-4 sm:p-5 space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-[#587078] dark:text-[#98AEB6] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#45606A] dark:text-[#9FB4BC] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="search"
               value={globalSearchQuery}
               onChange={(e) => setGlobalSearchQuery(e.target.value)}
               placeholder="Cari judul analisis, ide, naskah, atau audio..."
-              className="w-full pl-9 pr-4 py-2 text-sm rounded-lg border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] text-[#1B2B31] dark:text-[#EAF2F4] placeholder:text-[#587078] dark:placeholder:text-[#98AEB6] focus:outline-none focus:ring-2 focus:ring-[#0F7682]/35 focus:border-[#0F7682]"
+              className="w-full pl-9 pr-4 py-2 text-sm rounded-lg border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] text-[#1B2B31] dark:text-[#EAF2F4] placeholder:text-[#45606A] dark:placeholder:text-[#98AEB6] focus:outline-none focus:ring-2 focus:ring-[#0F7682]/35 focus:border-[#0F7682]"
             />
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-xs font-medium text-[#587078] dark:text-[#98AEB6]">Urutkan:</span>
+            <span className="text-xs font-medium text-[#45606A] dark:text-[#9FB4BC]">Urutkan:</span>
             <GlassSelect
               value={sortOrder}
               onChange={(v) => setSortOrder(v as 'terbaru' | 'judul')}
@@ -185,7 +185,7 @@ export function LibraryProduksiModule() {
               className={`px-3 py-1.5 min-h-[34px] rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer border ${
                 activeTab === tab.key
                   ? 'bg-[#0F7682] dark:bg-[#25A4B2] text-white border-[#0F7682] dark:border-[#25A4B2]'
-                  : 'bg-[#F5FAFA] dark:bg-[#1B282E] text-[#587078] dark:text-[#98AEB6] border-[#D5E6E7] dark:border-[#253740] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4]'
+                  : 'bg-[#F5FAFA] dark:bg-[#1B282E] text-[#45606A] dark:text-[#9FB4BC] border-[#D5E6E7] dark:border-[#253740] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4]'
               }`}
             >
               {tab.label} <span className="font-mono-num opacity-80">({tab.count})</span>
@@ -226,7 +226,7 @@ export function LibraryProduksiModule() {
                         <EditorialThumbnail kind="riset" size="md" />
                         <div className="space-y-1 min-w-0">
                           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                            <p className="text-xs font-medium text-[#587078] dark:text-[#98AEB6]">
+                            <p className="text-xs font-medium text-[#45606A] dark:text-[#9FB4BC]">
                               {anl.curriculum} · Kelas {anl.gradeLevel} SD · {anl.subject}
                             </p>
                             <ContentStatusLabel label={anlStatus.label} tone={anlStatus.tone} />
@@ -235,7 +235,7 @@ export function LibraryProduksiModule() {
                         </div>
                       </div>
 
-                      <div className="px-3 py-1.5 rounded-lg border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] flex items-center gap-2 text-xs font-mono-num text-[#587078] dark:text-[#98AEB6] shrink-0">
+                      <div className="px-3 py-1.5 rounded-lg border border-[#D5E6E7] dark:border-[#253740] bg-[#F5FAFA] dark:bg-[#1B282E] flex items-center gap-2 text-xs font-mono-num text-[#45606A] dark:text-[#9FB4BC] shrink-0">
                         <span>{linkedIdeas.length} Ide</span>
                         <span>·</span>
                         <span>{linkedPlans.length} Jadwal</span>
@@ -267,7 +267,7 @@ export function LibraryProduksiModule() {
                                   className="shrink-0"
                                 />
                               </div>
-                              <p className="text-xs text-[#587078] dark:text-[#98AEB6]">
+                              <p className="text-xs text-[#45606A] dark:text-[#9FB4BC]">
                                 {idea.format} · {info.hasScript ? 'Naskah siap' : 'Belum ada naskah'} ·{' '}
                                 {info.hasAudio ? 'Suara AI siap' : 'Belum ada suara'}
                               </p>
@@ -290,7 +290,7 @@ export function LibraryProduksiModule() {
                                   <button
                                     type="button"
                                     onClick={() => setActiveModule('voice')}
-                                    className="text-xs font-medium text-[#587078] dark:text-[#98AEB6] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4] hover:underline cursor-pointer"
+                                    className="text-xs font-medium text-[#45606A] dark:text-[#9FB4BC] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4] hover:underline cursor-pointer"
                                   >
                                     · Audio ({au.voiceName})
                                   </button>
@@ -302,7 +302,7 @@ export function LibraryProduksiModule() {
                       </div>
                     ) : (
                       <div className="pt-3 border-t border-[#D5E6E7] dark:border-[#253740] flex items-center justify-between gap-3">
-                        <p className="text-xs text-[#587078] dark:text-[#98AEB6]">
+                        <p className="text-xs text-[#45606A] dark:text-[#9FB4BC]">
                           Belum ada ide yang diturunkan dari riset ini.
                         </p>
                         <button
@@ -479,7 +479,7 @@ function EmptyLibrary() {
       <h3 className="text-base font-semibold text-[#1B2B31] dark:text-[#EAF2F4] mb-1">
         Belum ada aset yang sesuai
       </h3>
-      <p className="text-xs text-[#587078] dark:text-[#98AEB6] max-w-sm">
+      <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] max-w-sm">
         Mulai membuat analisis, ide konten, naskah, atau audio agar terarsip otomatis di sini.
       </p>
     </div>
@@ -522,7 +522,7 @@ function AssetList({
                 <p className="text-sm font-semibold text-[#1B2B31] dark:text-[#EAF2F4] truncate">{item.title}</p>
                 <ContentStatusLabel label={item.statusLabel} tone={item.statusTone} />
               </div>
-              <p className="text-xs text-[#587078] dark:text-[#98AEB6] truncate">{item.meta}</p>
+              <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] truncate">{item.meta}</p>
             </div>
           </div>
 
@@ -547,7 +547,7 @@ function AssetList({
             <button
               type="button"
               onClick={item.onDelete}
-              className="p-2 rounded-lg text-[#587078] dark:text-[#98AEB6] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/15 cursor-pointer transition-colors"
+              className="p-2 rounded-lg text-[#45606A] dark:text-[#9FB4BC] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/15 cursor-pointer transition-colors"
               aria-label="Hapus item"
             >
               <Trash2 className="w-4 h-4" />

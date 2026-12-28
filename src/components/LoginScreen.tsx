@@ -48,7 +48,7 @@ export function LoginScreen() {
             <h1 className="text-2xl sm:text-3xl font-bold text-[#1B2B31] dark:text-[#EAF2F4] leading-tight tracking-tight mb-3 [text-wrap:balance]">
               Ruang kerja tenang untuk produksi konten edukasi
             </h1>
-            <p className="text-sm text-[#587078] dark:text-[#98AEB6] leading-relaxed mb-7">
+            <p className="text-sm text-[#45606A] dark:text-[#9FB4BC] leading-relaxed mb-7">
               Kelola riset topik, ide video, jadwal tayang, naskah, caption, hingga rekaman suara AI dalam satu alur kerja yang rapi.
             </p>
 
@@ -85,7 +85,7 @@ export function LoginScreen() {
             </button>
           </div>
 
-          <p className="text-xs text-[#587078] dark:text-[#98AEB6] mt-8 pt-5 border-t border-[#12424B]/[0.08] dark:border-white/10">
+          <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] mt-8 pt-5 border-t border-[#12424B]/[0.08] dark:border-white/10">
             Seluruh ide, naskah, jadwal, dan audio tersimpan otomatis di ruang kerja pribadi Anda.
           </p>
         </div>
@@ -110,7 +110,7 @@ export function LoginScreen() {
                       </span>
                       {step.title}
                     </p>
-                    <p className="text-xs text-[#587078] dark:text-[#98AEB6] mt-1 leading-relaxed">
+                    <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] mt-1 leading-relaxed">
                       {step.desc}
                     </p>
                   </div>

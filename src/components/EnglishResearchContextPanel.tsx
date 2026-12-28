@@ -224,11 +224,11 @@ export function EnglishResearchContextPanel({
               <h3 className="text-sm font-bold text-sky-950 dark:text-sky-100">
                 Materi &amp; Topik English
               </h3>
-              <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold font-mono-num">
+              <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 text-xs font-bold font-mono-num">
                 {coverageStats.availableLibrary} Tersedia · {coverageStats.usedLibrary}/{coverageStats.totalLibrary} Terpakai
               </span>
             </div>
-            <p className="text-[11px] text-sky-900/80 dark:text-sky-300/80 truncate mt-0.5">
+            <p className="text-xs text-sky-900/80 dark:text-sky-300/80 truncate mt-0.5">
               {selection
                 ? `${selection.topicTitle} · Situasi umum sesuai topik & berpotensi viral`
                 : 'Pilih materi tersedia; situasi diangkat secara umum sesuai topik & berpotensi viral.'}
@@ -329,7 +329,7 @@ export function EnglishResearchContextPanel({
                 menuMinWidth={360}
                 className="w-full px-3.5 py-2.5 text-sm rounded-2xl"
               />
-              <div className="flex flex-wrap items-center gap-3 mt-1.5 text-[11px] text-slate-600 dark:text-slate-400">
+              <div className="flex flex-wrap items-center gap-3 mt-1.5 text-xs text-slate-600 dark:text-slate-400">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-emerald-500" />
                   <span>Tersedia ({coverageStats.availablePillar})</span>

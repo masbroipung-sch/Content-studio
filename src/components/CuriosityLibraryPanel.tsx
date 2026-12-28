@@ -524,7 +524,7 @@ export function CuriosityLibraryPanel({
                 <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100">
                   {CURIOSITY_LIBRARY_IDENTITY.name}
                 </h2>
-                <span className="text-[11px] font-mono-num font-semibold text-[#0B5C66] dark:text-[#7CD8E1]">
+                <span className="text-xs font-mono-num font-semibold text-[#0B5C66] dark:text-[#7CD8E1]">
                   v{CURIOSITY_LIBRARY_VERSION}
                 </span>
               </div>
@@ -580,7 +580,7 @@ export function CuriosityLibraryPanel({
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
           <div className="glass-input rounded-2xl px-3.5 py-2.5">
-            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               Format &amp; Visual
             </p>
             <p className="font-bold text-slate-900 dark:text-slate-100 mt-0.5">
@@ -588,7 +588,7 @@ export function CuriosityLibraryPanel({
             </p>
           </div>
           <div className="glass-input rounded-2xl px-3.5 py-2.5">
-            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               Target &amp; Channel
             </p>
             <p className="font-bold text-slate-900 dark:text-slate-100 mt-0.5">
@@ -596,7 +596,7 @@ export function CuriosityLibraryPanel({
             </p>
           </div>
           <div className="glass-input rounded-2xl px-3.5 py-2.5">
-            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               Topik Tersedia
             </p>
             <p className="font-bold text-sky-800 dark:text-sky-300 font-mono-num mt-0.5">
@@ -604,7 +604,7 @@ export function CuriosityLibraryPanel({
             </p>
           </div>
           <div className="glass-input rounded-2xl px-3.5 py-2.5">
-            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               Sudah Diproduksi
             </p>
             <p className="font-bold text-emerald-700 dark:text-emerald-300 font-mono-num mt-0.5">
@@ -647,7 +647,7 @@ export function CuriosityLibraryPanel({
 
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
                 <div className="sm:col-span-4">
-                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                     Pilih Pilar Konten
                   </label>
                   <GlassSelect
@@ -662,7 +662,7 @@ export function CuriosityLibraryPanel({
                   />
                 </div>
                 <div className="sm:col-span-3">
-                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                     Sub-Kategori
                   </label>
                   <input
@@ -674,7 +674,7 @@ export function CuriosityLibraryPanel({
                   />
                 </div>
                 <div className="sm:col-span-5">
-                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                     Topik Materi Umum (Bukan Judul)
                   </label>
                   <div className="flex gap-2">
@@ -725,10 +725,10 @@ export function CuriosityLibraryPanel({
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold ${pillar.badgeClass}`}>
+                    <span className={`px-2 py-0.5 rounded-lg text-xs font-extrabold ${pillar.badgeClass}`}>
                       {pillar.code}
                     </span>
-                    <span className="text-[11px] font-mono-num font-bold text-slate-700 dark:text-slate-300">
+                    <span className="text-xs font-mono-num font-bold text-slate-700 dark:text-slate-300">
                       {pStat.produced}/{pStat.total}
                     </span>
                   </div>
@@ -736,7 +736,7 @@ export function CuriosityLibraryPanel({
                     <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
                       {pillar.title}
                     </h3>
-                    <p className="text-[11px] text-slate-700 dark:text-slate-300 mt-0.5 line-clamp-2 leading-relaxed">
+                    <p className="text-xs text-slate-700 dark:text-slate-300 mt-0.5 line-clamp-2 leading-relaxed">
                       {pillar.focus}
                     </p>
                   </div>
@@ -800,7 +800,7 @@ export function CuriosityLibraryPanel({
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold ${selectedTopic.pillar.badgeClass}`}>
+                    <span className={`px-2 py-0.5 rounded-lg text-xs font-extrabold ${selectedTopic.pillar.badgeClass}`}>
                       {selectedTopic.pillar.code} – {selectedTopic.pillar.title}
                     </span>
                     <span className="font-semibold text-slate-600 dark:text-slate-400">
@@ -808,7 +808,7 @@ export function CuriosityLibraryPanel({
                     </span>
                     {selectedStatus && (
                       <span
-                        className={`text-[11px] font-bold ${
+                        className={`text-xs font-bold ${
                           selectedStatus.isCompleted
                             ? 'text-emerald-700 dark:text-emerald-300'
                             : selectedStatus.isScheduled
@@ -969,7 +969,7 @@ export function CuriosityLibraryPanel({
                                   <p className="text-xs font-bold text-slate-900 dark:text-slate-100 leading-snug">
                                     {item.topic}
                                   </p>
-                                  <div className="flex items-center gap-2 mt-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                                  <div className="flex items-center gap-2 mt-1.5 text-xs font-medium text-slate-600 dark:text-slate-400">
                                     <span
                                       className={
                                         item.status.isCompleted
@@ -1045,7 +1045,7 @@ export function CuriosityLibraryPanel({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span
-                      className={`text-[11px] font-bold ${
+                      className={`text-xs font-bold ${
                         isActive ? 'text-sky-100' : 'text-[#0F7682] dark:text-[#57C2CE]'
                       }`}
                     >
@@ -1054,7 +1054,7 @@ export function CuriosityLibraryPanel({
                   </div>
                   <p className="text-sm font-extrabold mt-0.5">{m.label}</p>
                   <p
-                    className={`text-[11px] mt-1 leading-relaxed ${
+                    className={`text-xs mt-1 leading-relaxed ${
                       isActive ? 'text-sky-50/90' : 'text-slate-600 dark:text-slate-400'
                     }`}
                   >
@@ -1076,7 +1076,7 @@ export function CuriosityLibraryPanel({
                   {activeModeMeta.description}
                 </p>
               </div>
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#0B5C66] dark:text-[#7CD8E1]">
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0B5C66] dark:text-[#7CD8E1]">
                 <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                 <span>Anti-Repetisi aktif terhadap {existingHistory.length} topik tersimpan</span>
               </span>
@@ -1225,7 +1225,7 @@ export function CuriosityLibraryPanel({
                 <button
                   type="button"
                   onClick={() => ideationAbortRef.current?.abort()}
-                  className="px-2.5 py-1 rounded-lg bg-[#0F7682]/10 hover:bg-[#0F7682]/20 text-[11px] font-semibold cursor-pointer shrink-0"
+                  className="px-2.5 py-1 rounded-lg bg-[#0F7682]/10 hover:bg-[#0F7682]/20 text-xs font-semibold cursor-pointer shrink-0"
                 >
                   Batalkan
                 </button>
@@ -1251,7 +1251,7 @@ export function CuriosityLibraryPanel({
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <p className="text-[11px] text-slate-600 dark:text-slate-400">
+              <p className="text-xs text-slate-600 dark:text-slate-400">
                 Tahap ini menghasilkan rencana ide &amp; arahan visual sesuai format konten tanpa otomatis membuat naskah atau audio.
               </p>
               <button
@@ -1296,7 +1296,7 @@ export function CuriosityLibraryPanel({
                       <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-3 border-b border-white/60 dark:border-white/10 pb-3">
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-2 text-xs">
-                            <span className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold ${pillarObj.badgeClass}`}>
+                            <span className={`px-2 py-0.5 rounded-lg text-xs font-extrabold ${pillarObj.badgeClass}`}>
                               {idea.pillarLabel}
                             </span>
                             {idea.calendarSlot && (
@@ -1388,7 +1388,7 @@ export function CuriosityLibraryPanel({
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                         <div className="glass-sky rounded-2xl p-3.5 space-y-1">
-                          <p className="text-[11px] font-bold text-[#0B5C66] dark:text-[#7CD8E1]">
+                          <p className="text-xs font-bold text-[#0B5C66] dark:text-[#7CD8E1]">
                             Hook (1–3 Detik)
                           </p>
                           <p className="text-slate-900 dark:text-slate-100 font-semibold leading-relaxed">
@@ -1397,7 +1397,7 @@ export function CuriosityLibraryPanel({
                         </div>
 
                         <div className="glass-violet rounded-2xl p-3.5 space-y-1">
-                          <p className="text-[11px] font-bold text-blue-950 dark:text-sky-200">
+                          <p className="text-xs font-bold text-blue-950 dark:text-sky-200">
                             Sudut Cerita Unik
                           </p>
                           <p className="text-slate-800 dark:text-slate-200 leading-relaxed">
@@ -1406,7 +1406,7 @@ export function CuriosityLibraryPanel({
                         </div>
 
                         <div className="glass-input rounded-2xl p-3.5 space-y-1">
-                          <p className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                          <p className="text-xs font-bold text-slate-700 dark:text-slate-300">
                             Ringkasan Jawaban (Akurat)
                           </p>
                           <p className="text-slate-800 dark:text-slate-200 leading-relaxed">
@@ -1415,7 +1415,7 @@ export function CuriosityLibraryPanel({
                         </div>
 
                         <div className="glass-emerald rounded-2xl p-3.5 space-y-1">
-                          <p className="text-[11px] font-bold text-emerald-950 dark:text-emerald-200">
+                          <p className="text-xs font-bold text-emerald-950 dark:text-emerald-200">
                             Potensi Visual &amp; Ilustrasi
                           </p>
                           <p className="text-slate-800 dark:text-slate-200 leading-relaxed">
@@ -1424,7 +1424,7 @@ export function CuriosityLibraryPanel({
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-400 pt-1">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400 pt-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <ShieldCheck className="w-3.5 h-3.5 text-[#0F7682] dark:text-[#57C2CE] shrink-0" />
                           <span>{idea.accuracyNote}</span>
@@ -1458,7 +1458,7 @@ export function CuriosityLibraryPanel({
                       {isBeatsOpen && idea.storytellingBeats && (
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-2 border-t border-white/60 dark:border-white/10 text-xs">
                           <div className="glass-input rounded-xl p-3">
-                            <p className="text-[11px] font-bold text-[#0F7682] dark:text-[#57C2CE]">
+                            <p className="text-xs font-bold text-[#0F7682] dark:text-[#57C2CE]">
                               A. Hook Pembuka
                             </p>
                             <p className="text-slate-800 dark:text-slate-200 mt-1 leading-relaxed">
@@ -1466,7 +1466,7 @@ export function CuriosityLibraryPanel({
                             </p>
                           </div>
                           <div className="glass-input rounded-xl p-3">
-                            <p className="text-[11px] font-bold text-[#0F7682] dark:text-[#57C2CE]">
+                            <p className="text-xs font-bold text-[#0F7682] dark:text-[#57C2CE]">
                               B. Bangun Rasa Penasaran
                             </p>
                             <p className="text-slate-800 dark:text-slate-200 mt-1 leading-relaxed">
@@ -1474,7 +1474,7 @@ export function CuriosityLibraryPanel({
                             </p>
                           </div>
                           <div className="glass-input rounded-xl p-3">
-                            <p className="text-[11px] font-bold text-[#0F7682] dark:text-[#57C2CE]">
+                            <p className="text-xs font-bold text-[#0F7682] dark:text-[#57C2CE]">
                               C. Penjelasan Inti
                             </p>
                             <p className="text-slate-800 dark:text-slate-200 mt-1 leading-relaxed">
@@ -1482,7 +1482,7 @@ export function CuriosityLibraryPanel({
                             </p>
                           </div>
                           <div className="glass-input rounded-xl p-3">
-                            <p className="text-[11px] font-bold text-[#0F7682] dark:text-[#57C2CE]">
+                            <p className="text-xs font-bold text-[#0F7682] dark:text-[#57C2CE]">
                               D. Payoff &amp; Kesimpulan
                             </p>
                             <p className="text-slate-800 dark:text-slate-200 mt-1 leading-relaxed">
@@ -1502,7 +1502,7 @@ export function CuriosityLibraryPanel({
 
       {/* Schedule Curiosity Topic Modal */}
       {schedulingPayload && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0E1619]/45">
+        <div role="dialog" aria-modal="true" aria-label="Form pustaka Curiosity" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0E1619]/45">
           <form
             onSubmit={handleConfirmSchedule}
             className="glass-shell w-full max-w-md rounded-3xl p-6 space-y-4"
@@ -1522,7 +1522,7 @@ export function CuriosityLibraryPanel({
             </div>
 
             <div className="glass-sky rounded-2xl p-3">
-              <p className="text-[11px] font-bold text-[#0B5C66] dark:text-[#7CD8E1]">
+              <p className="text-xs font-bold text-[#0B5C66] dark:text-[#7CD8E1]">
                 {schedulingPayload.pillar.code} · {schedulingPayload.pillar.title}
               </p>
               <p className="text-sm font-extrabold text-slate-900 dark:text-slate-100 mt-0.5">

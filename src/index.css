@@ -8,19 +8,19 @@
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
     /* Frosted Mint-Teal Glass — Light Mode Design Tokens */
-    --qp-bg: #DCEBEB;
-    --qp-surface: rgba(255, 255, 255, 0.72);
-    --qp-surface-solid: #F4FAFA;
+    --qp-bg: #EEF5F5;
+    --qp-surface: #FFFFFF;
+    --qp-surface-solid: #FFFFFF;
     --qp-surface-subtle: rgba(255, 255, 255, 0.54);
     --qp-surface-muted: rgba(223, 239, 240, 0.72);
     --qp-text: #1B2B31;
-    --qp-text-secondary: #587078;
-    --qp-border: rgba(255, 255, 255, 0.78);
+    --qp-text-secondary: #45606A;
+    --qp-border: #D5E5E6;
     --qp-border-hairline: rgba(18, 66, 75, 0.08);
     --qp-border-strong: rgba(18, 66, 75, 0.16);
-    --qp-accent: #0F7682;
-    --qp-accent-hover: #0B606B;
-    --qp-accent-2: #1A939F;
+    --qp-accent: #0B6A76;
+    --qp-accent-hover: #095761;
+    --qp-accent-2: #0E6F7A;
     --qp-accent-soft: rgba(15, 118, 130, 0.11);
     --qp-accent-border: rgba(15, 118, 130, 0.25);
     --qp-accent-text: #0B5C66;
@@ -35,13 +35,13 @@
   .dark {
     /* Frosted Oceanic Obsidian — Dark Mode Design Tokens */
     --qp-bg: #0E1619;
-    --qp-surface: rgba(22, 33, 38, 0.78);
+    --qp-surface: #162126;
     --qp-surface-solid: #162126;
     --qp-surface-subtle: rgba(28, 42, 48, 0.68);
     --qp-surface-muted: rgba(36, 54, 62, 0.78);
     --qp-text: #EAF2F4;
-    --qp-text-secondary: #98AEB6;
-    --qp-border: rgba(255, 255, 255, 0.09);
+    --qp-text-secondary: #9FB4BC;
+    --qp-border: #2A3C43;
     --qp-border-hairline: rgba(255, 255, 255, 0.08);
     --qp-border-strong: rgba(255, 255, 255, 0.18);
     --qp-accent: #25A4B2;
@@ -61,12 +61,8 @@
     font-family: var(--font-body);
     color: var(--qp-text);
     background-color: var(--qp-bg);
-    background-image:
-      radial-gradient(at 8% 12%, rgba(167, 219, 216, 0.85) 0px, transparent 54%),
-      radial-gradient(at 48% 18%, rgba(223, 243, 232, 0.9) 0px, transparent 55%),
-      radial-gradient(at 92% 14%, rgba(203, 198, 238, 0.78) 0px, transparent 52%),
-      radial-gradient(at 82% 88%, rgba(187, 217, 232, 0.72) 0px, transparent 55%),
-      radial-gradient(at 15% 88%, rgba(200, 232, 228, 0.75) 0px, transparent 50%);
+    background-image: radial-gradient(at 92% 8%, rgba(203, 198, 238, 0.28) 0px, transparent 45%),
+      radial-gradient(at 8% 12%, rgba(167, 219, 216, 0.35) 0px, transparent 50%);
     background-attachment: fixed;
     min-height: 100dvh;
     -webkit-font-smoothing: antialiased;
@@ -410,15 +406,15 @@
 
 /* Frosted Teal Gradient Pill & Banner Utilities */
 .teal-pill-active {
-  background: linear-gradient(95deg, #0D6E7A 0%, #1B929E 100%);
+  background: #0B6A76;
   color: #FFFFFF;
-  box-shadow: 0 10px 22px -7px rgba(13, 110, 122, 0.44);
+  box-shadow: none;
 }
 
 .dark .teal-pill-active {
-  background: linear-gradient(95deg, #178794 0%, #26A7B5 100%);
+  background: #0F7682;
   color: #FFFFFF;
-  box-shadow: 0 10px 22px -7px rgba(0, 0, 0, 0.48);
+  box-shadow: none;
 }
 
 .teal-callout-banner {
@@ -435,10 +431,10 @@
 
 /* Reusable Semantic Helpers */
 .qp-btn-primary {
-  background: linear-gradient(95deg, var(--qp-accent) 0%, var(--qp-accent-2) 100%);
+  background: var(--qp-accent);
   color: #FFFFFF;
   border: 1px solid transparent;
-  box-shadow: 0 8px 18px -6px rgba(15, 118, 130, 0.36);
+  box-shadow: none;
   transition: filter 140ms ease, opacity 140ms ease, transform 140ms ease;
 }
 
@@ -490,3 +486,48 @@
 .dark ::-webkit-scrollbar-thumb:hover {
   background: rgba(152, 174, 182, 0.44);
 }
+
+/* Calm Studio: tombol utama tetap lolos kontras di mode gelap */
+.dark .qp-btn-primary {
+  background: #0F7682;
+}
+
+/* Kelas komponen bersama (dipakai bertahap pada tahap berikutnya) */
+.qp-card {
+  background: var(--qp-surface);
+  border: 1px solid var(--qp-border);
+  border-radius: 16px;
+  padding: 1rem;
+}
+
+@media (min-width: 1024px) {
+  .qp-card {
+    padding: 1.25rem;
+  }
+}
+
+/* Cegah zoom otomatis iOS saat fokus pada input */
+@media (max-width: 767px) {
+  input.glass-input,
+  textarea.glass-input,
+  select.glass-input {
+    font-size: 16px;
+  }
+}
+
+/* Tab segmented: satu gaya untuk semua halaman */
+.qp-tabs { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 12px; background: #E0F0F1; }
+.qp-tab { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 8px; font-size: 14px; font-weight: 600; white-space: nowrap; color: #45606A; cursor: pointer; }
+.qp-tab[aria-selected="true"] { background: #FFFFFF; color: #0B6A76; box-shadow: 0 1px 3px rgba(18, 58, 66, 0.14); }
+.dark .qp-tabs { background: #153A40; }
+.dark .qp-tab { color: #9FB4BC; }
+.dark .qp-tab[aria-selected="true"] { background: #162126; color: #7CD8E1; }
+@media (min-width: 1024px) { .qp-tab { min-height: 36px; } }
+
+.qp-tab[aria-pressed="true"] { background: #FFFFFF; color: #0B6A76; box-shadow: 0 1px 3px rgba(18, 58, 66, 0.14); }
+.dark .qp-tab[aria-pressed="true"] { background: #162126; color: #7CD8E1; }
+/* Tab tingkat kedua: garis bawah, agar hierarki berbeda dari tab kategori */
+.qp-subtab { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-bottom: 2px solid transparent; font-size: 14px; font-weight: 600; white-space: nowrap; color: #45606A; cursor: pointer; }
+.qp-subtab[aria-current="page"] { border-bottom-color: #0B6A76; color: #0B6A76; }
+.dark .qp-subtab { color: #9FB4BC; }
+.dark .qp-subtab[aria-current="page"] { border-bottom-color: #3CC0CE; color: #7CD8E1; }

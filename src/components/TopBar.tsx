@@ -60,6 +60,7 @@ export function TopBar({ onOpenMobileMenu }: { onOpenMobileMenu: () => void }) {
 
   const [notifOpen, setNotifOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [readIds, setReadIds] = useState<string[]>([]);
 
   const notifRef = useRef<HTMLDivElement | null>(null);
@@ -218,13 +219,15 @@ export function TopBar({ onOpenMobileMenu }: { onOpenMobileMenu: () => void }) {
         <button
           type="button"
           onClick={onOpenMobileMenu}
-          className="lg:hidden p-2 -ml-2 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-[#587078] dark:text-[#98AEB6] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4] hover:bg-white/60 dark:hover:bg-white/10 cursor-pointer shrink-0 transition-colors"
+          className="lg:hidden p-2 -ml-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[#45606A] dark:text-[#9FB4BC] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4] hover:bg-white/60 dark:hover:bg-white/10 cursor-pointer shrink-0 transition-colors"
           aria-label="Buka menu navigasi"
         >
           <Menu className="w-4 h-4" />
         </button>
 
-        <BrandLogo variant="compact" size="sm" className="lg:hidden" />
+        <span className="hidden sm:block lg:hidden">
+          <BrandLogo variant="compact" size="sm" />
+        </span>
 
         <div className="flex items-center gap-2 min-w-0 text-sm">
           <span className="hidden sm:inline text-[#0F7682] dark:text-[#57C2CE] font-medium whitespace-nowrap shrink-0">
@@ -249,9 +252,19 @@ export function TopBar({ onOpenMobileMenu }: { onOpenMobileMenu: () => void }) {
             onKeyDown={handleSearchKeyDown}
             placeholder="Cari arsip..."
             aria-label="Cari arsip"
-            className="w-full h-9 pl-8.5 pr-3 text-xs glass-input rounded-xl text-[#1B2B31] dark:text-[#EAF2F4] placeholder:text-[#587078] dark:placeholder:text-[#98AEB6] focus:border-[#0F7682] dark:focus:border-[#25A4B2] focus:bg-white/95 dark:focus:bg-[#19262C] focus:outline-none transition-colors duration-150"
+            className="w-full h-9 pl-8.5 pr-3 text-xs glass-input rounded-xl text-[#1B2B31] dark:text-[#EAF2F4] placeholder:text-[#45606A] dark:placeholder:text-[#9FB4BC] focus:border-[#0F7682] dark:focus:border-[#25A4B2] focus:bg-white/95 dark:focus:bg-[#19262C] focus:outline-none transition-colors duration-150"
           />
         </div>
+
+        <button
+          type="button"
+          onClick={() => setMobileSearchOpen((prev) => !prev)}
+          aria-label={mobileSearchOpen ? 'Tutup pencarian' : 'Cari arsip'}
+          aria-expanded={mobileSearchOpen}
+          className="md:hidden h-11 w-11 flex items-center justify-center rounded-xl glass-input text-[#425A63] dark:text-[#9FB4BC] cursor-pointer shrink-0"
+        >
+          <Search className="w-4 h-4" />
+        </button>
 
         <PWAInstallButton variant="compact" />
 
@@ -260,7 +273,7 @@ export function TopBar({ onOpenMobileMenu }: { onOpenMobileMenu: () => void }) {
           onClick={toggleTheme}
           title={theme === 'dark' ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap'}
           aria-label={theme === 'dark' ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap'}
-          className="h-9 w-9 min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl glass-input text-[#425A63] dark:text-[#98AEB6] hover:text-[#0F7682] dark:hover:text-[#57C2CE] hover:bg-white/90 dark:hover:bg-[#1E2D33] transition-colors duration-150 cursor-pointer shrink-0"
+          className="h-11 w-11 lg:h-9 lg:w-9 flex items-center justify-center rounded-xl glass-input text-[#425A63] dark:text-[#9FB4BC] hover:text-[#0F7682] dark:hover:text-[#57C2CE] hover:bg-white/90 dark:hover:bg-[#1E2D33] transition-colors duration-150 cursor-pointer shrink-0"
         >
           {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
         </button>
@@ -276,17 +289,17 @@ export function TopBar({ onOpenMobileMenu }: { onOpenMobileMenu: () => void }) {
             aria-label="Notifikasi"
             aria-expanded={notifOpen}
             title="Notifikasi"
-            className={`relative h-9 w-9 min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl glass-input transition-colors duration-150 cursor-pointer shrink-0 ${
+            className={`relative h-11 w-11 lg:h-9 lg:w-9 flex items-center justify-center rounded-xl glass-input transition-colors duration-150 cursor-pointer shrink-0 ${
               notifOpen
                 ? 'text-[#0F7682] dark:text-[#57C2CE] border-[#0F7682]/40 dark:border-[#25A4B2]/50 bg-white/95 dark:bg-[#1E2D33]'
-                : 'text-[#425A63] dark:text-[#98AEB6] hover:text-[#0F7682] dark:hover:text-[#57C2CE] hover:bg-white/90 dark:hover:bg-[#1E2D33]'
+                : 'text-[#425A63] dark:text-[#9FB4BC] hover:text-[#0F7682] dark:hover:text-[#57C2CE] hover:bg-white/90 dark:hover:bg-[#1E2D33]'
             }`}
           >
             <Bell className="w-4 h-4" />
             {unreadCount > 0 && (
               <span
                 aria-label={`${unreadCount} notifikasi belum dibaca`}
-                className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#0F7682] dark:bg-[#25A4B2] text-white dark:text-[#0E1619] text-[10px] font-bold leading-4 text-center tabular-nums shadow-xs"
+                className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#0F7682] dark:bg-[#25A4B2] text-white dark:text-[#0E1619] text-xs font-bold leading-4 text-center tabular-nums shadow-xs"
               >
                 {unreadCount > 9 ? '9+' : unreadCount}
               </span>
@@ -302,7 +315,7 @@ export function TopBar({ onOpenMobileMenu }: { onOpenMobileMenu: () => void }) {
               <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-[#12424B]/[0.08] dark:border-white/10">
                 <div>
                   <p className="text-xs font-bold text-[#1B2B31] dark:text-[#EAF2F4]">Notifikasi</p>
-                  <p className="text-[11px] text-[#587078] dark:text-[#98AEB6]">
+                  <p className="text-xs text-[#45606A] dark:text-[#9FB4BC]">
                     {unreadCount > 0 ? `${unreadCount} pembaruan terbaru` : 'Semua sudah dibaca'}
                   </p>
                 </div>
@@ -310,7 +323,7 @@ export function TopBar({ onOpenMobileMenu }: { onOpenMobileMenu: () => void }) {
                   <button
                     type="button"
                     onClick={markAllRead}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0F7682] dark:text-[#57C2CE] hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F7682] dark:text-[#57C2CE] hover:underline cursor-pointer"
                   >
                     <CheckCheck className="w-3.5 h-3.5" />
                     <span>Tandai dibaca</span>
@@ -319,7 +332,7 @@ export function TopBar({ onOpenMobileMenu }: { onOpenMobileMenu: () => void }) {
               </div>
 
               {notifications.length === 0 ? (
-                <div className="px-4 py-7 text-center text-xs text-[#587078] dark:text-[#98AEB6]">
+                <div className="px-4 py-7 text-center text-xs text-[#45606A] dark:text-[#9FB4BC]">
                   Belum ada pengingat jadwal atau aktivitas terbaru.
                 </div>
               ) : (
@@ -354,7 +367,7 @@ export function TopBar({ onOpenMobileMenu }: { onOpenMobileMenu: () => void }) {
                           <p className="text-xs font-semibold text-[#1B2B31] dark:text-[#EAF2F4] line-clamp-1">
                             {item.title}
                           </p>
-                          <p className="text-[11px] text-[#587078] dark:text-[#98AEB6] mt-0.5 line-clamp-2">
+                          <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] mt-0.5 line-clamp-2">
                             {item.detail}
                           </p>
                         </div>
@@ -377,14 +390,14 @@ export function TopBar({ onOpenMobileMenu }: { onOpenMobileMenu: () => void }) {
             }}
             aria-label="Menu akun"
             aria-expanded={accountOpen}
-            className="inline-flex items-center gap-2 pl-1 pr-2 sm:pr-2.5 h-9 rounded-full glass-input hover:bg-white/95 dark:hover:bg-[#1E2D33] transition-colors duration-150 cursor-pointer shrink-0"
+            className="inline-flex items-center gap-2 pl-1 pr-2 sm:pr-2.5 h-11 lg:h-9 rounded-full glass-input hover:bg-white/95 dark:hover:bg-[#1E2D33] transition-colors duration-150 cursor-pointer shrink-0"
           >
             <UserProfileAvatar photoURL={user?.photoURL} alt={accountLabel} size="sm" />
             <span className="hidden sm:inline text-xs font-semibold text-[#1B2B31] dark:text-[#EAF2F4] max-w-[120px] truncate">
               {accountLabel}
             </span>
             <ChevronDown
-              className={`w-3.5 h-3.5 text-[#587078] dark:text-[#98AEB6] transition-transform duration-150 ${
+              className={`w-3.5 h-3.5 text-[#45606A] dark:text-[#9FB4BC] transition-transform duration-150 ${
                 accountOpen ? 'rotate-180' : ''
               }`}
             />
@@ -402,7 +415,7 @@ export function TopBar({ onOpenMobileMenu }: { onOpenMobileMenu: () => void }) {
                   <p className="text-xs font-bold text-[#1B2B31] dark:text-[#EAF2F4] truncate">
                     {accountLabel}
                   </p>
-                  <p className="text-[11px] text-[#587078] dark:text-[#98AEB6] truncate">
+                  <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] truncate">
                     {user?.email || 'Ruang Kerja Kreator'}
                   </p>
                 </div>
@@ -439,6 +452,24 @@ export function TopBar({ onOpenMobileMenu }: { onOpenMobileMenu: () => void }) {
           )}
         </div>
       </div>
+
+      {mobileSearchOpen && (
+        <div className="md:hidden absolute top-full inset-x-0 p-3 bg-white dark:bg-[#162126] border-b border-[#D5E5E6] dark:border-[#2A3C43]">
+          <input
+            type="search"
+            autoFocus
+            value={globalSearchQuery}
+            onChange={(e) => setGlobalSearchQuery(e.target.value)}
+            onKeyDown={(e) => {
+              handleSearchKeyDown(e);
+              if (e.key === 'Enter' || e.key === 'Escape') setMobileSearchOpen(false);
+            }}
+            placeholder="Cari arsip, lalu tekan Enter"
+            aria-label="Cari arsip"
+            className="w-full h-11 px-3 text-base glass-input rounded-xl text-[#1B2B31] dark:text-[#EAF2F4]"
+          />
+        </div>
+      )}
     </header>
   );
 }

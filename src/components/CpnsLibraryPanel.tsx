@@ -545,7 +545,7 @@ export function CpnsLibraryPanel({
                 <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100">
                   {CPNS_LIBRARY_IDENTITY.name}
                 </h2>
-                <span className="text-[11px] font-mono-num font-semibold text-[#0B5C66] dark:text-[#7CD8E1]">
+                <span className="text-xs font-mono-num font-semibold text-[#0B5C66] dark:text-[#7CD8E1]">
                   v{CPNS_LIBRARY_VERSION}
                 </span>
               </div>
@@ -602,7 +602,7 @@ export function CpnsLibraryPanel({
         {/* Summary Metrics & Content Mix Recommendation */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
           <div className="glass-input rounded-2xl px-3.5 py-2.5">
-            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               Pendekatan Visual
             </p>
             <p className="font-bold text-slate-900 dark:text-slate-100 mt-0.5">
@@ -610,7 +610,7 @@ export function CpnsLibraryPanel({
             </p>
           </div>
           <div className="glass-input rounded-2xl px-3.5 py-2.5">
-            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               Standar Format
             </p>
             <p className="font-bold text-slate-900 dark:text-slate-100 mt-0.5">
@@ -618,7 +618,7 @@ export function CpnsLibraryPanel({
             </p>
           </div>
           <div className="glass-input rounded-2xl px-3.5 py-2.5">
-            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               Topik Tersedia
             </p>
             <p className="font-bold text-sky-800 dark:text-sky-300 font-mono-num mt-0.5">
@@ -626,7 +626,7 @@ export function CpnsLibraryPanel({
             </p>
           </div>
           <div className="glass-input rounded-2xl px-3.5 py-2.5">
-            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               Sudah Diproduksi
             </p>
             <p className="font-bold text-emerald-700 dark:text-emerald-300 font-mono-num mt-0.5">
@@ -643,7 +643,7 @@ export function CpnsLibraryPanel({
               <span>Komposisi Content Mix Rekomendasi (6 Pilar)</span>
             </div>
             {mixEvaluation.underRepresentedPillar && (
-              <span className="text-[11px] text-[#0B5C66] dark:text-[#7CD8E1] font-semibold">
+              <span className="text-xs text-[#0B5C66] dark:text-[#7CD8E1] font-semibold">
                 Prioritas berikut: {mixEvaluation.underRepresentedPillar.code} (
                 {mixEvaluation.underRepresentedPillar.shortTitle})
               </span>
@@ -653,7 +653,7 @@ export function CpnsLibraryPanel({
             {mixEvaluation.items.map((m) => (
               <div
                 key={m.pillarId}
-                className="rounded-xl bg-white/70 dark:bg-slate-800/60 px-2.5 py-2 text-[11px] border border-slate-200/70 dark:border-white/10"
+                className="rounded-xl bg-white/70 dark:bg-slate-800/60 px-2.5 py-2 text-xs border border-slate-200/70 dark:border-white/10"
               >
                 <div className="flex items-center justify-between font-bold text-slate-800 dark:text-slate-200">
                   <span>{m.shortTitle}</span>
@@ -661,7 +661,7 @@ export function CpnsLibraryPanel({
                     {m.targetPercent}%
                   </span>
                 </div>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono-num mt-0.5">
+                <p className="text-xs text-slate-500 dark:text-slate-400 font-mono-num mt-0.5">
                   Terpakai: {m.produced} ({m.actualPercent}%)
                 </p>
               </div>
@@ -702,7 +702,7 @@ export function CpnsLibraryPanel({
 
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
                 <div className="sm:col-span-4">
-                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                     Pilih Pilar Materi
                   </label>
                   <GlassSelect
@@ -717,7 +717,7 @@ export function CpnsLibraryPanel({
                   />
                 </div>
                 <div className="sm:col-span-3">
-                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                     Sub-Kategori
                   </label>
                   <input
@@ -729,7 +729,7 @@ export function CpnsLibraryPanel({
                   />
                 </div>
                 <div className="sm:col-span-5">
-                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                     Topik Materi Umum (Bukan Judul)
                   </label>
                   <div className="flex gap-2">
@@ -781,14 +781,14 @@ export function CpnsLibraryPanel({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5">
-                      <span className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold ${pillar.badgeClass}`}>
+                      <span className={`px-2 py-0.5 rounded-lg text-xs font-extrabold ${pillar.badgeClass}`}>
                         {pillar.code}
                       </span>
-                      <span className="text-[10px] font-mono-num font-bold text-[#0B5C66] dark:text-[#7CD8E1]">
+                      <span className="text-xs font-mono-num font-bold text-[#0B5C66] dark:text-[#7CD8E1]">
                         Mix {pillar.mixPercent}%
                       </span>
                     </div>
-                    <span className="text-[11px] font-mono-num font-bold text-slate-700 dark:text-slate-300">
+                    <span className="text-xs font-mono-num font-bold text-slate-700 dark:text-slate-300">
                       {pStat.produced}/{pStat.total}
                     </span>
                   </div>
@@ -796,7 +796,7 @@ export function CpnsLibraryPanel({
                     <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
                       {pillar.title}
                     </h3>
-                    <p className="text-[11px] text-slate-700 dark:text-slate-300 mt-0.5 line-clamp-2 leading-relaxed">
+                    <p className="text-xs text-slate-700 dark:text-slate-300 mt-0.5 line-clamp-2 leading-relaxed">
                       {pillar.focus}
                     </p>
                   </div>
@@ -860,7 +860,7 @@ export function CpnsLibraryPanel({
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold ${selectedTopic.pillar.badgeClass}`}>
+                    <span className={`px-2 py-0.5 rounded-lg text-xs font-extrabold ${selectedTopic.pillar.badgeClass}`}>
                       {selectedTopic.pillar.code} – {selectedTopic.pillar.shortTitle} ({selectedTopic.pillar.mixPercent}%)
                     </span>
                     <span className="font-semibold text-slate-600 dark:text-slate-400">
@@ -868,7 +868,7 @@ export function CpnsLibraryPanel({
                     </span>
                     {selectedStatus && (
                       <span
-                        className={`text-[11px] font-bold ${
+                        className={`text-xs font-bold ${
                           selectedStatus.isCompleted
                             ? 'text-emerald-700 dark:text-emerald-300'
                             : selectedStatus.isScheduled
@@ -1029,7 +1029,7 @@ export function CpnsLibraryPanel({
                                   <p className="text-xs font-bold text-slate-900 dark:text-slate-100 leading-snug">
                                     {item.topic}
                                   </p>
-                                  <div className="flex items-center gap-2 mt-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                                  <div className="flex items-center gap-2 mt-1.5 text-xs font-medium text-slate-600 dark:text-slate-400">
                                     <span
                                       className={
                                         item.status.isCompleted
@@ -1102,7 +1102,7 @@ export function CpnsLibraryPanel({
                       : 'glass-panel border-white/60 dark:border-white/10 hover:bg-white/80 dark:hover:bg-slate-800/70'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <div className="flex items-center justify-between gap-2 text-xs">
                     <span
                       className={`font-extrabold ${
                         selectedFmt ? 'text-sky-100' : 'text-[#0F7682] dark:text-[#57C2CE]'
@@ -1120,7 +1120,7 @@ export function CpnsLibraryPanel({
                   </div>
                   <p className="text-xs font-extrabold mt-0.5">{fmt.label}</p>
                   <p
-                    className={`text-[11px] mt-1 leading-snug ${
+                    className={`text-xs mt-1 leading-snug ${
                       selectedFmt ? 'text-sky-50/90' : 'text-slate-600 dark:text-slate-400'
                     }`}
                   >
@@ -1150,7 +1150,7 @@ export function CpnsLibraryPanel({
                   }`}
                 >
                   <span
-                    className={`text-[11px] font-bold ${
+                    className={`text-xs font-bold ${
                       isActive ? 'text-sky-100' : 'text-[#0F7682] dark:text-[#57C2CE]'
                     }`}
                   >
@@ -1158,7 +1158,7 @@ export function CpnsLibraryPanel({
                   </span>
                   <p className="text-sm font-extrabold mt-0.5">{m.label}</p>
                   <p
-                    className={`text-[11px] mt-1 leading-relaxed ${
+                    className={`text-xs mt-1 leading-relaxed ${
                       isActive ? 'text-sky-50/90' : 'text-slate-600 dark:text-slate-400'
                     }`}
                   >
@@ -1180,7 +1180,7 @@ export function CpnsLibraryPanel({
                   {activeModeMeta.description}
                 </p>
               </div>
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#0B5C66] dark:text-[#7CD8E1]">
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0B5C66] dark:text-[#7CD8E1]">
                 <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                 <span>Anti-Repetisi aktif ({existingHistory.length} riwayat CPNS)</span>
               </span>
@@ -1350,7 +1350,7 @@ export function CpnsLibraryPanel({
                 <button
                   type="button"
                   onClick={() => ideationAbortRef.current?.abort()}
-                  className="px-2.5 py-1 rounded-lg bg-[#0F7682]/10 hover:bg-[#0F7682]/20 text-[11px] font-semibold cursor-pointer shrink-0"
+                  className="px-2.5 py-1 rounded-lg bg-[#0F7682]/10 hover:bg-[#0F7682]/20 text-xs font-semibold cursor-pointer shrink-0"
                 >
                   Batalkan
                 </button>
@@ -1376,7 +1376,7 @@ export function CpnsLibraryPanel({
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <p className="text-[11px] text-slate-600 dark:text-slate-400">
+              <p className="text-xs text-slate-600 dark:text-slate-400">
                 Tahap ini menghasilkan konsep &amp; struktur ideasi CPNS (bukan langsung menulis naskah lengkap kecuali Anda memilih Tulis Naskah).
               </p>
               <button
@@ -1421,10 +1421,10 @@ export function CpnsLibraryPanel({
                       <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-3 border-b border-white/60 dark:border-white/10 pb-3">
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-2 text-xs">
-                            <span className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold ${pillarObj.badgeClass}`}>
+                            <span className={`px-2 py-0.5 rounded-lg text-xs font-extrabold ${pillarObj.badgeClass}`}>
                               {idea.pillarLabel}
                             </span>
-                            <span className="px-2 py-0.5 rounded-lg bg-[#E6F4F5] dark:bg-[#25A4B2]/15 text-[#0B5C66] dark:text-[#7CD8E1] text-[10px] font-bold">
+                            <span className="px-2 py-0.5 rounded-lg bg-[#E6F4F5] dark:bg-[#25A4B2]/15 text-[#0B5C66] dark:text-[#7CD8E1] text-xs font-bold">
                               {idea.suggestedFormat}
                             </span>
                             {idea.calendarSlot && (
@@ -1518,7 +1518,7 @@ export function CpnsLibraryPanel({
                       {/* Core Ideation Fields */}
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
                         <div className="glass-sky rounded-2xl p-3.5 space-y-1">
-                          <p className="text-[11px] font-bold text-[#0B5C66] dark:text-[#7CD8E1]">
+                          <p className="text-xs font-bold text-[#0B5C66] dark:text-[#7CD8E1]">
                             Opening Hook (1–3 Detik)
                           </p>
                           <p className="text-slate-900 dark:text-slate-100 font-semibold leading-relaxed">
@@ -1527,7 +1527,7 @@ export function CpnsLibraryPanel({
                         </div>
 
                         <div className="glass-input rounded-2xl p-3.5 space-y-1">
-                          <p className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                          <p className="text-xs font-bold text-slate-700 dark:text-slate-300">
                             Ringkasan Isi Konten
                           </p>
                           <p className="text-slate-800 dark:text-slate-200 leading-relaxed">
@@ -1536,7 +1536,7 @@ export function CpnsLibraryPanel({
                         </div>
 
                         <div className="glass-emerald rounded-2xl p-3.5 space-y-1">
-                          <p className="text-[11px] font-bold text-emerald-950 dark:text-emerald-200">
+                          <p className="text-xs font-bold text-emerald-950 dark:text-emerald-200">
                             Potensi Visual Kartun 2D
                           </p>
                           <p className="text-slate-800 dark:text-slate-200 leading-relaxed">
@@ -1546,7 +1546,7 @@ export function CpnsLibraryPanel({
                       </div>
 
                       {/* Accuracy note & 5-stage Storytelling Toggle */}
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-400 pt-1">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400 pt-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <ShieldCheck className="w-3.5 h-3.5 text-[#0F7682] dark:text-[#57C2CE] shrink-0" />
                           <span>{idea.accuracyNote}</span>
@@ -1588,7 +1588,7 @@ export function CpnsLibraryPanel({
                               { label: '5. Ending', value: idea.storytellingBeats.ending },
                             ].map((beat) => (
                               <div key={beat.label} className="glass-input rounded-xl p-3">
-                                <p className="text-[11px] font-bold text-[#0F7682] dark:text-[#57C2CE]">
+                                <p className="text-xs font-bold text-[#0F7682] dark:text-[#57C2CE]">
                                   {beat.label}
                                 </p>
                                 <p className="text-slate-800 dark:text-slate-200 mt-1 leading-relaxed">
@@ -1602,7 +1602,7 @@ export function CpnsLibraryPanel({
                           {idea.productionConcept && (
                             <div className="glass-violet rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                               <div>
-                                <p className="text-[11px] font-bold text-blue-950 dark:text-sky-200">
+                                <p className="text-xs font-bold text-blue-950 dark:text-sky-200">
                                   Ringkasan Pembagian Scene
                                 </p>
                                 <p className="text-slate-800 dark:text-slate-200 mt-0.5 leading-relaxed">
@@ -1610,7 +1610,7 @@ export function CpnsLibraryPanel({
                                 </p>
                               </div>
                               <div>
-                                <p className="text-[11px] font-bold text-blue-950 dark:text-sky-200">
+                                <p className="text-xs font-bold text-blue-950 dark:text-sky-200">
                                   Teks Layar Utama
                                 </p>
                                 <p className="text-slate-800 dark:text-slate-200 mt-0.5 leading-relaxed">
@@ -1618,7 +1618,7 @@ export function CpnsLibraryPanel({
                                 </p>
                               </div>
                               <div>
-                                <p className="text-[11px] font-bold text-blue-950 dark:text-sky-200">
+                                <p className="text-xs font-bold text-blue-950 dark:text-sky-200">
                                   Garis Besar Voiceover (Outline)
                                 </p>
                                 <p className="text-slate-800 dark:text-slate-200 mt-0.5 leading-relaxed">
@@ -1626,7 +1626,7 @@ export function CpnsLibraryPanel({
                                 </p>
                               </div>
                               <div>
-                                <p className="text-[11px] font-bold text-blue-950 dark:text-sky-200">
+                                <p className="text-xs font-bold text-blue-950 dark:text-sky-200">
                                   Catatan Ilustrasi Kartun 2D
                                 </p>
                                 <p className="text-slate-800 dark:text-slate-200 mt-0.5 leading-relaxed">
@@ -1648,7 +1648,7 @@ export function CpnsLibraryPanel({
 
       {/* Schedule CPNS Topic Modal */}
       {schedulingPayload && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0E1619]/45">
+        <div role="dialog" aria-modal="true" aria-label="Form pustaka CPNS" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0E1619]/45">
           <form
             onSubmit={handleConfirmSchedule}
             className="glass-shell w-full max-w-md rounded-3xl p-6 space-y-4"
@@ -1668,7 +1668,7 @@ export function CpnsLibraryPanel({
             </div>
 
             <div className="glass-violet rounded-2xl p-3">
-              <p className="text-[11px] font-bold text-blue-950 dark:text-sky-200">
+              <p className="text-xs font-bold text-blue-950 dark:text-sky-200">
                 {schedulingPayload.pillar.code} · {schedulingPayload.pillar.title}
               </p>
               <p className="text-sm font-extrabold text-slate-900 dark:text-slate-100 mt-0.5">

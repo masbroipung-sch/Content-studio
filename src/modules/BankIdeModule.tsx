@@ -621,7 +621,7 @@ export function BankIdeModule({
               <p className="text-xs font-bold text-blue-950 dark:text-sky-200">
                 Bentuk Konten YouTube & Sosmed (Bisa Non-Narasi — Opsional)
               </p>
-              <p className="text-[11px] text-slate-600 dark:text-slate-400">
+              <p className="text-xs text-slate-600 dark:text-slate-400">
                 Kosongkan agar otomatis menawarkan variasi non-narasi (kuis, tutorial, demo, dialog, infografis, dll).
               </p>
             </div>
@@ -671,7 +671,7 @@ export function BankIdeModule({
             <button
               type="button"
               onClick={() => ideasAbortRef.current?.abort()}
-              className="px-2.5 py-1 rounded-lg bg-[#0F7682]/10 hover:bg-[#0F7682]/20 dark:bg-[#25A4B2]/15 dark:hover:bg-[#25A4B2]/25 text-[11px] font-semibold cursor-pointer shrink-0"
+              className="px-2.5 py-1 rounded-lg bg-[#0F7682]/10 hover:bg-[#0F7682]/20 dark:bg-[#25A4B2]/15 dark:hover:bg-[#25A4B2]/25 text-xs font-semibold cursor-pointer shrink-0"
             >
               Batalkan
             </button>
@@ -819,7 +819,7 @@ export function BankIdeModule({
 
                   {draft.hookOptions && draft.hookOptions.length > 0 && (
                     <div className="pt-2.5 border-t border-sky-200/70 dark:border-sky-400/20 space-y-1.5">
-                      <p className="text-[11px] font-bold text-blue-950 dark:text-sky-200">
+                      <p className="text-xs font-bold text-blue-950 dark:text-sky-200">
                         Variasi Hook Pembuka (Klik untuk ganti pembuka 3 detik pertama):
                       </p>
                       <div className="space-y-1.5">
@@ -837,7 +837,7 @@ export function BankIdeModule({
                               }`}
                             >
                               <span
-                                className={`block text-[10px] font-bold uppercase tracking-wide mb-0.5 ${
+                                className={`block text-xs font-bold uppercase tracking-wide mb-0.5 ${
                                   isActive
                                     ? 'text-sky-100'
                                     : 'text-blue-700 dark:text-sky-300'
@@ -855,7 +855,7 @@ export function BankIdeModule({
 
                   {draft.shortTitleOptions && draft.shortTitleOptions.length > 0 && (
                     <div className="pt-2.5 border-t border-sky-200/70 dark:border-sky-400/20">
-                      <p className="text-[11px] font-bold text-slate-900 dark:text-sky-200 mb-1.5">
+                      <p className="text-xs font-bold text-slate-900 dark:text-sky-200 mb-1.5">
                         Pilihan Judul Singkat Ber-Hook (Klik untuk pakai):
                       </p>
                       <div className="flex flex-wrap gap-1.5">
@@ -988,7 +988,7 @@ export function BankIdeModule({
                 ? 'Belum ada ide yang masuk jadwal'
                 : 'Tidak ada ide dengan gaya video tersebut'}
             </p>
-            <p className="text-xs text-[#587078] dark:text-[#98AEB6] max-w-sm">
+            <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] max-w-sm">
               {ideas.length === 0
                 ? 'Pilih topik di atas lalu klik Buat Ide Video untuk mendapatkan ide pertama Anda.'
                 : usageFilter === 'belum-dipakai' && scheduledCount > 0
@@ -1028,7 +1028,7 @@ export function BankIdeModule({
                         tone={scheduleInfo.statusTone}
                       />
                       {scheduleInfo.platformLabel && (
-                        <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap mt-0.5">
+                        <p className="text-xs font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap mt-0.5">
                           {scheduleInfo.platformLabel}
                         </p>
                       )}
@@ -1128,7 +1128,7 @@ export function BankIdeModule({
 
       {/* Edit Idea Modal */}
       {editingIdea && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0E1619]/45">
+        <div role="dialog" aria-modal="true" aria-label="Form ide" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0E1619]/45">
           <form
             onSubmit={handleSaveEdit}
             className="glass-shell w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl p-6 space-y-4"
@@ -1164,7 +1164,7 @@ export function BankIdeModule({
                       ]}
                       ariaLabel="Pilih gaya hook judul"
                       menuMinWidth={210}
-                      className="px-2.5 py-1 rounded-xl text-[11px] font-semibold text-[#0B5C66] dark:text-[#7CD8E1]"
+                      className="px-2.5 py-1 rounded-xl text-xs font-semibold text-[#0B5C66] dark:text-[#7CD8E1]"
                     />
                     <button
                       type="button"
@@ -1188,7 +1188,7 @@ export function BankIdeModule({
                   className="glass-input w-full px-3 py-2 text-sm rounded-xl text-slate-900 dark:text-slate-100"
                 />
                 {loadingEditTitles && editTitleStatus && (
-                  <div className="flex items-center justify-between gap-2 text-[11px] text-[#0B5C66] dark:text-[#9BE2E8] bg-white/50 dark:bg-slate-800/60 px-2.5 py-1.5 rounded-lg">
+                  <div className="flex items-center justify-between gap-2 text-xs text-[#0B5C66] dark:text-[#9BE2E8] bg-white/50 dark:bg-slate-800/60 px-2.5 py-1.5 rounded-lg">
                     <div className="flex items-center gap-1.5 min-w-0">
                       <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
                       <span className="truncate">{editTitleStatus}</span>
@@ -1207,7 +1207,7 @@ export function BankIdeModule({
                 )}
                 {editTitleSuggestions.length > 0 && (
                   <div className="pt-1 space-y-2">
-                    <p className="text-[11px] font-bold text-[#0B5C66] dark:text-[#7CD8E1]">
+                    <p className="text-xs font-bold text-[#0B5C66] dark:text-[#7CD8E1]">
                       Pilih saran judul singkat ber-hook (klik untuk mengganti judul):
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1226,7 +1226,7 @@ export function BankIdeModule({
                           >
                             {item.hookType && (
                               <span
-                                className={`inline-block text-[10px] font-bold uppercase tracking-wider mb-0.5 ${
+                                className={`inline-block text-xs font-bold uppercase tracking-wider mb-0.5 ${
                                   isSelected ? 'text-cyan-100 dark:text-[#0B3940]' : 'text-[#0F7682] dark:text-[#57C2CE]'
                                 }`}
                               >
@@ -1235,7 +1235,7 @@ export function BankIdeModule({
                             )}
                             <p className="text-xs font-bold leading-snug">{item.title}</p>
                             <p
-                              className={`text-[11px] mt-1 leading-snug ${
+                              className={`text-xs mt-1 leading-snug ${
                                 isSelected ? 'text-slate-300 dark:text-slate-600' : 'text-slate-600 dark:text-slate-400'
                               }`}
                             >
@@ -1324,7 +1324,7 @@ export function BankIdeModule({
 
       {/* Schedule to Planner Modal */}
       {planningIdea && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0E1619]/45">
+        <div role="dialog" aria-modal="true" aria-label="Form ide" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0E1619]/45">
           <form
             onSubmit={handleConfirmPlanner}
             className="glass-shell w-full max-w-md rounded-3xl p-6 space-y-4"
@@ -1406,7 +1406,7 @@ function IdeaDetailRows({ idea }: { idea: GeneratedIdeaDraft }) {
         <div className="flex flex-wrap items-center justify-between gap-1.5">
           <span className="font-bold text-slate-900 dark:text-sky-200">Hook Pembuka:</span>
           {idea.hookType && (
-            <span className="text-[10px] font-bold uppercase tracking-wide text-blue-800 dark:text-sky-200">
+            <span className="text-xs font-bold uppercase tracking-wide text-blue-800 dark:text-sky-200">
               {idea.hookType}
             </span>
           )}

@@ -120,7 +120,7 @@ export function DuplicateScheduleModal({
               >
                 Ide / Judul Sudah Ada di Jadwal
               </h3>
-              <p className="text-xs text-[#587078] dark:text-[#98AEB6] mt-0.5 leading-relaxed">
+              <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] mt-0.5 leading-relaxed">
                 Satu ide hanya boleh memiliki 1 jadwal agar tidak ganda. Perbarui tanggal pada jadwal yang sudah ada ini atau batalkan.
               </p>
             </div>
@@ -140,7 +140,7 @@ export function DuplicateScheduleModal({
         {primaryMatch && existingMeta && (
           <div className="glass-sky rounded-2xl p-3.5 space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold text-sky-900 dark:text-sky-200">
+              <span className="text-xs font-bold text-sky-900 dark:text-sky-200">
                 Jadwal yang Sudah Ada
                 {extraCount > 0 ? ` (+${extraCount} jadwal lain)` : ''}
               </span>
@@ -154,7 +154,7 @@ export function DuplicateScheduleModal({
               {primaryMatch.title}
             </p>
 
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-700 dark:text-slate-300">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-700 dark:text-slate-300">
               <span>
                 Tanggal:{' '}
                 <strong className="font-mono-num">
@@ -166,7 +166,7 @@ export function DuplicateScheduleModal({
             </div>
 
             {primaryMatch.notes && (
-              <p className="text-[11px] text-slate-600 dark:text-slate-400 line-clamp-2">
+              <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2">
                 {primaryMatch.notes}
               </p>
             )}
@@ -178,7 +178,7 @@ export function DuplicateScheduleModal({
                     key={match.id}
                     type="button"
                     onClick={() => setSelectedExistingId(match.id)}
-                    className={`px-2.5 py-1 rounded-md text-[11px] font-medium font-mono-num cursor-pointer transition-colors ${
+                    className={`px-2.5 py-1 rounded-md text-xs font-medium font-mono-num cursor-pointer transition-colors ${
                       match.id === primaryMatch.id
                         ? 'bg-[#0F7682] dark:bg-[#25A4B2] text-white dark:text-[#14171D]'
                         : 'glass-input text-[#1B2B31] dark:text-[#EAF2F4]'
@@ -198,7 +198,7 @@ export function DuplicateScheduleModal({
             <label className="text-xs font-medium text-[#1B2B31] dark:text-[#EAF2F4]">
               Tanggal Jadwal Baru
             </label>
-            <span className="text-[11px] font-medium text-[#0F7682] dark:text-[#25A4B2]">
+            <span className="text-xs font-medium text-[#0F7682] dark:text-[#25A4B2]">
               {dateChanged ? 'Tanggal berubah' : 'Tanggal sama'}
             </span>
           </div>
@@ -209,7 +209,7 @@ export function DuplicateScheduleModal({
             className="py-2 text-xs"
           />
           {dateChanged && primaryMatch && (
-            <p className="text-[11px] text-[#587078] dark:text-[#98AEB6] font-mono-num">
+            <p className="text-xs text-[#45606A] dark:text-[#9FB4BC] font-mono-num">
               {formatPlannerDateLabel(primaryMatch.scheduledDate)} →{' '}
               <strong className="text-[#1B2B31] dark:text-[#EAF2F4]">{nextDate}</strong>
             </p>
@@ -240,7 +240,7 @@ export function DuplicateScheduleModal({
             type="button"
             disabled={Boolean(submitting)}
             onClick={() => void handleAction('cancel')}
-            className="w-full glass-input min-h-[40px] inline-flex items-center justify-center py-2 px-3 rounded-lg text-xs font-medium text-[#587078] dark:text-[#98AEB6] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4] hover:bg-[#EDF6F6] dark:hover:bg-[#22323A] disabled:opacity-60 cursor-pointer transition-colors"
+            className="w-full glass-input min-h-[40px] inline-flex items-center justify-center py-2 px-3 rounded-lg text-xs font-medium text-[#45606A] dark:text-[#9FB4BC] hover:text-[#1B2B31] dark:hover:text-[#EAF2F4] hover:bg-[#EDF6F6] dark:hover:bg-[#22323A] disabled:opacity-60 cursor-pointer transition-colors"
           >
             Batal
           </button>
